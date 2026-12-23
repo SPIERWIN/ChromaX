@@ -1,0 +1,2951 @@
+{
+  "vendorId": 5426,
+  "productId": 542,
+  "category": "KEYBOARD",
+  "isChromaStudioSupported": true,
+  "isRegisterInputEvents": true,
+  "rzDeviceConfig": {
+    "claimInterface": 2,
+    "maxRetryIn": 30,
+    "maxRetryOut": 20,
+    "rzDeviceName": "rzDevice25ChromaEffect",
+    "sleepTimeBetweenIn": 5,
+    "sleepTimeBetweenOut": 5,
+    "sleepTimeBetweenOutIn": 5
+  },
+  "version": "0.0.0.1",
+  "sha256": "774c380d0edf4e11106f42e9032ef4932853d1c22d3705b47b01f7d40db75104",
+  "viewBox": "0 0 960 360",
+  "rows": [
+    {
+      "MatrixPos": [
+        0,
+        1
+      ],
+      "DevicePos": [
+        0,
+        1
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        1,
+        0
+      ],
+      "name": "Esc",
+      "svg_id": "led-1",
+      "bbox": [
+        50.0,
+        59.0,
+        84.0,
+        93.0
+      ],
+      "center": [
+        67.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        4
+      ],
+      "DevicePos": [
+        0,
+        3
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        59,
+        0
+      ],
+      "name": "F1",
+      "svg_id": "led-2",
+      "bbox": [
+        126.0,
+        59.0,
+        160.0,
+        93.0
+      ],
+      "center": [
+        143.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        5
+      ],
+      "DevicePos": [
+        0,
+        4
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        60,
+        0
+      ],
+      "name": "F2",
+      "svg_id": "led-3",
+      "bbox": [
+        164.0,
+        59.0,
+        199.0,
+        93.0
+      ],
+      "center": [
+        181.5,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        6
+      ],
+      "DevicePos": [
+        0,
+        5
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        61,
+        0
+      ],
+      "name": "F3",
+      "svg_id": "led-4",
+      "bbox": [
+        203.0,
+        59.0,
+        238.0,
+        93.0
+      ],
+      "center": [
+        220.5,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        7
+      ],
+      "DevicePos": [
+        0,
+        6
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        62,
+        0
+      ],
+      "name": "F4",
+      "svg_id": "led-5",
+      "bbox": [
+        242.0,
+        59.0,
+        276.0,
+        93.0
+      ],
+      "center": [
+        259.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        8
+      ],
+      "DevicePos": [
+        0,
+        7
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        63,
+        0
+      ],
+      "name": "F5",
+      "svg_id": "led-6",
+      "bbox": [
+        300.0,
+        59.0,
+        334.0,
+        93.0
+      ],
+      "center": [
+        317.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        9
+      ],
+      "DevicePos": [
+        0,
+        8
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        64,
+        0
+      ],
+      "name": "F6",
+      "svg_id": "led-7",
+      "bbox": [
+        338.0,
+        59.0,
+        372.0,
+        93.0
+      ],
+      "center": [
+        355.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        10
+      ],
+      "DevicePos": [
+        0,
+        9
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        65,
+        0
+      ],
+      "name": "F7",
+      "svg_id": "led-8",
+      "bbox": [
+        376.0,
+        59.0,
+        410.0,
+        93.0
+      ],
+      "center": [
+        393.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        11
+      ],
+      "DevicePos": [
+        0,
+        10
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        66,
+        0
+      ],
+      "name": "F8",
+      "svg_id": "led-9",
+      "bbox": [
+        414.0,
+        59.0,
+        448.0,
+        93.0
+      ],
+      "center": [
+        431.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        12
+      ],
+      "DevicePos": [
+        0,
+        11
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        67,
+        0
+      ],
+      "name": "F9",
+      "svg_id": "led-10",
+      "bbox": [
+        472.0,
+        59.0,
+        507.0,
+        93.0
+      ],
+      "center": [
+        489.5,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        13
+      ],
+      "DevicePos": [
+        0,
+        12
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        68,
+        0
+      ],
+      "name": "F10",
+      "svg_id": "led-11",
+      "bbox": [
+        511.0,
+        59.0,
+        545.0,
+        93.0
+      ],
+      "center": [
+        528.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        14
+      ],
+      "DevicePos": [
+        0,
+        13
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        87,
+        0
+      ],
+      "name": "F11",
+      "svg_id": "led-12",
+      "bbox": [
+        549.0,
+        59.0,
+        583.0,
+        93.0
+      ],
+      "center": [
+        566.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        15
+      ],
+      "DevicePos": [
+        0,
+        14
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        88,
+        0
+      ],
+      "name": "F12",
+      "svg_id": "led-13",
+      "bbox": [
+        587.0,
+        59.0,
+        621.0,
+        93.0
+      ],
+      "center": [
+        604.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        16
+      ],
+      "DevicePos": [
+        0,
+        15
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        55,
+        2
+      ],
+      "name": "PrintScreen",
+      "svg_id": "led-14",
+      "bbox": [
+        639.0,
+        59.0,
+        673.0,
+        93.0
+      ],
+      "center": [
+        656.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        17
+      ],
+      "DevicePos": [
+        0,
+        16
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        70,
+        0
+      ],
+      "name": "ScrollLock",
+      "svg_id": "led-15",
+      "bbox": [
+        677.0,
+        59.0,
+        711.0,
+        93.0
+      ],
+      "center": [
+        694.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        0,
+        18
+      ],
+      "DevicePos": [
+        0,
+        17
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        29,
+        4
+      ],
+      "name": "PauseBreak",
+      "svg_id": "led-16",
+      "bbox": [
+        715.0,
+        59.0,
+        749.0,
+        93.0
+      ],
+      "center": [
+        732.0,
+        76.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        0
+      ],
+      "DevicePos": [
+        1,
+        0
+      ],
+      "InputType": "dkm",
+      "InputData": [
+        32,
+        16
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        1
+      ],
+      "DevicePos": [
+        1,
+        1
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        41,
+        0
+      ],
+      "name": "Tilde",
+      "svg_id": "led-17",
+      "bbox": [
+        50.0,
+        110.0,
+        84.0,
+        144.0
+      ],
+      "center": [
+        67.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        2
+      ],
+      "DevicePos": [
+        1,
+        2
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        2,
+        0
+      ],
+      "name": "1",
+      "svg_id": "led-18",
+      "bbox": [
+        88.0,
+        110.0,
+        122.0,
+        144.0
+      ],
+      "center": [
+        105.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        3
+      ],
+      "DevicePos": [
+        1,
+        3
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        3,
+        0
+      ],
+      "name": "2",
+      "svg_id": "led-19",
+      "bbox": [
+        126.0,
+        110.0,
+        160.0,
+        144.0
+      ],
+      "center": [
+        143.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        4
+      ],
+      "DevicePos": [
+        1,
+        4
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        4,
+        0
+      ],
+      "name": "3",
+      "svg_id": "led-20",
+      "bbox": [
+        164.0,
+        110.0,
+        199.0,
+        144.0
+      ],
+      "center": [
+        181.5,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        5
+      ],
+      "DevicePos": [
+        1,
+        5
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        5,
+        0
+      ],
+      "name": "4",
+      "svg_id": "led-21",
+      "bbox": [
+        203.0,
+        110.0,
+        238.0,
+        144.0
+      ],
+      "center": [
+        220.5,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        6
+      ],
+      "DevicePos": [
+        1,
+        6
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        6,
+        0
+      ],
+      "name": "5",
+      "svg_id": "led-22",
+      "bbox": [
+        242.0,
+        110.0,
+        276.0,
+        144.0
+      ],
+      "center": [
+        259.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        7
+      ],
+      "DevicePos": [
+        1,
+        7
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        7,
+        0
+      ],
+      "name": "6",
+      "svg_id": "led-23",
+      "bbox": [
+        280.0,
+        110.0,
+        314.0,
+        144.0
+      ],
+      "center": [
+        297.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        8
+      ],
+      "DevicePos": [
+        1,
+        8
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        8,
+        0
+      ],
+      "name": "7",
+      "svg_id": "led-24",
+      "bbox": [
+        318.0,
+        110.0,
+        353.0,
+        144.0
+      ],
+      "center": [
+        335.5,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        9
+      ],
+      "DevicePos": [
+        1,
+        9
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        9,
+        0
+      ],
+      "name": "8",
+      "svg_id": "led-25",
+      "bbox": [
+        357.0,
+        110.0,
+        391.0,
+        144.0
+      ],
+      "center": [
+        374.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        10
+      ],
+      "DevicePos": [
+        1,
+        10
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        10,
+        0
+      ],
+      "name": "9",
+      "svg_id": "led-26",
+      "bbox": [
+        395.0,
+        110.0,
+        430.0,
+        144.0
+      ],
+      "center": [
+        412.5,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        11
+      ],
+      "DevicePos": [
+        1,
+        11
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        11,
+        0
+      ],
+      "name": "0",
+      "svg_id": "led-27",
+      "bbox": [
+        434.0,
+        110.0,
+        468.0,
+        144.0
+      ],
+      "center": [
+        451.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        12
+      ],
+      "DevicePos": [
+        1,
+        12
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        12,
+        0
+      ],
+      "name": "Dash",
+      "svg_id": "led-28",
+      "bbox": [
+        472.0,
+        110.0,
+        507.0,
+        144.0
+      ],
+      "center": [
+        489.5,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        13
+      ],
+      "DevicePos": [
+        1,
+        13
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        13,
+        0
+      ],
+      "name": "Equal",
+      "svg_id": "led-29",
+      "bbox": [
+        511.0,
+        110.0,
+        545.0,
+        144.0
+      ],
+      "center": [
+        528.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        14
+      ],
+      "DevicePos": [
+        1,
+        14
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        14,
+        0
+      ],
+      "name": "Backspace",
+      "svg_id": "led-30",
+      "bbox": [
+        549.0,
+        110.0,
+        621.0,
+        144.0
+      ],
+      "center": [
+        585.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        16
+      ],
+      "DevicePos": [
+        1,
+        15
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        82,
+        2
+      ],
+      "name": "Insert",
+      "svg_id": "led-79",
+      "bbox": [
+        639.0,
+        110.0,
+        673.0,
+        144.0
+      ],
+      "center": [
+        656.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        17
+      ],
+      "DevicePos": [
+        1,
+        16
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        71,
+        2
+      ],
+      "name": "Home",
+      "svg_id": "led-80",
+      "bbox": [
+        677.0,
+        110.0,
+        711.0,
+        144.0
+      ],
+      "center": [
+        694.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        18
+      ],
+      "DevicePos": [
+        1,
+        17
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        73,
+        2
+      ],
+      "name": "PageUp",
+      "svg_id": "led-81",
+      "bbox": [
+        715.0,
+        110.0,
+        749.0,
+        144.0
+      ],
+      "center": [
+        732.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        19
+      ],
+      "DevicePos": [
+        1,
+        18
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        69,
+        0
+      ],
+      "name": "NumPad",
+      "svg_id": "led-89",
+      "bbox": [
+        766.0,
+        110.0,
+        800.0,
+        144.0
+      ],
+      "center": [
+        783.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        20
+      ],
+      "DevicePos": [
+        1,
+        19
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        53,
+        2
+      ],
+      "name": "NumPadForwardSlash",
+      "svg_id": "led-90",
+      "bbox": [
+        804.0,
+        110.0,
+        838.0,
+        144.0
+      ],
+      "center": [
+        821.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        21
+      ],
+      "DevicePos": [
+        1,
+        20
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        55,
+        0
+      ],
+      "name": "NumPadAsterisk",
+      "svg_id": "led-91",
+      "bbox": [
+        842.0,
+        110.0,
+        876.0,
+        144.0
+      ],
+      "center": [
+        859.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        1,
+        22
+      ],
+      "DevicePos": [
+        1,
+        21
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        74,
+        0
+      ],
+      "name": "NumPadMinus",
+      "svg_id": "led-92",
+      "bbox": [
+        880.0,
+        110.0,
+        914.0,
+        144.0
+      ],
+      "center": [
+        897.0,
+        127.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        0
+      ],
+      "DevicePos": [
+        2,
+        0
+      ],
+      "InputType": "dkm",
+      "InputData": [
+        33,
+        16
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        1
+      ],
+      "DevicePos": [
+        2,
+        1
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        15,
+        0
+      ],
+      "name": "Tab",
+      "svg_id": "led-31",
+      "bbox": [
+        50.0,
+        148.0,
+        104.0,
+        182.0
+      ],
+      "center": [
+        77.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        2
+      ],
+      "DevicePos": [
+        2,
+        2
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        16,
+        0
+      ],
+      "name": "Q",
+      "svg_id": "led-32",
+      "bbox": [
+        108.0,
+        148.0,
+        142.0,
+        182.0
+      ],
+      "center": [
+        125.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        3
+      ],
+      "DevicePos": [
+        2,
+        3
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        17,
+        0
+      ],
+      "name": "W",
+      "svg_id": "led-33",
+      "bbox": [
+        146.0,
+        148.0,
+        180.0,
+        182.0
+      ],
+      "center": [
+        163.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        4
+      ],
+      "DevicePos": [
+        2,
+        4
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        18,
+        0
+      ],
+      "name": "E",
+      "svg_id": "led-34",
+      "bbox": [
+        184.0,
+        148.0,
+        218.0,
+        182.0
+      ],
+      "center": [
+        201.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        5
+      ],
+      "DevicePos": [
+        2,
+        5
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        19,
+        0
+      ],
+      "name": "R",
+      "svg_id": "led-35",
+      "bbox": [
+        222.0,
+        148.0,
+        257.0,
+        182.0
+      ],
+      "center": [
+        239.5,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        6
+      ],
+      "DevicePos": [
+        2,
+        6
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        20,
+        0
+      ],
+      "name": "T",
+      "svg_id": "led-36",
+      "bbox": [
+        261.0,
+        148.0,
+        295.0,
+        182.0
+      ],
+      "center": [
+        278.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        7
+      ],
+      "DevicePos": [
+        2,
+        7
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        21,
+        0
+      ],
+      "name": "Y",
+      "svg_id": "led-37",
+      "bbox": [
+        299.0,
+        148.0,
+        334.0,
+        182.0
+      ],
+      "center": [
+        316.5,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        8
+      ],
+      "DevicePos": [
+        2,
+        8
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        22,
+        0
+      ],
+      "name": "U",
+      "svg_id": "led-38",
+      "bbox": [
+        338.0,
+        148.0,
+        372.0,
+        182.0
+      ],
+      "center": [
+        355.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        9
+      ],
+      "DevicePos": [
+        2,
+        9
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        23,
+        0
+      ],
+      "name": "I",
+      "svg_id": "led-39",
+      "bbox": [
+        376.0,
+        148.0,
+        411.0,
+        182.0
+      ],
+      "center": [
+        393.5,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        10
+      ],
+      "DevicePos": [
+        2,
+        10
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        24,
+        0
+      ],
+      "name": "O",
+      "svg_id": "led-40",
+      "bbox": [
+        415.0,
+        148.0,
+        449.0,
+        182.0
+      ],
+      "center": [
+        432.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        11
+      ],
+      "DevicePos": [
+        2,
+        11
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        25,
+        0
+      ],
+      "name": "P",
+      "svg_id": "led-41",
+      "bbox": [
+        453.0,
+        148.0,
+        487.0,
+        182.0
+      ],
+      "center": [
+        470.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        12
+      ],
+      "DevicePos": [
+        2,
+        12
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        26,
+        0
+      ],
+      "name": "StartSquareBracket",
+      "svg_id": "led-42",
+      "bbox": [
+        491.0,
+        148.0,
+        525.0,
+        182.0
+      ],
+      "center": [
+        508.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        13
+      ],
+      "DevicePos": [
+        2,
+        13
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        27,
+        0
+      ],
+      "name": "EndSquareBracket",
+      "svg_id": "led-43",
+      "bbox": [
+        529.0,
+        148.0,
+        563.0,
+        182.0
+      ],
+      "center": [
+        546.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        16
+      ],
+      "DevicePos": [
+        2,
+        15
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        83,
+        2
+      ],
+      "name": "Delete",
+      "svg_id": "led-82",
+      "bbox": [
+        639.0,
+        148.0,
+        673.0,
+        182.0
+      ],
+      "center": [
+        656.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        17
+      ],
+      "DevicePos": [
+        2,
+        16
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        79,
+        2
+      ],
+      "name": "End",
+      "svg_id": "led-83",
+      "bbox": [
+        677.0,
+        148.0,
+        711.0,
+        182.0
+      ],
+      "center": [
+        694.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        18
+      ],
+      "DevicePos": [
+        2,
+        17
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        81,
+        2
+      ],
+      "name": "PageDown",
+      "svg_id": "led-84",
+      "bbox": [
+        715.0,
+        148.0,
+        749.0,
+        182.0
+      ],
+      "center": [
+        732.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        19
+      ],
+      "DevicePos": [
+        2,
+        18
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        71,
+        0
+      ],
+      "name": "NumPad7",
+      "svg_id": "led-93",
+      "bbox": [
+        766.0,
+        148.0,
+        800.0,
+        182.0
+      ],
+      "center": [
+        783.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        20
+      ],
+      "DevicePos": [
+        2,
+        19
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        72,
+        0
+      ],
+      "name": "NumPad8",
+      "svg_id": "led-94",
+      "bbox": [
+        804.0,
+        148.0,
+        838.0,
+        182.0
+      ],
+      "center": [
+        821.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        21
+      ],
+      "DevicePos": [
+        2,
+        20
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        73,
+        0
+      ],
+      "name": "NumPad9",
+      "svg_id": "led-95",
+      "bbox": [
+        842.0,
+        148.0,
+        876.0,
+        182.0
+      ],
+      "center": [
+        859.0,
+        165.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        2,
+        22
+      ],
+      "DevicePos": [
+        2,
+        21
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        78,
+        0
+      ],
+      "name": "NumPadPlus",
+      "svg_id": "led-96",
+      "bbox": [
+        880.0,
+        148.0,
+        914.0,
+        220.0
+      ],
+      "center": [
+        897.0,
+        184.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        0
+      ],
+      "DevicePos": [
+        3,
+        0
+      ],
+      "InputType": "dkm",
+      "InputData": [
+        34,
+        16
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        2
+      ],
+      "DevicePos": [
+        3,
+        1
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        58,
+        0
+      ],
+      "name": "Caps",
+      "svg_id": "led-45",
+      "bbox": [
+        50.0,
+        186.0,
+        113.0,
+        220.0
+      ],
+      "center": [
+        81.5,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        3
+      ],
+      "DevicePos": [
+        3,
+        2
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        30,
+        0
+      ],
+      "name": "A",
+      "svg_id": "led-46",
+      "bbox": [
+        117.0,
+        186.0,
+        152.0,
+        220.0
+      ],
+      "center": [
+        134.5,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        4
+      ],
+      "DevicePos": [
+        3,
+        3
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        31,
+        0
+      ],
+      "name": "S",
+      "svg_id": "led-47",
+      "bbox": [
+        156.0,
+        186.0,
+        190.0,
+        220.0
+      ],
+      "center": [
+        173.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        5
+      ],
+      "DevicePos": [
+        3,
+        4
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        32,
+        0
+      ],
+      "name": "D",
+      "svg_id": "led-48",
+      "bbox": [
+        194.0,
+        186.0,
+        228.0,
+        220.0
+      ],
+      "center": [
+        211.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        6
+      ],
+      "DevicePos": [
+        3,
+        5
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        33,
+        0
+      ],
+      "name": "F",
+      "svg_id": "led-49",
+      "bbox": [
+        232.0,
+        186.0,
+        267.0,
+        220.0
+      ],
+      "center": [
+        249.5,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        7
+      ],
+      "DevicePos": [
+        3,
+        6
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        34,
+        0
+      ],
+      "name": "G",
+      "svg_id": "led-50",
+      "bbox": [
+        271.0,
+        186.0,
+        306.0,
+        220.0
+      ],
+      "center": [
+        288.5,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        8
+      ],
+      "DevicePos": [
+        3,
+        7
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        35,
+        0
+      ],
+      "name": "H",
+      "svg_id": "led-51",
+      "bbox": [
+        310.0,
+        186.0,
+        345.0,
+        220.0
+      ],
+      "center": [
+        327.5,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        9
+      ],
+      "DevicePos": [
+        3,
+        8
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        36,
+        0
+      ],
+      "name": "J",
+      "svg_id": "led-52",
+      "bbox": [
+        349.0,
+        186.0,
+        383.0,
+        220.0
+      ],
+      "center": [
+        366.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        10
+      ],
+      "DevicePos": [
+        3,
+        9
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        37,
+        0
+      ],
+      "name": "K",
+      "svg_id": "led-53",
+      "bbox": [
+        387.0,
+        186.0,
+        421.0,
+        220.0
+      ],
+      "center": [
+        404.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        11
+      ],
+      "DevicePos": [
+        3,
+        10
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        38,
+        0
+      ],
+      "name": "L",
+      "svg_id": "led-54",
+      "bbox": [
+        425.0,
+        186.0,
+        459.0,
+        220.0
+      ],
+      "center": [
+        442.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        12
+      ],
+      "DevicePos": [
+        3,
+        11
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        39,
+        0
+      ],
+      "name": "SemiColon",
+      "svg_id": "led-55",
+      "bbox": [
+        463.0,
+        186.0,
+        497.0,
+        220.0
+      ],
+      "center": [
+        480.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        13
+      ],
+      "DevicePos": [
+        3,
+        12
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        40,
+        0
+      ],
+      "name": "Apostrophe",
+      "svg_id": "led-56",
+      "bbox": [
+        501.0,
+        186.0,
+        535.0,
+        220.0
+      ],
+      "center": [
+        518.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        14
+      ],
+      "DevicePos": [
+        3,
+        13
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        43,
+        0
+      ],
+      "name": "Extra1",
+      "svg_id": "led-57",
+      "bbox": [
+        539.0,
+        186.0,
+        573.0,
+        220.0
+      ],
+      "center": [
+        556.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        15
+      ],
+      "DevicePos": [
+        3,
+        14
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        28,
+        0
+      ],
+      "name": "Enter",
+      "svg_id": "led-44",
+      "bbox": [
+        567.0,
+        148.0,
+        620.904,
+        220.1
+      ],
+      "center": [
+        593.952,
+        184.05
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        19
+      ],
+      "DevicePos": [
+        3,
+        18
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        75,
+        0
+      ],
+      "name": "NumPad4",
+      "svg_id": "led-97",
+      "bbox": [
+        766.0,
+        186.0,
+        800.0,
+        220.0
+      ],
+      "center": [
+        783.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        20
+      ],
+      "DevicePos": [
+        3,
+        19
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        76,
+        0
+      ],
+      "name": "NumPad5",
+      "svg_id": "led-98",
+      "bbox": [
+        804.0,
+        186.0,
+        838.0,
+        220.0
+      ],
+      "center": [
+        821.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        3,
+        21
+      ],
+      "DevicePos": [
+        3,
+        20
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        77,
+        0
+      ],
+      "name": "NumPad6",
+      "svg_id": "led-99",
+      "bbox": [
+        842.0,
+        186.0,
+        876.0,
+        220.0
+      ],
+      "center": [
+        859.0,
+        203.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        0
+      ],
+      "DevicePos": [
+        4,
+        0
+      ],
+      "InputType": "dkm",
+      "InputData": [
+        35,
+        16
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        1
+      ],
+      "DevicePos": [
+        4,
+        1
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        42,
+        0
+      ],
+      "name": "LeftShift",
+      "svg_id": "led-58",
+      "bbox": [
+        50.0,
+        224.0,
+        93.0,
+        258.0
+      ],
+      "center": [
+        71.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        2
+      ],
+      "DevicePos": [
+        4,
+        2
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        86,
+        0
+      ],
+      "name": "Backslash",
+      "svg_id": "led-59",
+      "bbox": [
+        97.0,
+        224.0,
+        132.0,
+        258.0
+      ],
+      "center": [
+        114.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        3
+      ],
+      "DevicePos": [
+        4,
+        3
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        44,
+        0
+      ],
+      "name": "Z",
+      "svg_id": "led-60",
+      "bbox": [
+        136.0,
+        224.0,
+        171.0,
+        258.0
+      ],
+      "center": [
+        153.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        4
+      ],
+      "DevicePos": [
+        4,
+        4
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        45,
+        0
+      ],
+      "name": "X",
+      "svg_id": "led-61",
+      "bbox": [
+        175.0,
+        224.0,
+        209.0,
+        258.0
+      ],
+      "center": [
+        192.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        5
+      ],
+      "DevicePos": [
+        4,
+        5
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        46,
+        0
+      ],
+      "name": "C",
+      "svg_id": "led-62",
+      "bbox": [
+        213.0,
+        224.0,
+        247.0,
+        258.0
+      ],
+      "center": [
+        230.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        6
+      ],
+      "DevicePos": [
+        4,
+        6
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        47,
+        0
+      ],
+      "name": "V",
+      "svg_id": "led-63",
+      "bbox": [
+        251.0,
+        224.0,
+        286.0,
+        258.0
+      ],
+      "center": [
+        268.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        7
+      ],
+      "DevicePos": [
+        4,
+        7
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        48,
+        0
+      ],
+      "name": "B",
+      "svg_id": "led-64",
+      "bbox": [
+        290.0,
+        224.0,
+        324.0,
+        258.0
+      ],
+      "center": [
+        307.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        8
+      ],
+      "DevicePos": [
+        4,
+        8
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        49,
+        0
+      ],
+      "name": "N",
+      "svg_id": "led-65",
+      "bbox": [
+        328.0,
+        224.0,
+        362.0,
+        258.0
+      ],
+      "center": [
+        345.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        9
+      ],
+      "DevicePos": [
+        4,
+        9
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        50,
+        0
+      ],
+      "name": "M",
+      "svg_id": "led-66",
+      "bbox": [
+        366.0,
+        224.0,
+        401.0,
+        258.0
+      ],
+      "center": [
+        383.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        10
+      ],
+      "DevicePos": [
+        4,
+        10
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        51,
+        0
+      ],
+      "name": "Comma",
+      "svg_id": "led-67",
+      "bbox": [
+        405.0,
+        224.0,
+        440.0,
+        258.0
+      ],
+      "center": [
+        422.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        11
+      ],
+      "DevicePos": [
+        4,
+        11
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        52,
+        0
+      ],
+      "name": "Dot",
+      "svg_id": "led-68",
+      "bbox": [
+        444.0,
+        224.0,
+        479.0,
+        258.0
+      ],
+      "center": [
+        461.5,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        12
+      ],
+      "DevicePos": [
+        4,
+        12
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        53,
+        0
+      ],
+      "name": "ForwardSlash",
+      "svg_id": "led-69",
+      "bbox": [
+        483.0,
+        224.0,
+        517.0,
+        258.0
+      ],
+      "center": [
+        500.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        13
+      ],
+      "DevicePos": [
+        4,
+        14
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        54,
+        0
+      ],
+      "name": "RightShift",
+      "svg_id": "led-70",
+      "bbox": [
+        521.0,
+        224.0,
+        621.0,
+        258.0
+      ],
+      "center": [
+        571.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        17
+      ],
+      "DevicePos": [
+        4,
+        16
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        72,
+        2
+      ],
+      "name": "UpArrow",
+      "svg_id": "led-85",
+      "bbox": [
+        677.0,
+        224.0,
+        711.0,
+        258.0
+      ],
+      "center": [
+        694.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        19
+      ],
+      "DevicePos": [
+        4,
+        18
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        79,
+        0
+      ],
+      "name": "NumPad1",
+      "svg_id": "led-100",
+      "bbox": [
+        766.0,
+        224.0,
+        800.0,
+        258.0
+      ],
+      "center": [
+        783.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        20
+      ],
+      "DevicePos": [
+        4,
+        19
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        80,
+        0
+      ],
+      "name": "NumPad2",
+      "svg_id": "led-101",
+      "bbox": [
+        804.0,
+        224.0,
+        838.0,
+        258.0
+      ],
+      "center": [
+        821.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        4,
+        21
+      ],
+      "DevicePos": [
+        4,
+        20
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        81,
+        0
+      ],
+      "name": "NumPad3",
+      "svg_id": "led-102",
+      "bbox": [
+        842.0,
+        224.0,
+        876.0,
+        258.0
+      ],
+      "center": [
+        859.0,
+        241.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        0
+      ],
+      "DevicePos": [
+        5,
+        0
+      ],
+      "InputType": "dkm",
+      "InputData": [
+        36,
+        16
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        1
+      ],
+      "DevicePos": [
+        5,
+        1
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        29,
+        0
+      ],
+      "name": "LeftCtrl",
+      "svg_id": "led-71",
+      "bbox": [
+        50.0,
+        262.0,
+        104.0,
+        296.0
+      ],
+      "center": [
+        77.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        2
+      ],
+      "DevicePos": [
+        5,
+        2
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        91,
+        2
+      ],
+      "name": "Window",
+      "svg_id": "led-72",
+      "bbox": [
+        108.0,
+        262.0,
+        152.0,
+        296.0
+      ],
+      "center": [
+        130.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        3
+      ],
+      "DevicePos": [
+        5,
+        3
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        56,
+        0
+      ],
+      "name": "LeftAlt",
+      "svg_id": "led-73",
+      "bbox": [
+        156.0,
+        262.0,
+        200.0,
+        296.0
+      ],
+      "center": [
+        178.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        7
+      ],
+      "DevicePos": [
+        5,
+        7
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        57,
+        0
+      ],
+      "name": "Space",
+      "svg_id": "led-74",
+      "bbox": [
+        204.0,
+        262.0,
+        421.0,
+        296.0
+      ],
+      "center": [
+        312.5,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        12
+      ],
+      "DevicePos": [
+        5,
+        11
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        56,
+        2
+      ],
+      "name": "RightAlt",
+      "svg_id": "led-75",
+      "bbox": [
+        425.0,
+        262.0,
+        469.0,
+        296.0
+      ],
+      "center": [
+        447.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        13
+      ],
+      "DevicePos": [
+        5,
+        12
+      ],
+      "InputType": "dkm",
+      "InputData": [
+        1,
+        16
+      ],
+      "name": "Function",
+      "svg_id": "led-76",
+      "bbox": [
+        473.0,
+        262.0,
+        517.0,
+        296.0
+      ],
+      "center": [
+        495.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        14
+      ],
+      "DevicePos": [
+        5,
+        13
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        93,
+        2
+      ],
+      "name": "Menu",
+      "svg_id": "led-77",
+      "bbox": [
+        521.0,
+        262.0,
+        564.0,
+        296.0
+      ],
+      "center": [
+        542.5,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        15
+      ],
+      "DevicePos": [
+        5,
+        14
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        29,
+        2
+      ],
+      "name": "RightCtrl",
+      "svg_id": "led-78",
+      "bbox": [
+        568.0,
+        262.0,
+        621.0,
+        296.0
+      ],
+      "center": [
+        594.5,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        16
+      ],
+      "DevicePos": [
+        5,
+        15
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        75,
+        2
+      ],
+      "name": "LeftArrow",
+      "svg_id": "led-86",
+      "bbox": [
+        639.0,
+        262.0,
+        673.0,
+        296.0
+      ],
+      "center": [
+        656.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        17
+      ],
+      "DevicePos": [
+        5,
+        16
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        80,
+        2
+      ],
+      "name": "DownArrow",
+      "svg_id": "led-87",
+      "bbox": [
+        677.0,
+        262.0,
+        711.0,
+        296.0
+      ],
+      "center": [
+        694.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        18
+      ],
+      "DevicePos": [
+        5,
+        17
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        77,
+        2
+      ],
+      "name": "RightArrow",
+      "svg_id": "led-88",
+      "bbox": [
+        715.0,
+        262.0,
+        749.0,
+        296.0
+      ],
+      "center": [
+        732.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        20
+      ],
+      "DevicePos": [
+        5,
+        19
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        82,
+        0
+      ],
+      "name": "NumPad0",
+      "svg_id": "led-104",
+      "bbox": [
+        766.0,
+        262.0,
+        838.0,
+        296.0
+      ],
+      "center": [
+        802.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        21
+      ],
+      "DevicePos": [
+        5,
+        20
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        83,
+        0
+      ],
+      "name": "NumPadDot",
+      "svg_id": "led-105",
+      "bbox": [
+        842.0,
+        262.0,
+        876.0,
+        296.0
+      ],
+      "center": [
+        859.0,
+        279.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        5,
+        22
+      ],
+      "DevicePos": [
+        4,
+        21
+      ],
+      "InputType": "kbd",
+      "InputData": [
+        28,
+        2
+      ],
+      "name": "NumPadEnter",
+      "svg_id": "led-103",
+      "bbox": [
+        880.0,
+        224.0,
+        914.0,
+        296.0
+      ],
+      "center": [
+        897.0,
+        260.0
+      ]
+    },
+    {
+      "MatrixPos": [
+        6,
+        12
+      ],
+      "DevicePos": [
+        0,
+        20
+      ],
+      "region": 4
+    }
+  ],
+  "config": {
+    "VID": 5426,
+    "PID": 542,
+    "Layout": 4,
+    "MatrixMaxRow": 7,
+    "MatrixMaxCol": 23,
+    "DeviceMaxRow": 6,
+    "DeviceMaxCol": 22
+  }
+}

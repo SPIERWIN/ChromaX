@@ -1,0 +1,30 @@
+{
+  "mac647-2592.js": {
+    "sha256": "7c2f5d783a8dcc2ac34498dd99140667b01e40095180724593c7af13f90fb45f",
+    "url": "https://apps-mac.razer.com/synapse/products/647/mw/2592.82d2e9cb26f574a0769d.js"
+  },
+  "mac647-5397.js": {
+    "sha256": "b33b3295a863ccb85ae3fd2fa0945841084a3143a72fbdf70a45762169d4abfc",
+    "url": "https://apps-mac.razer.com/synapse/products/647/mw/rzBLE.3cc157f9b30f8b9c760c.js"
+  },
+  "mac647-6684.js": {
+    "sha256": "5710d345ba2e08b784342b7769eb7b2bdcaaef340397d64babed8976b0366f72",
+    "url": "https://apps-mac.razer.com/synapse/products/647/mw/rzUSB.1fea73637ba7be43994f.js"
+  },
+  "mac647-6913.js": {
+    "sha256": "77de136532d09d4f7f047e6fa5cd1a1326acaf0321aac5491a368601adf4d9d2",
+    "url": "https://apps-mac.razer.com/synapse/products/647/mw/rzDevice25.17efd6a4f814ceadbace.js"
+  },
+  "mac647.js": {
+    "sha256": "a407bfb8b1493ecc24240444817262843ad4a171da3725671d29e3d845ccf14c",
+    "url": "https://apps-mac.razer.com/synapse/products/647/mw/main.c90548eea6568d4d9285.js"
+  },
+  "win542-2592.js": {
+    "sha256": "671573e2130a880ea55734fad926b30cb8f80eeaedb37e8d2369c55c3dc24e14",
+    "url": "https://apps.razer.com/synapse/products/542/mw/2592.ff8e615cf21048cd96a4.js"
+  },
+  "win542-6913.js": {
+    "sha256": "9a72a0edb1ced51b9e72fc71d03691437750773f599f9b6c8e569dc0bc63498c",
+    "url": "https://apps.razer.com/synapse/products/542/mw/rzDevice25.933b6a96ec1060e5194a.js"
+  }
+}

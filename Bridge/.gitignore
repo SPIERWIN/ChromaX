@@ -1,0 +1,7 @@
+node_modules/
+ornata-grid
+ornata-matrix
+.local-api-token*
+*.log*
+*.pid
+*.ChromaEffects

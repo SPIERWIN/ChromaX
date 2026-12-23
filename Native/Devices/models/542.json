@@ -1,0 +1,10 @@
+{
+  "product_id": 542,
+  "usb_vid": "1532",
+  "usb_pid": "021E",
+  "name": "Razer Ornata Chroma (original)",
+  "status": "local-verified",
+  "module": "Native/hid542_live",
+  "evidence": "VALIDATION.md",
+  "official_connected": "not-validated"
+}

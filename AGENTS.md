@@ -1,0 +1,2 @@
+# Reprise par un agent
+Lire en premier [Wiki/AGENTS.md](Wiki/AGENTS.md), puis [Wiki/README.md](Wiki/README.md). Le mode local/invité et le mode officiel connecté ont des preuves sur le 542 ; helper versionné expérimental, reboot et synchronisation complète à confirmer. Lire CONTRIBUTING.md avant tout nouveau modèle. Ce ZIP n'est pas une autorisation à changer des fichiers de compte, protections, firmwares ou à publier.

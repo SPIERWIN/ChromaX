@@ -1,0 +1,1339 @@
+{
+  "matrix": [
+    null,
+    101,
+    null,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    null,
+    null,
+    136,
+    null,
+    117,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    null,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    null,
+    null,
+    null,
+    172,
+    173,
+    174,
+    null,
+    175,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    null,
+    187,
+    null,
+    188,
+    null,
+    189,
+    190,
+    191,
+    192,
+    193,
+    193,
+    194,
+    195,
+    null,
+    null,
+    null,
+    196,
+    null,
+    null,
+    null,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    null,
+    204,
+    205,
+    null
+  ],
+  "groups": [
+    {
+      "index": 101,
+      "name": "OrnataKey.Esc.local",
+      "title": "Échap",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        1
+      ],
+      "labelSource": "Esc"
+    },
+    {
+      "index": 102,
+      "name": "OrnataKey.F1.local",
+      "title": "F1",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        3
+      ],
+      "labelSource": "F1"
+    },
+    {
+      "index": 103,
+      "name": "OrnataKey.F2.local",
+      "title": "F2",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        4
+      ],
+      "labelSource": "F2"
+    },
+    {
+      "index": 104,
+      "name": "OrnataKey.F3.local",
+      "title": "F3",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        5
+      ],
+      "labelSource": "F3"
+    },
+    {
+      "index": 105,
+      "name": "OrnataKey.F4.local",
+      "title": "F4",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        6
+      ],
+      "labelSource": "F4"
+    },
+    {
+      "index": 106,
+      "name": "OrnataKey.F5.local",
+      "title": "F5",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        7
+      ],
+      "labelSource": "F5"
+    },
+    {
+      "index": 107,
+      "name": "OrnataKey.F6.local",
+      "title": "F6",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        8
+      ],
+      "labelSource": "F6"
+    },
+    {
+      "index": 108,
+      "name": "OrnataKey.F7.local",
+      "title": "F7",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        9
+      ],
+      "labelSource": "F7"
+    },
+    {
+      "index": 109,
+      "name": "OrnataKey.F8.local",
+      "title": "F8",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        10
+      ],
+      "labelSource": "F8"
+    },
+    {
+      "index": 110,
+      "name": "OrnataKey.F9.local",
+      "title": "F9",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        11
+      ],
+      "labelSource": "F9"
+    },
+    {
+      "index": 111,
+      "name": "OrnataKey.F10.local",
+      "title": "F10",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        12
+      ],
+      "labelSource": "F10"
+    },
+    {
+      "index": 112,
+      "name": "OrnataKey.F11.local",
+      "title": "F11",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        13
+      ],
+      "labelSource": "F11"
+    },
+    {
+      "index": 113,
+      "name": "OrnataKey.F12.local",
+      "title": "F12",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        14
+      ],
+      "labelSource": "F12"
+    },
+    {
+      "index": 114,
+      "name": "OrnataKey.PrintScreen.local",
+      "title": "Impr écran",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        15
+      ],
+      "labelSource": "PrintScreen"
+    },
+    {
+      "index": 115,
+      "name": "OrnataKey.ScrollLock.local",
+      "title": "Arrêt défil",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        16
+      ],
+      "labelSource": "ScrollLock"
+    },
+    {
+      "index": 116,
+      "name": "OrnataKey.PauseBreak.local",
+      "title": "Pause",
+      "mappedLeds": 1,
+      "device": [
+        0,
+        17
+      ],
+      "labelSource": "PauseBreak"
+    },
+    {
+      "index": 117,
+      "name": "OrnataKey.Tilde.local",
+      "title": "²",
+      "mappedLeds": 2,
+      "device": [
+        1,
+        1
+      ],
+      "labelSource": "Tilde"
+    },
+    {
+      "index": 118,
+      "name": "OrnataKey.1.local",
+      "title": "& / 1",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        2
+      ],
+      "labelSource": "1"
+    },
+    {
+      "index": 119,
+      "name": "OrnataKey.2.local",
+      "title": "é / 2",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        3
+      ],
+      "labelSource": "2"
+    },
+    {
+      "index": 120,
+      "name": "OrnataKey.3.local",
+      "title": "\" / 3",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        4
+      ],
+      "labelSource": "3"
+    },
+    {
+      "index": 121,
+      "name": "OrnataKey.4.local",
+      "title": "' / 4",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        5
+      ],
+      "labelSource": "4"
+    },
+    {
+      "index": 122,
+      "name": "OrnataKey.5.local",
+      "title": "( / 5",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        6
+      ],
+      "labelSource": "5"
+    },
+    {
+      "index": 123,
+      "name": "OrnataKey.6.local",
+      "title": "- / 6",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        7
+      ],
+      "labelSource": "6"
+    },
+    {
+      "index": 124,
+      "name": "OrnataKey.7.local",
+      "title": "è / 7",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        8
+      ],
+      "labelSource": "7"
+    },
+    {
+      "index": 125,
+      "name": "OrnataKey.8.local",
+      "title": "_ / 8",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        9
+      ],
+      "labelSource": "8"
+    },
+    {
+      "index": 126,
+      "name": "OrnataKey.9.local",
+      "title": "ç / 9",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        10
+      ],
+      "labelSource": "9"
+    },
+    {
+      "index": 127,
+      "name": "OrnataKey.0.local",
+      "title": "à / 0",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        11
+      ],
+      "labelSource": "0"
+    },
+    {
+      "index": 128,
+      "name": "OrnataKey.Dash.local",
+      "title": ") / °",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        12
+      ],
+      "labelSource": "Dash"
+    },
+    {
+      "index": 129,
+      "name": "OrnataKey.Equal.local",
+      "title": "= / +",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        13
+      ],
+      "labelSource": "Equal"
+    },
+    {
+      "index": 130,
+      "name": "OrnataKey.Backspace.local",
+      "title": "Retour arrière",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        14
+      ],
+      "labelSource": "Backspace"
+    },
+    {
+      "index": 131,
+      "name": "OrnataKey.Insert.local",
+      "title": "Inser",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        15
+      ],
+      "labelSource": "Insert"
+    },
+    {
+      "index": 132,
+      "name": "OrnataKey.Home.local",
+      "title": "Début",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        16
+      ],
+      "labelSource": "Home"
+    },
+    {
+      "index": 133,
+      "name": "OrnataKey.PageUp.local",
+      "title": "Page haut",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        17
+      ],
+      "labelSource": "PageUp"
+    },
+    {
+      "index": 134,
+      "name": "OrnataKey.NumPad.local",
+      "title": "Verr Num",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        18
+      ],
+      "labelSource": "NumPad"
+    },
+    {
+      "index": 135,
+      "name": "OrnataKey.NumPadForwardSlash.local",
+      "title": "Pavé /",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        19
+      ],
+      "labelSource": "NumPadForwardSlash"
+    },
+    {
+      "index": 136,
+      "name": "OrnataKey.NumPadAsterisk.local",
+      "title": "Pavé *",
+      "mappedLeds": 2,
+      "device": [
+        1,
+        20
+      ],
+      "labelSource": "NumPadAsterisk"
+    },
+    {
+      "index": 137,
+      "name": "OrnataKey.NumPadMinus.local",
+      "title": "Pavé -",
+      "mappedLeds": 1,
+      "device": [
+        1,
+        21
+      ],
+      "labelSource": "NumPadMinus"
+    },
+    {
+      "index": 138,
+      "name": "OrnataKey.Tab.local",
+      "title": "Tabulation",
+      "mappedLeds": 2,
+      "device": [
+        2,
+        1
+      ],
+      "labelSource": "Tab"
+    },
+    {
+      "index": 139,
+      "name": "OrnataKey.Q.local",
+      "title": "A",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        2
+      ],
+      "labelSource": "Q"
+    },
+    {
+      "index": 140,
+      "name": "OrnataKey.W.local",
+      "title": "Z",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        3
+      ],
+      "labelSource": "W"
+    },
+    {
+      "index": 141,
+      "name": "OrnataKey.E.local",
+      "title": "E",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        4
+      ],
+      "labelSource": "E"
+    },
+    {
+      "index": 142,
+      "name": "OrnataKey.R.local",
+      "title": "R",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        5
+      ],
+      "labelSource": "R"
+    },
+    {
+      "index": 143,
+      "name": "OrnataKey.T.local",
+      "title": "T",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        6
+      ],
+      "labelSource": "T"
+    },
+    {
+      "index": 144,
+      "name": "OrnataKey.Y.local",
+      "title": "Y",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        7
+      ],
+      "labelSource": "Y"
+    },
+    {
+      "index": 145,
+      "name": "OrnataKey.U.local",
+      "title": "U",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        8
+      ],
+      "labelSource": "U"
+    },
+    {
+      "index": 146,
+      "name": "OrnataKey.I.local",
+      "title": "I",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        9
+      ],
+      "labelSource": "I"
+    },
+    {
+      "index": 147,
+      "name": "OrnataKey.O.local",
+      "title": "O",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        10
+      ],
+      "labelSource": "O"
+    },
+    {
+      "index": 148,
+      "name": "OrnataKey.P.local",
+      "title": "P",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        11
+      ],
+      "labelSource": "P"
+    },
+    {
+      "index": 149,
+      "name": "OrnataKey.StartSquareBracket.local",
+      "title": "^ / ¨",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        12
+      ],
+      "labelSource": "StartSquareBracket"
+    },
+    {
+      "index": 150,
+      "name": "OrnataKey.EndSquareBracket.local",
+      "title": "$ / £",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        13
+      ],
+      "labelSource": "EndSquareBracket"
+    },
+    {
+      "index": 151,
+      "name": "OrnataKey.Delete.local",
+      "title": "Suppr",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        15
+      ],
+      "labelSource": "Delete"
+    },
+    {
+      "index": 152,
+      "name": "OrnataKey.End.local",
+      "title": "Fin",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        16
+      ],
+      "labelSource": "End"
+    },
+    {
+      "index": 153,
+      "name": "OrnataKey.PageDown.local",
+      "title": "Page bas",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        17
+      ],
+      "labelSource": "PageDown"
+    },
+    {
+      "index": 154,
+      "name": "OrnataKey.NumPad7.local",
+      "title": "Pavé 7",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        18
+      ],
+      "labelSource": "NumPad7"
+    },
+    {
+      "index": 155,
+      "name": "OrnataKey.NumPad8.local",
+      "title": "Pavé 8",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        19
+      ],
+      "labelSource": "NumPad8"
+    },
+    {
+      "index": 156,
+      "name": "OrnataKey.NumPad9.local",
+      "title": "Pavé 9",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        20
+      ],
+      "labelSource": "NumPad9"
+    },
+    {
+      "index": 157,
+      "name": "OrnataKey.NumPadPlus.local",
+      "title": "Pavé +",
+      "mappedLeds": 1,
+      "device": [
+        2,
+        21
+      ],
+      "labelSource": "NumPadPlus"
+    },
+    {
+      "index": 158,
+      "name": "OrnataKey.Caps.local",
+      "title": "Verr. Maj",
+      "mappedLeds": 2,
+      "device": [
+        3,
+        1
+      ],
+      "labelSource": "Caps"
+    },
+    {
+      "index": 159,
+      "name": "OrnataKey.A.local",
+      "title": "Q",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        2
+      ],
+      "labelSource": "A"
+    },
+    {
+      "index": 160,
+      "name": "OrnataKey.S.local",
+      "title": "S",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        3
+      ],
+      "labelSource": "S"
+    },
+    {
+      "index": 161,
+      "name": "OrnataKey.D.local",
+      "title": "D",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        4
+      ],
+      "labelSource": "D"
+    },
+    {
+      "index": 162,
+      "name": "OrnataKey.F.local",
+      "title": "F",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        5
+      ],
+      "labelSource": "F"
+    },
+    {
+      "index": 163,
+      "name": "OrnataKey.G.local",
+      "title": "G",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        6
+      ],
+      "labelSource": "G"
+    },
+    {
+      "index": 164,
+      "name": "OrnataKey.H.local",
+      "title": "H",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        7
+      ],
+      "labelSource": "H"
+    },
+    {
+      "index": 165,
+      "name": "OrnataKey.J.local",
+      "title": "J",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        8
+      ],
+      "labelSource": "J"
+    },
+    {
+      "index": 166,
+      "name": "OrnataKey.K.local",
+      "title": "K",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        9
+      ],
+      "labelSource": "K"
+    },
+    {
+      "index": 167,
+      "name": "OrnataKey.L.local",
+      "title": "L",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        10
+      ],
+      "labelSource": "L"
+    },
+    {
+      "index": 168,
+      "name": "OrnataKey.SemiColon.local",
+      "title": "M",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        11
+      ],
+      "labelSource": "SemiColon"
+    },
+    {
+      "index": 169,
+      "name": "OrnataKey.Apostrophe.local",
+      "title": "ù / %",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        12
+      ],
+      "labelSource": "Apostrophe"
+    },
+    {
+      "index": 170,
+      "name": "OrnataKey.Extra1.local",
+      "title": "* / µ",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        13
+      ],
+      "labelSource": "Extra1"
+    },
+    {
+      "index": 171,
+      "name": "OrnataKey.Enter.local",
+      "title": "Entrée",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        14
+      ],
+      "labelSource": "Enter"
+    },
+    {
+      "index": 172,
+      "name": "OrnataKey.NumPad4.local",
+      "title": "Pavé 4",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        18
+      ],
+      "labelSource": "NumPad4"
+    },
+    {
+      "index": 173,
+      "name": "OrnataKey.NumPad5.local",
+      "title": "Pavé 5",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        19
+      ],
+      "labelSource": "NumPad5"
+    },
+    {
+      "index": 174,
+      "name": "OrnataKey.NumPad6.local",
+      "title": "Pavé 6",
+      "mappedLeds": 1,
+      "device": [
+        3,
+        20
+      ],
+      "labelSource": "NumPad6"
+    },
+    {
+      "index": 175,
+      "name": "OrnataKey.LeftShift.local",
+      "title": "Maj gauche",
+      "mappedLeds": 2,
+      "device": [
+        4,
+        1
+      ],
+      "labelSource": "LeftShift"
+    },
+    {
+      "index": 176,
+      "name": "OrnataKey.Backslash.local",
+      "title": "< / >",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        2
+      ],
+      "labelSource": "Backslash"
+    },
+    {
+      "index": 177,
+      "name": "OrnataKey.Z.local",
+      "title": "W",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        3
+      ],
+      "labelSource": "Z"
+    },
+    {
+      "index": 178,
+      "name": "OrnataKey.X.local",
+      "title": "X",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        4
+      ],
+      "labelSource": "X"
+    },
+    {
+      "index": 179,
+      "name": "OrnataKey.C.local",
+      "title": "C",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        5
+      ],
+      "labelSource": "C"
+    },
+    {
+      "index": 180,
+      "name": "OrnataKey.V.local",
+      "title": "V",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        6
+      ],
+      "labelSource": "V"
+    },
+    {
+      "index": 181,
+      "name": "OrnataKey.B.local",
+      "title": "B",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        7
+      ],
+      "labelSource": "B"
+    },
+    {
+      "index": 182,
+      "name": "OrnataKey.N.local",
+      "title": "N",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        8
+      ],
+      "labelSource": "N"
+    },
+    {
+      "index": 183,
+      "name": "OrnataKey.M.local",
+      "title": ", / ?",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        9
+      ],
+      "labelSource": "M"
+    },
+    {
+      "index": 184,
+      "name": "OrnataKey.Comma.local",
+      "title": "; / .",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        10
+      ],
+      "labelSource": "Comma"
+    },
+    {
+      "index": 185,
+      "name": "OrnataKey.Dot.local",
+      "title": ": / /",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        11
+      ],
+      "labelSource": "Dot"
+    },
+    {
+      "index": 186,
+      "name": "OrnataKey.ForwardSlash.local",
+      "title": "! / §",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        12
+      ],
+      "labelSource": "ForwardSlash"
+    },
+    {
+      "index": 187,
+      "name": "OrnataKey.RightShift.local",
+      "title": "Maj droite",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        14
+      ],
+      "labelSource": "RightShift"
+    },
+    {
+      "index": 188,
+      "name": "OrnataKey.UpArrow.local",
+      "title": "↑",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        16
+      ],
+      "labelSource": "UpArrow"
+    },
+    {
+      "index": 189,
+      "name": "OrnataKey.NumPad1.local",
+      "title": "Pavé 1",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        18
+      ],
+      "labelSource": "NumPad1"
+    },
+    {
+      "index": 190,
+      "name": "OrnataKey.NumPad2.local",
+      "title": "Pavé 2",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        19
+      ],
+      "labelSource": "NumPad2"
+    },
+    {
+      "index": 191,
+      "name": "OrnataKey.NumPad3.local",
+      "title": "Pavé 3",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        20
+      ],
+      "labelSource": "NumPad3"
+    },
+    {
+      "index": 192,
+      "name": "OrnataKey.NumPadEnter.local",
+      "title": "Pavé Entrée",
+      "mappedLeds": 1,
+      "device": [
+        4,
+        21
+      ],
+      "labelSource": "NumPadEnter"
+    },
+    {
+      "index": 193,
+      "name": "OrnataKey.LeftCtrl.local",
+      "title": "Ctrl gauche",
+      "mappedLeds": 2,
+      "device": [
+        5,
+        1
+      ],
+      "labelSource": "LeftCtrl"
+    },
+    {
+      "index": 194,
+      "name": "OrnataKey.Window.local",
+      "title": "Windows / Cmd",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        2
+      ],
+      "labelSource": "Window"
+    },
+    {
+      "index": 195,
+      "name": "OrnataKey.LeftAlt.local",
+      "title": "Alt gauche",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        3
+      ],
+      "labelSource": "LeftAlt"
+    },
+    {
+      "index": 196,
+      "name": "OrnataKey.Space.local",
+      "title": "Espace",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        7
+      ],
+      "labelSource": "Space"
+    },
+    {
+      "index": 197,
+      "name": "OrnataKey.RightAlt.local",
+      "title": "Alt Gr",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        11
+      ],
+      "labelSource": "RightAlt"
+    },
+    {
+      "index": 198,
+      "name": "OrnataKey.Function.local",
+      "title": "Fn",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        12
+      ],
+      "labelSource": "Function"
+    },
+    {
+      "index": 199,
+      "name": "OrnataKey.Menu.local",
+      "title": "Menu",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        13
+      ],
+      "labelSource": "Menu"
+    },
+    {
+      "index": 200,
+      "name": "OrnataKey.RightCtrl.local",
+      "title": "Ctrl droite",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        14
+      ],
+      "labelSource": "RightCtrl"
+    },
+    {
+      "index": 201,
+      "name": "OrnataKey.LeftArrow.local",
+      "title": "←",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        15
+      ],
+      "labelSource": "LeftArrow"
+    },
+    {
+      "index": 202,
+      "name": "OrnataKey.DownArrow.local",
+      "title": "↓",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        16
+      ],
+      "labelSource": "DownArrow"
+    },
+    {
+      "index": 203,
+      "name": "OrnataKey.RightArrow.local",
+      "title": "→",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        17
+      ],
+      "labelSource": "RightArrow"
+    },
+    {
+      "index": 204,
+      "name": "OrnataKey.NumPad0.local",
+      "title": "Pavé 0",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        19
+      ],
+      "labelSource": "NumPad0"
+    },
+    {
+      "index": 205,
+      "name": "OrnataKey.NumPadDot.local",
+      "title": "Pavé .",
+      "mappedLeds": 1,
+      "device": [
+        5,
+        20
+      ],
+      "labelSource": "NumPadDot"
+    }
+  ],
+  "extraLinks": [
+    {
+      "device": [
+        0,
+        20
+      ],
+      "linked": "Pavé *"
+    },
+    {
+      "device": [
+        1,
+        0
+      ],
+      "linked": "²"
+    },
+    {
+      "device": [
+        2,
+        0
+      ],
+      "linked": "Tabulation"
+    },
+    {
+      "device": [
+        3,
+        0
+      ],
+      "linked": "Verr. Maj"
+    },
+    {
+      "device": [
+        4,
+        0
+      ],
+      "linked": "Maj gauche"
+    },
+    {
+      "device": [
+        5,
+        0
+      ],
+      "linked": "Ctrl gauche"
+    }
+  ],
+  "layout": "PC_French=4",
+  "manifest": "https://apps-mac.razer.com/synapse/lighting-engine/manifest/DeviceManifest_542_0.json"
+}

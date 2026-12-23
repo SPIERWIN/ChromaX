@@ -1,0 +1,7 @@
+{
+  "name": "ornata-same-runtime-experiment",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": { "test:compat": "node --test compat.test.cjs" },
+  "dependencies": { "classic-level": "2.0.0" }
+}

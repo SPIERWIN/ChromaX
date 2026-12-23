@@ -1,0 +1,69 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ornata Chroma · guide d'installation</title><style>
+:root{color-scheme:light dark;--bg:#101511;--panel:#19221b;--stroke:#395640;--text:#e9f0e9;--muted:#b0c1b2;--accent:#9ee89b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,sans-serif}main{max-width:920px;margin:auto;padding:36px 22px 72px}header{padding:24px 28px;background:linear-gradient(140deg,#183d22,#18251c);border:1px solid var(--stroke);border-radius:16px;margin-bottom:32px}h1{font-size:clamp(28px,5vw,40px);line-height:1.15;letter-spacing:-.02em;color:var(--accent)}h2{font-size:1.5rem;color:var(--accent);border-top:1px solid var(--stroke);padding-top:24px;margin-top:32px}p,li{max-width:80ch}li{margin:7px 0}code{font:0.9em ui-monospace,SFMono-Regular,monospace;background:#263a2a;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}pre{padding:20px;overflow:auto;background:#0b100c;border:1px solid var(--stroke);border-radius:10px}pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.92em}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--stroke);vertical-align:top}th{background:var(--panel)}small{color:var(--muted)}a{color:var(--accent)}@media print{:root{--bg:#fff;--text:#161616;--accent:#215d2b;--panel:#eee;--stroke:#bababa;--muted:#444}code,pre,header{background:#eee!important;color:#111}main{padding:0;max-width:none}h2{break-after:avoid}}
+</style></head><body><main><header><small>PORTAGE COMMUNAUTAIRE · V1.3.0-RC2 · MODE COMPLET EXPÉRIMENTAL · NON OFFICIEL</small><h1>Ornata Chroma pour Mac</h1><p>Un vrai clavier dans Chroma Studio. Le portage réutilise l'AppEngine officiel : aucun binaire signé modifié, aucun firmware remplacé.</p><p><strong>Démarrage rapide :</strong> consultez README.md, puis ouvrez Installer Ornata - choisir.command. Le lancement automatique est un choix explicite. Ce guide contient les étapes manuelles et la récupération. <a href="Wiki/README.md">Mini-wiki technique et reprise du chantier.</a> Compte connecté et ancien profil validés en laboratoire ; persistance et redémarrage intégral à confirmer. Voir <a href="Native/Experiments/SameRuntime/INSTALL.md">le helper du même AppEngine (options 20–22)</a>. La procédure ci-dessous concerne le mode local de repli.</p></header><h1>Guide détaillé (procédure manuelle)</h1>
+<h2>Prérequis</h2>
+<ul>
+<li>Un Razer Ornata Chroma USB original 1532:021E (produit 542), Azerty FR, firmware 1.0 testé ; architecture Apple Silicon. Sur un autre modèle, ne pas forcer le PID.</li>
+<li>Chroma officiel version 4.4.25.194, Studio installé. Ouvrir puis quitter Razer avant le portage. Vérifier que le clavier fonctionne en saisie normale.</li>
+<li>Python 3.11+, connexion internet pour les ~50 Mo de ressources. Node 18+ et Xcode CLI seulement pour le Bridge ou les tests JavaScript hors ligne ; pas pour l&#x27;exécution native.</li>
+<li>Aucune permission supplémentaire n&#x27;est accordée automatiquement. Si macOS demande une autorisation à <strong>Razer officiel</strong>, vérifier le nom et arriver à Réglages Système &gt; Confidentialité et sécurité &gt; Surveillance de l&#x27;entrée ; autoriser uniquement l&#x27;application Razer concernée si nécessaire pour les effets réactifs, puis quitter/réouvrir. Microphone uniquement pour un effet audio souhaité, pas nécessaire au portage. Ne pas autoriser les captures, clavier d&#x27;autres logiciels ou accès complet au disque par défaut. Ne pas modifier SIP/Gatekeeper ni la configuration réseau.</li>
+</ul>
+<h2>Installation manuelle</h2>
+<p>Ouvrir Terminal dans le dossier décompressé. Exécuter les commandes dans l&#x27;ordre, une par une (garder les guillemets autour des chemins) :</p>
+<pre><code>
+cd Native
+
+python3 setup_launch.py --check
+
+DEST=&quot;$HOME/Library/Application Support/OrnataChroma&quot;
+
+python3 bootstrap/install.py &quot;$DEST&quot;
+
+cp runtime.py &quot;$DEST/runtime.py&quot;
+
+python3 setup_launch.py --destination &quot;$DEST&quot;
+
+launchctl bootstrap &quot;gui/$(id -u)&quot; &quot;$HOME/Library/LaunchAgents/local.ornata.chroma.plist&quot;
+
+</code></pre>
+<p>Le dossier destination doit ne pas exister. Si la vérification échoue, ne pas poursuivre. La commande bootstrap téléchargera exclusivement les ressources publiques épinglées, sans redirection réseau ; elle applique deux ajouts ciblés dans ses propres fichiers locaux et ne modifie aucun fichier signé. Elle vérifie SHA-256 ; une ressource différente ou inaccessible bloque l&#x27;installation. Le <code>runtime.py</code> utilise le vrai AppEngine installé et le catalogue local afin de détecter le matériel, lire les identifiants HID, initialiser puis exposer le clavier. Il n&#x27;envoie aucune mise à jour firmware.</p>
+<h2>Où vont les fichiers ?</h2>
+<div class="table"><table>
+<tr><th>Emplacement</th><th>Rôle</th></tr>
+<tr><td><code>~/Library/Application Support/OrnataChroma/public/</code></td><td>Ressources Web Razer officielles vérifiées ; serveur 127.0.0.1:57757 uniquement.</td></tr>
+<tr><td><code>~/Library/Application Support/OrnataChroma/hid542_live/</code></td><td>Module 542, modèle officiel téléchargé, carte FR, vérification HID et source.</td></tr>
+<tr><td><code>~/Library/Application Support/OrnataChroma/dev542/</code></td><td>Déclaration locale du produit et références de catalogue.</td></tr>
+<tr><td><code>~/Library/Application Support/OrnataChroma/runtime.py</code></td><td>Serveur et cycle de vie, empreintes, récupération et lancement.</td></tr>
+<tr><td><code>~/Library/Application Support/OrnataChroma/original/</code></td><td>Pendant la session, profil Razer <strong>original déplacé, non supprimé</strong>, vérifié au retour. Ne jamais le modifier.</td></tr>
+<tr><td><code>~/Library/Application Support/OrnataChroma/studio-guest/</code></td><td>Profil invité et scènes du portage, présent lorsque Chroma est fermé.</td></tr>
+<tr><td><code>~/Library/Application Support/Razer/RazerAppEngine/User Data/</code></td><td>Dossier utilisé par l&#x27;application officielle : profil invité pendant session portage, original après fermeture normale.</td></tr>
+<tr><td><code>~/Library/LaunchAgents/local.ornata.chroma.plist</code></td><td>Démarrage du portage au prochain login Mac, sans privilège administrateur.</td></tr>
+<tr><td><code>~/Applications/Chroma Ornata.app</code></td><td>Petit lanceur, <strong>pas</strong> une copie de Chroma.</td></tr>
+<tr><td><code>~/Library/Razer/RazerAppEngine/Razer.app</code></td><td>AppEngine installé par l&#x27;éditeur, inchangé.</td></tr>
+</table></div>
+<h2>Après installation : validation</h2>
+<ol>
+<li>Dans Chroma Studio : dessiner vert sur toutes les touches, sauvegarder et comparer avec clavier physique.</li>
+<li>Starlight : sélectionner Tout, cocher Aléatoire, densité 5, désactiver le Cycle de spectre sous-jacent. Les touches doivent scintiller indépendamment sur fond noir.</li>
+<li>Dupliquer la scène, ajouter Ondulation, sélectionner Tout, choisir un dégradé et lecture « Sur toute touche appuyée ». Sauvegarder. Appuyer sur Z, Espace et une flèche : l&#x27;onde doit partir de la touche réelle.</li>
+<li>Quitter entièrement Chroma, ouvrir Chroma Ornata, constater retour des profils. Après redémarrage du Mac, vérifier le retour du clavier et des scènes. Le redémarrage complet sur d&#x27;autres machines reste à confirmer.</li>
+</ol>
+<h2>Dépannage</h2>
+<ul>
+<li><strong>Version/hash différent / HTTP 403</strong> : ne pas désactiver ces vérifications. Vérifier que l&#x27;application et ses dépendances officielles correspondent ; le portage est épinglé à la version testée. Les liens publics peuvent évoluer. Le constructeur n&#x27;a pas activé officiellement le 542 côté Mac.</li>
+<li><strong>AppEngine ne démarre pas</strong> : vérifier que les autres contrôleurs RGB sont fermés, qu&#x27;aucune instance Razer n&#x27;est déjà active, que l&#x27;USB fonctionne et que macOS répond normalement (en particulier Audio MIDI/CoreAudio). Aucun reset audio automatique. Le journal est <code>~/Library/Application Support/OrnataChroma/runtime.log</code> ; partager seulement les messages utiles, pas des journaux de compte.</li>
+<li><strong>Studio affiche aucun périphérique</strong> : attendre la fin d&#x27;initialisation (jusqu&#x27;à 3 min), vérifier le modèle, choisir invité. Si besoin quitter entièrement puis relancer avec le lanceur. Ne pas tenter d&#x27;ouvrir deux instances.</li>
+<li><strong>Fichier manquant ou plantage</strong> : ne pas déplacer les dossiers <code>original</code>, <code>studio-guest</code> ou <code>runtime-state.json</code> à la main. Quitter Razer, puis lancer la commande de récupération seule (ci-dessous). En cas de changement d&#x27;empreinte, la récupération refuse au lieu de risquer les profils : garder les deux dossiers et demander une assistance.</li>
+<li><strong>Ouvrir Chroma après l&#x27;avoir quitté</strong> : utiliser <code>~/Applications/Chroma Ornata.app</code>, pas le raccourci fournisseur, car le chargeur officiel ne connaît pas le module local. Au login le service démarre le portage automatiquement.</li>
+</ul>
+<h2>Retour arrière / sauvegarde</h2>
+<p>Quitter Razer. Pour désactiver complètement, ouvrir <code>Désactiver Ornata Chroma.command</code> (ou <code>zsh &#x27;./Désactiver Ornata Chroma.command&#x27;</code>). Ne pas supprimer le dossier de portage tant qu&#x27;il contient <code>original</code> ou <code>runtime-state.json</code>. En cas de session interrompue, après fermeture complète de Razer :</p>
+<pre><code>
+DEST=&quot;$HOME/Library/Application Support/OrnataChroma&quot;
+
+python3 &quot;$DEST/runtime.py&quot; --recover-only
+
+</code></pre>
+<p>Une fois le profil original vérifié, le dossier <code>studio-guest</code> conserve les scènes du portage. Sauvegarder celles que vous voulez garder via Exporter dans Studio avant de désinstaller. Le script de désactivation déplace le lanceur et sa configuration dans le dossier du portage sans effacer les données. Ne jamais supprimer des fichiers ouverts par Razer.</p>
+<h2>Tests et limitations</h2>
+<p>Le test physique sur un Mac Apple Silicon a validé affichage natif AZERTY, vert réel, lucioles multicolores par touche, ondulation déclenchée à la frappe et retour des trois scènes après relance du service. Les 1032 ressources officielles ont été reconstruites hors ligne à l&#x27;identique, les tests de géométrie ont validé 105 touches, 111 positions LED, 110 entrées et les sept correspondances physiques, et le test de récupération utilise un profil synthétique hors ligne. Compatibilité Intel, autres dispositions, versions Razer, hotplug et intégrations jeu/SDK : non validées. Le support officiel Razer sur Mac n&#x27;a pas changé. Pour le pont indépendant, consulter <code>Bridge/README.md</code>.</p></main></body></html>

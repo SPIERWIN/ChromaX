@@ -1,0 +1,1 @@
+{"name":"ornata-local-bridge","version":"0.1.0","private":true,"description":"Experimental local RGB compatibility bridge for Ornata Chroma 1532:021E","engines":{"node":">=18"},"dependencies":{"ws":"8.21.3"},"scripts":{"start":"node bridge-keys.cjs --all-keys","start:api":"node bridge-keys.cjs --all-keys --local-api"}}
