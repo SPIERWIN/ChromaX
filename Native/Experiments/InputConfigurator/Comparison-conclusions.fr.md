@@ -1,0 +1,7 @@
+# Comparaison originale : conclusions et limites
+
+Les trois corpus référencés publiques étudiés sont Windows 542, Windows 647 et Mac 647. QA : 740/741, 758/759, 832/832 références disponibles; 402 contenus identiques entre les trois. Aucune ressource constructeur, table géométrique ou URL privée n’est redistribuée dans cette proposition. Les deux modules Windows ont une forte parenté structurelle; les différences Mac concernent le packaging, le contexte et l’intégration. Cela ne démontre ni compatibilité matérielle ni autorisation de chargement.
+
+Le vrai Ornata 542 est reconnu durablement et son éclairage fonctionne sur le Mac de référence; le configurateur produit Mac reste HTTP 403. La vitrine originale indépendante affiche 105 emplacements génériques illustratifs même sans profil; les actions natives sont désactivées. Le relevé ISO105 demandé est un gabarit neutre, sans mesures, labels ou usages matériels attestés. Les tests de données ne sont pas un test de relance, d’installation native, ou de remapping.
+
+Revue préalable : préserver les sources existantes et la licence GPL-2.0-or-later du code original, exclure toute donnée constructeur à droits non établis, aucune publication ni fusion sans validation distincte. Les cinq chemins proposés sont ce document plus les quatre fichiers d’ISO105 de la liste de manifeste; les deux dépendances de test sont incluses uniquement comme références existantes, ne pas les ajouter au patch si présentes sur la base de PR.
