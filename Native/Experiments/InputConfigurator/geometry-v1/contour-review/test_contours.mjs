@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {ids,template,validateDraft,coverage} from './contours.mjs';
+const fresh=()=>JSON.parse(readFileSync(new URL('./fixture.json',import.meta.url),'utf8'));
+const change=(f)=>{const x=fresh();f(x);return x};
+const reject=(f)=>assert.throws(()=>validateDraft(change(f)),TypeError);
+const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
+const pts=(v)=>v.map(([x,y])=>({x,y}));
+const cli=(mode,input='')=>spawnSync(process.execPath,[new URL('./collect.mjs',import.meta.url).pathname,mode],{input,encoding:'utf8'});
+let n=0;function test(name,f){f();n++;console.log('PASS '+name)}
+test('105 neutral IDs unique, template unmeasured and inert',()=>{const t=template();assert.equal(ids.length,105);assert.equal(new Set(ids).size,105);assert.deepEqual(t.keys.map(k=>k.id),ids);assert(t.keys.every(k=>k.vertices===null&&k.label===null&&k.category===null));assert.equal(t.installationEnabled,false);assert.throws(()=>validateDraft(t));});
+test('synthetic concave L and adjacent rectangle share boundary, not area',()=>{const v=validateDraft(fresh());assert.equal(v.keys.length,2);assert.equal(v.keys[0].vertices.length,6);assert.equal(v.physicalVerification,'not-verified');});
+test('canonical point rotation and row order deterministic/idempotent',()=>{const a=fresh(),b=fresh();b.keys.reverse();const v=b.keys[1].vertices;v.push(v.shift());assert.deepEqual(validateDraft(a),validateDraft(b));assert.deepEqual(validateDraft(a),validateDraft(validateDraft(a)));});
+test('coverage 2 rows, not physically verified',()=>{const c=coverage(fresh());assert.equal(c.plannedPositions,105);assert.equal(c.submittedRows,2);assert.equal(c.unsubmittedIds.length,103);assert.equal(c.physicalVerification,'not-verified');});
+test('all 105 invented rectangles still partial/not verified',()=>{const d=fresh();d.canvas={width:1050,height:10};d.referencePitch=10;d.keys=ids.map((id,i)=>({id,label:'Demo',category:'primary',vertices:rect(10*i,0,10,10)}));const c=coverage(d);assert.equal(c.submittedRows,105);assert.equal(c.coverage,'partial');assert.equal(c.installationEnabled,false);assert.equal(c.physicalVerification,'not-verified');});
+test('manual declarations structurally accepted, no real claim (memory only)',()=>{const d=fresh();d.scope='original-manual-unverified';d.provenance={method:'direct-ruler',attestations:Object.fromEntries(Object.keys(d.provenance.attestations).map(k=>[k,true]))};assert.equal(validateDraft(d).physicalVerification,'not-verified');});
+test('synthetic/manual provenance mismatches rejected',()=>{reject(x=>x.provenance.attestations.originalMeasurements=true);reject(x=>x.scope='original-manual-unverified');reject(x=>x.provenance.method='direct-ruler');});
+test('extra HID, LED, account, model fields rejected',()=>{for(const k of ['hid','led','serial','model','frJson'])reject(x=>x.keys[0][k]='invalid');});
+test('duplicate / foreign ID rejected',()=>{reject(x=>x.keys[1].id=x.keys[0].id);reject(x=>x.keys[0].id='local-key-other-01');});
+test('missing/unknown category, control chars, sparse rows rejected',()=>{reject(x=>x.keys[0].category='other');reject(x=>x.keys[0].label='a\nb');reject(x=>delete x.keys[1]);});
+test('attempted physical verification or installation rejected',()=>{reject(x=>x.physicalVerification='verified');reject(x=>x.coverage='complete');reject(x=>x.installationEnabled=true);});
+test('bounds and grid integers enforced',()=>{reject(x=>x.keys[0].vertices[0].x=-1);reject(x=>x.keys[0].vertices[1].x=501);reject(x=>x.keys[0].vertices[0].x=.5);reject(x=>x.canvas.width=Infinity);reject(x=>x.referencePitch=0);});
+test('diagonal / zero edge / repeated closure rejected',()=>{reject(x=>x.keys[0].vertices[1].y=5);reject(x=>x.keys[0].vertices[1]=x.keys[0].vertices[0]);reject(x=>x.keys[0].vertices.push(x.keys[0].vertices[0]));});
+test('collinear consecutive vertices and backtracking refused',()=>{reject(x=>x.keys[0].vertices=pts([[0,0],[100,0],[200,0],[200,100],[100,100],[100,200],[0,200],[0,100]]));reject(x=>x.keys[0].vertices=pts([[0,0],[200,0],[100,0],[100,100],[0,100],[0,50]]));});
+test('self crossing orthogonal positive area polygon refused',()=>{reject(x=>{x.keys.pop();x.keys[0].vertices=pts([[0,0],[300,0],[300,300],[100,300],[100,100],[400,100],[400,200],[0,200]])})});
+test('nonadjacent vertex-edge touch refused',()=>{reject(x=>{x.keys.pop();x.keys[0].vertices=pts([[0,0],[300,0],[300,300],[100,300],[100,100],[300,100],[300,200],[0,200]])})});
+test('reverse winding refused; zero area and fewer than four refused',()=>{reject(x=>x.keys[0].vertices.reverse());reject(x=>x.keys[0].vertices=pts([[0,0],[100,0],[200,0],[300,0]]));reject(x=>x.keys[0].vertices=[{x:0,y:0},{x:1,y:0}]);});
+test('positive area overlap even one grid unit and containment rejected',()=>{reject(x=>x.keys[1].vertices=rect(99,100,100,100));reject(x=>x.keys[1].vertices=rect(1,1,1,1));reject(x=>x.keys[1].vertices=x.keys[0].vertices);});
+test('boundary corner contact allowed',()=>{const d=change(x=>x.keys[1].vertices=rect(200,100,100,100));assert.equal(validateDraft(d).keys.length,2)});
+test('concave notch space allowed but edge intrusion rejected',()=>{assert.equal(validateDraft(change(x=>x.keys[1].vertices=rect(101,101,98,98))).keys.length,2);reject(x=>x.keys[1].vertices=rect(100,99,100,100));});
+test('polygon with multiple disjoint cross-section spans validated (invented U)',()=>{const d=change(x=>{x.keys[0].vertices=pts([[0,0],[100,0],[100,200],[200,200],[200,0],[300,0],[300,300],[0,300]]);x.keys[1].vertices=rect(100,0,100,200)});assert.equal(validateDraft(d).keys.length,2);});
+test('CLI validates deterministic and coverage expected',()=>{const input=JSON.stringify(fresh());const a=cli('validate',input),b=cli('validate',input);assert.equal(a.status,0);assert.equal(a.stdout,b.stdout);assert.deepEqual(JSON.parse(a.stdout),validateDraft(fresh()));assert.equal(JSON.parse(cli('coverage',input).stdout).submittedRows,2);});
+test('CLI invalid/oversize input no admitted output',()=>{for(const input of ['{','null',JSON.stringify(template()),' '.repeat(1024*1024+1)]){const r=cli('validate',input);assert.equal(r.status,1);assert.equal(r.stdout,'');}});
+test('CLI duplicate JSON keys including escaped alias refused',()=>{const good=JSON.stringify(fresh());for(const bad of [good.replace('"coverage":"partial"','"coverage":"complete","coverage":"partial"'),good.replace('"x":0','"x":1,"\\u0078":0')]){const r=cli('validate',bad);assert.equal(r.status,1);assert.equal(r.stdout,'');}});
+console.log(n+'/'+n+' synthetic contour cases PASS');

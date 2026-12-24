@@ -1,0 +1,15 @@
+{
+  "schema":"iso105-contour-draft-v1",
+  "scope":"synthetic-fixture",
+  "physicalVerification":"not-verified",
+  "coverage":"partial",
+  "installationEnabled":false,
+  "unit":"0.01-mm",
+  "referencePitch":100,
+  "canvas":{"width":500,"height":400},
+  "provenance":{"method":"synthetic-demo","attestations":{"originalMeasurements":false,"deviceMeasureAuthorized":false,"noVendorData":false,"noPrivateIdentifiers":false}},
+  "keys":[
+    {"id":"local-key-main-upper-01","label":"Demo L","category":"primary","vertices":[{"x":0,"y":0},{"x":200,"y":0},{"x":200,"y":100},{"x":100,"y":100},{"x":100,"y":200},{"x":0,"y":200}]},
+    {"id":"local-key-main-upper-02","label":"Demo rectangle","category":"primary","vertices":[{"x":100,"y":100},{"x":200,"y":100},{"x":200,"y":200},{"x":100,"y":200}]}
+  ]
+}
