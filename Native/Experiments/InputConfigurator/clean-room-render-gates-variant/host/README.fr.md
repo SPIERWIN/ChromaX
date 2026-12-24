@@ -1,53 +1,23 @@
-# Vitrine AZERTY indépendante
+# ERW1-44 — ChromaX communautaire, protocole local v1
 
-Depuis ce dossier, avec Node.js (v26.14.0 utilisée) :
+Prototype **indépendant et synthétique**, fondé sur le contrat accepté (commit 4d72ca03513ef32c55ba313135f187fffe0b8177) et la variante ISO105 originale PR3 (commit 49823a9706c8f3d57e08a8333bf0da8fe575a82c). Les fichiers ont été extraits des commits en lecture seule dans ce dossier isolé. Aucun fichier de Synapse, helper, souche active ou dépôt Git distant n'a été changé. Aucun code/donnée propriétaire, matériel, compte, réseau, permission d'entrée, stockage ou intégration native. La géométrie reste illustrative.
 
-```sh
-node build.mjs && node test_artifact.mjs && shasum -a 256 -c SHA256SUMS
+## Ouvrir
+Ouvrir manuellement `Vitrine-ISO105.html` dans une fenêtre de navigateur ordinaire. Le titre est « ChromaX communautaire — simulation ». L'état initial sans profil présente 105 formes et bloque les commandes. Dans le deuxième scénario, profil fictif sans capacité, le rendu reste visible et les commandes verrouillées. Dans le troisième, sélectionner par exemple Q vers S, proposer, constater révision 1, annuler, constater révision 2 et brouillon vide. Changer de scénario purge et remet la révision à zéro. Le bouton Appliquer au clavier reste désactivé partout.
+
+## Transport
+Un MessageChannel privé par scénario ; le backend seul détient l'état via createHost, la vue ne reçoit que des instantanés asynchrones. Le backend refuse les tailles >16 Kio UTF-8, les types, doublons décodés de clés, objets transférés, versions/ID mal formés, champs inattendus ; les enveloppes correctes consomment leur ID, refus conservant l'état. Opérations view/propose/undo, aucune écriture native. Une demande en vol, expiration par défaut 2 s, révision monotone, validation des réponses côté vue et scénario fermé à chaque changement. Le client et le backend sont dans le même document embarqué : la séparation teste un contrat, elle n'est pas une barrière contre le code exécutant ce même document. Aucun listener de messages globaux.
+
+## Recette automatique
+```
+node build.mjs
+node --test test_protocol.mjs
+node test_host.mjs
+node test_artifact.mjs
+shasum -a 256 -c SHA256SUMS
 ```
 
-Ouvrir le fichier généré `Vitrine-ISO105.html` dans un navigateur hors ligne.
-La page fonctionne sans serveur, profil réel, capture de frappe ni accès à Synapse.
-Elle reprend la variante originale de l’hôte de simulation, avec ouverture directe
-sur le gabarit. Le prototype à quatre positions et la CI existante restent séparés.
-
-## Recette visuelle
-
-1. **Sans profil**, puis **Profil sans capacité de proposition**, vérifier la présence des 105 positions. Les listes et les quatre boutons sont grisés.
-2. Choisir **Profil et propositions fictifs**. Cliquer sur A ou utiliser la liste Source.
-   Choisir Z puis revenir à la source vide. La sélection disparaît et Proposer se désactive.
-3. Proposer A → Z, vérifier le contour orange et le brouillon. Choisir Q puis S.
-   Annuler la dernière proposition ou tout effacer. Changer de scénario et revenir.
-   Le brouillon doit être vide. **Appliquer au clavier** reste toujours désactivé.
-4. Sur écran étroit, faire défiler le clavier horizontalement jusqu’au pavé numérique.
-
-Le test d’artefact vérifie la génération, la CSP, les formes SVG, les légendes
-et ces interactions dans un DOM simulé. Le contrat de l’hôte seul peut aussi
-être vérifié par `node test_host.mjs`. Aucun test ne valide le matériel.
-
-## Origine et limites du dessin
-
-`fixture.mjs` emploie le plan de comptage ISO105 du gabarit manuel d’origine.
-Les dimensions sont des choix d’illustration. Une touche ordinaire occupe un pas
-de grille, soit 100 unités SVG. La zone principale occupe 15 pas, la navigation 3
-et le pavé 4, avec deux intervalles de 0,5. Six rangées et un intervalle de 0,5
-donnent une hauteur de 6,5 pas. L’Entrée occupe 1,5 pas en haut et 1,25 en bas.
-Elle compte une fois dans la rangée supérieure.
-
-| Zone | Positions |
-|---|---:|
-| Échap, fonctions et système | 13 + 3 |
-| Bloc principal | 14 + 14 + 13 + 13 + 8 |
-| Navigation et flèches | 6 + 4 |
-| Pavé numérique | 17 |
-| Total | 105 |
-
-Les légendes AZERTY sont indicatives et abrégées. Seuls les 26 caractères
-alphabétiques et les 10 chiffres de la rangée haute servent au brouillon.
-Aucune correspondance HID ou LED n’est déduite.
-
-Pour attester une disposition réelle, relever le pas entre centres, les dimensions
-du cadre, les positions, les tailles et les inscriptions sur l’exemplaire autorisé.
-Suivre le [guide de collecte](../../geometry-v1/manual-measurement/README.fr.md)
-pour les rectangles. Consigner séparément le contour de l’Entrée ISO et son décroché.
-Laisser les inconnues vides. Aucun relevé n’est importé par cette simulation.
+- 21/21 cas de transport, concurrence, révision, refus et expiration via vrais MessagePorts Node.
+- 13/13 cas du témoin ISO105 original.
+- Artefact HTML exact reproductible, SHA-256 CSP, 105 SVG sans chevauchement, selections/scénarios/propositions/purge et fermeture via DOM simulé du **script effectivement embarqué** (MessageChannel Node réel). Pas de requête externe ni d'auditeur global de message ou de frappe dans le script, CSP fermée. Le test ne remplace pas un navigateur réel, la preuve visuelle doit être faite séparément par l'agent principal. Aucun navigateur utilisateur ouvert ici.
+- Mapping matériel et affichage dans Synapse : non démontrés. Ce prototype ne résout pas la route 403.

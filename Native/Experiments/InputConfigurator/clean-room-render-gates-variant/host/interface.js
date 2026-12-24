@@ -2,7 +2,8 @@
 // Deliberate widget clicks and changes only. No physical key capture.
 (() => {
   'use strict';
-  const fixture = makeFixture(), host = createHost(fixture);
+  const fixture = makeFixture();
+  let session=null, snapshot=null, generation=0, busy=false;
   const $ = id => document.getElementById(id);
   const keys = new Map(fixture.keys.map(k => [k.id, k]));
   const source = $('source'), destination = $('destination');
@@ -59,12 +60,14 @@
   }
 
   function render(message = '') {
-    const enabled = host.readView().proposalEnabled;
-    const draft = enabled ? host.readDraft() : null;
-    const proposals = draft?.proposals ?? [];
+    const enabled = !!snapshot?.canPropose && !busy;
+    const draft = snapshot;
+    const proposals = draft?.draft ?? [];
     const selected = keys.get(source.value);
     const mapped = new Set(proposals.map(p => p.from));
     board.replaceChildren();
+    if (!snapshot) { source.disabled=true; destination.disabled=true; $('propose').disabled=true; $('undo').disabled=true; $('apply').disabled=true; $('revision').textContent='· indisponible'; $('selected').textContent='Aucune touche sélectionnée'; $('proposal-list').replaceChildren(); $('empty').hidden=false; $('status').textContent=message; return; }
+    source.disabled=!enabled;
     destination.replaceChildren(option('', 'Choisir une touche'));
     for (const key of fixture.keys) {
       drawKey(key, enabled, mapped.has(key.id));
@@ -81,46 +84,65 @@
       $('proposal-list').append(item);
     }
     $('empty').hidden = proposals.length > 0;
-    $('undo').disabled = $('reset').disabled = !proposals.length;
+    $('undo').disabled = !enabled || !proposals.length;
+    $('apply').disabled=true;
     $('status').classList.toggle('error', false);
     $('status').textContent = message || (mapped.has(source.value) ? 'Cette source figure déjà dans le brouillon.' : '');
   }
 
-  function changeScenario() {
-    const mode = $('fixture-mode').value;
-    const config = mode === 'proposal' ? host.fixtureConfiguration()
-      : mode === 'no-capability' ? host.fixtureConfiguration('unavailable-fixture') : null;
-    const view = host.openVitrine(host.fixtureContext(), config);
-    $('capability').textContent = view.proposalEnabled
-      ? 'Sélectionnez une lettre ou un chiffre sur le clavier ou dans la liste Source.'
-      : view.profileRef ? 'Lecture seule. Ce profil fictif ne permet aucune proposition.'
-        : 'Lecture seule. Choisissez « Profil et propositions fictifs » pour essayer une affectation.';
-    source.replaceChildren(option('', 'Choisir une touche'));
-    source.disabled = !view.proposalEnabled;
-    if (view.proposalEnabled) {
-      for (const key of fixture.keys) if (key.eligible) source.append(option(key.id, key.label));
-    }
-    render();
+  function clear(message) {
+    snapshot=null;busy=false;source.replaceChildren(option('', 'Choisir une touche'));
+    destination.replaceChildren(option('', 'Choisir une touche'));
+    render(message);
   }
-
-  function action(id, perform, message) {
-    $(id).addEventListener('click', () => {
-      try {
-        perform();
-        render(message);
-      } catch (error) {
-        $('status').classList.toggle('error', true);
-        $('status').textContent = error.message;
+  async function changeScenario() {
+    const current=++generation;session?.close();session=null;
+    clear('Chargement du scénario fictif…');
+    const mode=$('fixture-mode').value;
+    $('capability').textContent='Initialisation du canal local…';
+    try {
+      session=createSession(mode,{fixture,onFatal:()=>{
+        if(current!==generation)return;
+        session=null;clear('Canal fermé. Choisissez un scénario pour reprendre.');
+        $('capability').textContent='Session terminée.';
+      }});
+      const result=await session.request('view',{});
+      if(current!==generation||!session)return;
+      if(!result.state)throw Error('Réponse initiale refusée');
+      snapshot=result.state;
+      $('capability').textContent=snapshot.canPropose
+        ? 'Sélectionnez une lettre ou un chiffre sur le clavier ou dans la liste Source.'
+        : snapshot.profile ? 'Lecture seule. Ce profil fictif ne permet aucune proposition.'
+          : 'Lecture seule. Choisissez « Profil et propositions fictifs » pour essayer une affectation.';
+      if(snapshot.canPropose)for(const key of fixture.keys)if(key.eligible)source.append(option(key.id,key.label));
+      render();
+    }catch(error){if(current===generation){session?.close();session=null;clear(error.message==='Fixture originale exacte requise'?'Erreur de géométrie : jeu illustratif incohérent.':'Scénario indisponible.');$('capability').textContent='Session terminée.';}}
+  }
+  async function perform(op,args,message) {
+    if(!session||!snapshot?.canPropose||busy)return;
+    const current=generation; busy=true;render('Demande locale…');
+    try{
+      const result=await session.request(op,args);
+      if(current!==generation||!session)return;
+      busy=false;
+      if(result.error==='stale_revision'){
+        busy=true;render('Conflit de révision : relecture…');
+        const refreshed=await session.request('view',{});
+        if(current!==generation||!session)return;
+        if(!refreshed.state)throw Error('Relecture refusée');
+        snapshot=refreshed.state;busy=false;render('Conflit : brouillon relu.');return;
       }
-    });
+      if(result.error){render('Demande refusée : '+result.error);return;}
+      snapshot=result.state;render(message);
+    }catch{if(current===generation){session?.close();session=null;clear('Canal fermé. Choisissez un scénario pour reprendre.');}}
   }
   $('fixture-mode').addEventListener('change', changeScenario);
   source.addEventListener('change', () => render());
   destination.addEventListener('change', () => {
-    $('propose').disabled = destination.disabled || !destination.value;
+    $('propose').disabled = busy || destination.disabled || !destination.value;
   });
-  action('propose', () => host.propose(source.value, destination.value), 'Proposition ajoutée à la simulation.');
-  action('undo', host.undo, 'Dernière proposition annulée.');
-  action('reset', host.reset, 'Brouillon effacé.');
+  $('propose').addEventListener('click',()=>perform('propose',{revision:snapshot?.revision,from:source.value,to:destination.value},'Proposition ajoutée à la simulation.'));
+  $('undo').addEventListener('click',()=>perform('undo',{revision:snapshot?.revision},'Dernière proposition annulée.'));
+  window.addEventListener('pagehide',()=>{generation++;session?.close();session=null;clear('Session fermée.');});
   changeScenario();
 })();
