@@ -1,0 +1,12 @@
+{
+  "schema":"geometry-v1",
+  "scope":"synthetic-fixture",
+  "units":"key-unit",
+  "canvas":{"width":4.5,"height":2.5},
+  "keys":[
+    {"id":"demo-top-a","label":"Demo A","category":"primary","rect":{"x":0.125,"y":0.125,"width":1,"height":1},"source":"synthetic-fixture"},
+    {"id":"demo-top-b","label":"Demo B","category":"primary","rect":{"x":1.25,"y":0.125,"width":1.25,"height":1},"source":"synthetic-fixture"},
+    {"id":"demo-wide","label":"Demo longue","category":"modifier","rect":{"x":1,"y":1.375,"width":2.5,"height":1},"source":"synthetic-fixture"},
+    {"id":"demo-mark","label":"<&>","category":"navigation","rect":{"x":3.25,"y":0.125,"width":1,"height":1},"source":"synthetic-fixture"}
+  ]
+}

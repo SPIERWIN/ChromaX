@@ -1,0 +1,14 @@
+{
+  "schema":"geometry-v1-measurement-draft",
+  "scope":"synthetic-fixture",
+  "units":"mm",
+  "coverage":"partial",
+  "provenance":{"method":"synthetic-demo","attestations":{"originalMeasurements":false,"authorizedDevice":false,"noVendorData":true,"noPrivateIdentifiers":true}},
+  "referencePitchMm":10,
+  "canvas":{"width":42,"height":25},
+  "keys":[
+    {"id":"local-key-demo-one","label":"Demo One","category":"primary","rect":{"x":1,"y":1,"width":10,"height":10},"source":"synthetic-fixture"},
+    {"id":"local-key-demo-two","label":"Demo Two","category":"navigation","rect":{"x":13.36,"y":1,"width":10,"height":10},"source":"synthetic-fixture"},
+    {"id":"local-key-demo-three","label":"Demo Long","category":"modifier","rect":{"x":3,"y":13.45,"width":22,"height":10},"source":"synthetic-fixture"}
+  ]
+}

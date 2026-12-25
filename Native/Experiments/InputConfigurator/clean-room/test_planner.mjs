@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Fixed synthetic source data only; no material, network, account or browser.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {planner} from './planner.mjs';
+const read=name=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'));
+const geometry=read('../geometry-v1/fixture.json'),bindings=read('bindings.fixture.json');
+let count=0;
+const ok=(name,fn)=>{fn();count++;console.log('PASS '+name);};
+const fresh=()=>planner.createState({geometry,bindings});
+const proposed=()=>planner.propose(fresh(),'demo-top-a',5);
+const json=x=>JSON.stringify(x);
+ok('fixture provenance and capability lock',()=>{const s=fresh();assert.equal(s.spec.geometry.keys.length,4);assert.equal(s.spec.bindings.length,2);assert.equal(s.spec.capabilities.nativeApply,'unknown');assert.equal(s.spec.capabilities.applyEnabled,false);assert.equal(s.spec.capabilities.registrationEnabled,false);assert.throws(()=>planner.nativeApply(),/bloquée/);});
+ok('safe proposal preserves original fixture',()=>{const old=fresh(),snapshot=json(old),s=planner.propose(old,'demo-top-a',5);assert.equal(json(old),snapshot);assert.deepEqual(s.proposals,[{layer:'normal',sourceId:'demo-top-a',sourceUsage:4,destinationUsage:5}]);assert.equal(s.revision,1);assert.equal(s.checked,false);});
+ok('validate and deterministic export',()=>{const s=planner.validate(proposed());assert.equal(s.checked,true);assert.equal(planner.exportDraft(s),planner.exportDraft(s));assert.deepEqual(JSON.parse(planner.exportDraft(s)),{schema:'draft-v1',fixtureOnly:true,profileRef:'fixture-plan-542',revision:1,productId:542,proposals:[{layer:'normal',sourceId:'demo-top-a',sourceUsage:4,destinationUsage:5}]});});
+ok('unvalidated state does not export',()=>{assert.throws(()=>planner.exportDraft(proposed()),/Valider/);});
+ok('undo and reset preserve source snapshot',()=>{const s=planner.validate(proposed()),snapshot=json(s.spec),u=planner.undo(s);assert.equal(u.proposals.length,0);assert.equal(u.revision,2);assert.equal(u.checked,false);assert.equal(json(u.spec),snapshot);assert.equal(json(planner.reset(s).spec),snapshot);});
+ok('reject duplicate source',()=>assert.throws(()=>planner.propose(proposed(),'demo-top-a',5),/déjà/));
+ok('reject same source and destination',()=>assert.throws(()=>planner.propose(fresh(),'demo-top-a',4),/prise en charge/));
+ok('reject unbound modifier',()=>assert.throws(()=>planner.propose(fresh(),'demo-wide',4),/Choisir/));
+ok('reject unbound navigation',()=>assert.throws(()=>planner.propose(fresh(),'demo-mark',4),/Choisir/));
+ok('reject unknown destination',()=>assert.throws(()=>planner.propose(fresh(),'demo-top-a',6),/non déclaré/));
+ok('reject critical control usage',()=>assert.throws(()=>planner.propose(fresh(),'demo-top-a',0x29),/Choisir/));
+ok('reject malicious extra data',()=>{const s=proposed(),draft=planner.draftOf(s);for(const field of ['serialNumber','account','nativePath','command','url','profileId'])assert.throws(()=>planner.validateDraft(s.spec,{...draft,[field]:'fixture-invalid'},s.revision),/synthétique/);});
+ok('reject unknown profile',()=>{const s=proposed();assert.throws(()=>planner.validateDraft(s.spec,{...planner.draftOf(s),profileRef:'real-id'},s.revision),/synthétique/);});
+ok('reject stale revision',()=>{const s=proposed();assert.throws(()=>planner.validateDraft(s.spec,planner.draftOf(s),s.revision+1),/périmée/);});
+ok('reject unproven layer',()=>{const s=proposed(),draft=planner.draftOf(s);draft.proposals[0].layer='fn';assert.throws(()=>planner.validateDraft(s.spec,draft,s.revision),/prise en charge/);});
+ok('reject mismatched physical/id association',()=>{const s=proposed(),draft=planner.draftOf(s);draft.proposals[0].sourceId='demo-top-b';assert.throws(()=>planner.validateDraft(s.spec,draft,s.revision),/non déclaré/);});
+ok('reject accidental unsupported geometry data',()=>assert.throws(()=>planner.createState({geometry:{...geometry,scope:'physical'},bindings}),/synthetic fixture/));
+ok('reject binding of non-primary key',()=>assert.throws(()=>planner.createState({geometry,bindings:[{keyId:'demo-wide',usage:4},bindings[1]]}),/invalides/));
+ok('reject duplicate binding usage',()=>assert.throws(()=>planner.createState({geometry,bindings:[bindings[0],{keyId:'demo-top-b',usage:4}]}),/dupliqués/));
+ok('revalidate even if checked flag stale',()=>{const s=planner.validate(proposed());s.proposals[0].destinationUsage=0x29;assert.throws(()=>planner.exportDraft(s),/prise en charge/);});
+console.log(`${count}/${count} source-only assertions PASS`);

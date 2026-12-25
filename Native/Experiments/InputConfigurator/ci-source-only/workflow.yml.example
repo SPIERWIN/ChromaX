@@ -1,0 +1,23 @@
+# Draft only: DO NOT install or enable this workflow before reviewing the source-only Git scope.
+# Replace both placeholders by verified full SHAs from official actions before use.
+name: Source-only fixture checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@REVIEWED_FULL_SHA_REQUIRED
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@REVIEWED_FULL_SHA_REQUIRED
+        with:
+          node-version: '26.14.0'
+      - name: Run source-only CI with preinstalled Python
+        run: |
+          python3 Native/Experiments/InputConfigurator/ci-source-only/test_check.py
+          python3 Native/Experiments/InputConfigurator/ci-source-only/check.py
