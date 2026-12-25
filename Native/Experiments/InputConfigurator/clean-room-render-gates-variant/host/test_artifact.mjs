@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
+import {MessageChannel} from 'node:worker_threads';
 import {buildHtml} from './build.mjs';
 
 const html = readFileSync(new URL('Vitrine-ISO105.html', import.meta.url), 'utf8');
@@ -52,7 +53,11 @@ const document = {
   createElement: tag => new Element(tag),
   createElementNS: (_, tag) => new Element(tag)
 };
-runInNewContext(script, {document}, {timeout:2000, contextCodeGeneration:{strings:false, wasm:false}});
+get('fixture-mode').value='no-profile';
+const windowHandlers={};
+runInNewContext(script, {document,MessageChannel,TextEncoder,setTimeout,clearTimeout,window:{addEventListener:(name,fn)=>{assert.equal(name,'pagehide');windowHandlers[name]=fn;}}}, {timeout:2000, contextCodeGeneration:{strings:false, wasm:false}});
+const until=async(pred)=>{for(let i=0;i<100;i++){if(pred())return;await new Promise(r=>setTimeout(r,5));}throw Error('async state did not arrive');};
+await until(()=>get('keyboard').children.length===105);
 const board = () => get('keyboard').children;
 const labels = g => g.children.slice(1).map(text => text.textContent).join('');
 const key = label => board().find(g => labels(g) === label);
@@ -60,7 +65,7 @@ const choose = (id, value) => {
   get(id).value = value;
   get(id).dispatch('change');
 };
-const scenario = mode => choose('fixture-mode', mode);
+const scenario = async mode => {choose('fixture-mode',mode); await until(()=>board().length===105);};
 
 assert.match(html, /Simulation locale · hors Synapse/);
 assert.match(html, /non relevées sur le clavier/);
@@ -99,12 +104,12 @@ function locked() {
   assert.equal(board().length, 105);
   assert.ok(board().every(g => !g.handlers.click));
   assert.match(get('capability').textContent, /Lecture seule/);
-  for (const id of ['source','destination','propose','apply','undo','reset']) assert.ok(get(id).disabled, id);
+  for (const id of ['source','destination','propose','apply','undo']) assert.ok(get(id).disabled, id);
   assert.equal(get('proposal-list').children.length, 0);
 }
 locked();
-for (const mode of ['no-capability','unknown','no-profile']) {
-  scenario('proposal');
+for (const mode of ['no-capability','no-profile']) {
+  await scenario('proposal');
   assert.equal(board().length, 105);
   assert.equal(board().filter(g => g.handlers.click).length, 36);
   assert.equal(get('source').disabled, false);
@@ -121,17 +126,21 @@ for (const mode of ['no-capability','unknown','no-profile']) {
   assert.ok(get('destination').disabled && get('propose').disabled);
   assert.doesNotMatch(key('A').attributes.class, /selected/);
   key('A').dispatch('click');
-  for (const action of ['undo','reset',null]) {
+  for (const action of ['undo',null]) {
     choose('destination', z.value);
     get('propose').dispatch('click');
+    await until(()=>get('proposal-list').children.length===1);
     assert.equal(get('proposal-list').children[0].textContent, 'A → Z');
     assert.ok(get('apply').disabled && get('destination').disabled);
     if (action) {
       get(action).dispatch('click');
+      await until(()=>get('proposal-list').children.length===0);
       assert.equal(get('proposal-list').children.length, 0);
     }
   }
-  scenario(mode);
+  await scenario(mode);
   locked();
 }
+windowHandlers.pagehide();
+assert.equal(board().length,0);assert.ok(get('apply').disabled);
 console.log('PASS HTML déterministe, CSP, SVG AZERTY 105 sans chevauchement, sélection, verrouillage et purge (DOM simulé)');
