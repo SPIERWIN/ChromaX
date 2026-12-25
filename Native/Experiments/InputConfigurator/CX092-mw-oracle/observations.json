@@ -1,0 +1,600 @@
+{
+  "schema": 2,
+  "corpora": [
+    {
+      "id": "W542",
+      "identity": {
+        "product": 542,
+        "system": "windows",
+        "build": "2609301506",
+        "layer": "mw"
+      },
+      "manifest": {
+        "state": "recorded-metadata",
+        "source": "inventory",
+        "record": {
+          "edition": "windows-542",
+          "build": "2609301506",
+          "role": "manifest",
+          "octets": "7470",
+          "sha256": "3b783cac8ff5433eba04fd75097c5e4ddb0118b8b5c6a281201287453d8eb198",
+          "url": "https://apps.razer.com/synapse/products/542/mw/manifest.json"
+        }
+      },
+      "facts": [
+        {
+          "id": "Famille d'entrée",
+          "identity": {
+            "product": 542,
+            "system": "windows",
+            "build": "2609301506",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mémoire embarquée annoncée",
+          "identity": {
+            "product": 542,
+            "system": "windows",
+            "build": "2609301506",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "non annoncés",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "542 — Ornata Chroma",
+              "column": 3,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Rapports décrits par le modèle",
+          "identity": {
+            "product": 542,
+            "system": "windows",
+            "build": "2609301506",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4, 5",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "542 — Ornata Chroma",
+              "column": 2,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Mappings particuliers",
+          "identity": {
+            "product": 542,
+            "system": "windows",
+            "build": "2609301506",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mappings firmware par défaut, export littéral",
+          "identity": {
+            "product": 542,
+            "system": "windows",
+            "build": "2609301506",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Profil neuf",
+          "identity": {
+            "product": 542,
+            "system": "windows",
+            "build": "2609301506",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        }
+      ],
+      "capabilities": {
+        "native-admission": "not-demonstrated",
+        "key-mapping": "not-demonstrated",
+        "macro": "not-demonstrated",
+        "text": "not-demonstrated",
+        "obm": "not-demonstrated",
+        "analog": "not-demonstrated"
+      }
+    },
+    {
+      "id": "W647",
+      "identity": {
+        "product": 647,
+        "system": "windows",
+        "build": "2609301522",
+        "layer": "mw"
+      },
+      "manifest": {
+        "state": "recorded-metadata",
+        "source": "inventory",
+        "record": {
+          "edition": "windows-647",
+          "build": "2609301522",
+          "role": "manifest",
+          "octets": "7272",
+          "sha256": "9456ae30d71314be07210aeb6856e2e2ab3c2831279ec65caba9c466192fd08b",
+          "url": "https://apps.razer.com/synapse/products/647/mw/manifest.json"
+        }
+      },
+      "facts": [
+        {
+          "id": "Famille d'entrée",
+          "identity": {
+            "product": 647,
+            "system": "windows",
+            "build": "2609301522",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mémoire embarquée annoncée",
+          "identity": {
+            "product": 647,
+            "system": "windows",
+            "build": "2609301522",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4 emplacements",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "647 — BlackWidow V4",
+              "column": 3,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Rapports décrits par le modèle",
+          "identity": {
+            "product": 647,
+            "system": "windows",
+            "build": "2609301522",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4, 5",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "647 — BlackWidow V4",
+              "column": 2,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Mappings particuliers",
+          "identity": {
+            "product": 647,
+            "system": "windows",
+            "build": "2609301522",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mappings firmware par défaut, export littéral",
+          "identity": {
+            "product": 647,
+            "system": "windows",
+            "build": "2609301522",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Profil neuf",
+          "identity": {
+            "product": 647,
+            "system": "windows",
+            "build": "2609301522",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        }
+      ],
+      "capabilities": {
+        "native-admission": "not-demonstrated",
+        "key-mapping": "not-demonstrated",
+        "macro": "not-demonstrated",
+        "text": "not-demonstrated",
+        "obm": "not-demonstrated",
+        "analog": "not-demonstrated"
+      }
+    },
+    {
+      "id": "M647",
+      "identity": {
+        "product": 647,
+        "system": "mac",
+        "build": "2603160835",
+        "layer": "mw"
+      },
+      "manifest": {
+        "state": "recorded-metadata",
+        "source": "inventory",
+        "record": {
+          "edition": "mac-647",
+          "build": "2603160835",
+          "role": "manifest",
+          "octets": "7128",
+          "sha256": "44c5f9e068e698f6249194628b94c46b35900a2e7a0f9ad645e8d008b330c9a7",
+          "url": "https://apps-mac.razer.com/synapse/products/647/mw/manifest.json"
+        }
+      },
+      "facts": [
+        {
+          "id": "Famille d'entrée",
+          "identity": {
+            "product": 647,
+            "system": "mac",
+            "build": "2603160835",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mémoire embarquée annoncée",
+          "identity": {
+            "product": 647,
+            "system": "mac",
+            "build": "2603160835",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4 emplacements",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "647 — BlackWidow V4",
+              "column": 3,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Rapports décrits par le modèle",
+          "identity": {
+            "product": 647,
+            "system": "mac",
+            "build": "2603160835",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4, 5",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "647 — BlackWidow V4",
+              "column": 2,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Mappings particuliers",
+          "identity": {
+            "product": 647,
+            "system": "mac",
+            "build": "2603160835",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mappings firmware par défaut, export littéral",
+          "identity": {
+            "product": 647,
+            "system": "mac",
+            "build": "2603160835",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Profil neuf",
+          "identity": {
+            "product": 647,
+            "system": "mac",
+            "build": "2603160835",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        }
+      ],
+      "capabilities": {
+        "native-admission": "not-demonstrated",
+        "key-mapping": "not-demonstrated",
+        "macro": "not-demonstrated",
+        "text": "not-demonstrated",
+        "obm": "not-demonstrated",
+        "analog": "not-demonstrated"
+      }
+    },
+    {
+      "id": "W688",
+      "identity": {
+        "product": 688,
+        "system": "windows",
+        "build": "2610300851",
+        "layer": "mw"
+      },
+      "manifest": {
+        "state": "recorded-metadata",
+        "source": "inventory",
+        "record": {
+          "edition": "windows-688",
+          "build": "2610300851",
+          "role": "manifest",
+          "octets": "6165",
+          "sha256": "0def2f3014a9ee1d359c60b95b9f4d18c7708461be3cecaa7f761aef493ad505",
+          "url": "https://apps.razer.com/synapse/products/688/mw/manifest.json"
+        }
+      },
+      "facts": [
+        {
+          "id": "Famille d'entrée",
+          "identity": {
+            "product": 688,
+            "system": "windows",
+            "build": "2610300851",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mémoire embarquée annoncée",
+          "identity": {
+            "product": 688,
+            "system": "windows",
+            "build": "2610300851",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "5 emplacements",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "688 — Huntsman V3 Pro Mini",
+              "column": 3,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Rapports décrits par le modèle",
+          "identity": {
+            "product": 688,
+            "system": "windows",
+            "build": "2610300851",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4, 11",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "688 — Huntsman V3 Pro Mini",
+              "column": 2,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Mappings particuliers",
+          "identity": {
+            "product": 688,
+            "system": "windows",
+            "build": "2610300851",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mappings firmware par défaut, export littéral",
+          "identity": {
+            "product": 688,
+            "system": "windows",
+            "build": "2610300851",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Profil neuf",
+          "identity": {
+            "product": 688,
+            "system": "windows",
+            "build": "2610300851",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        }
+      ],
+      "capabilities": {
+        "native-admission": "not-demonstrated",
+        "key-mapping": "not-demonstrated",
+        "macro": "not-demonstrated",
+        "text": "not-demonstrated",
+        "obm": "not-demonstrated",
+        "analog": "not-demonstrated"
+      }
+    },
+    {
+      "id": "M688",
+      "identity": {
+        "product": 688,
+        "system": "mac",
+        "build": "2603160844",
+        "layer": "mw"
+      },
+      "manifest": {
+        "state": "recorded-metadata",
+        "source": "inventory",
+        "record": {
+          "edition": "mac-688",
+          "build": "2603160844",
+          "role": "manifest",
+          "octets": "6014",
+          "sha256": "498b78f1e72415d302841b6e9a0f01237399e44fe712a126d3e71c7be4e6723d",
+          "url": "https://apps-mac.razer.com/synapse/products/688/mw/manifest.json"
+        }
+      },
+      "facts": [
+        {
+          "id": "Famille d'entrée",
+          "identity": {
+            "product": 688,
+            "system": "mac",
+            "build": "2603160844",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mémoire embarquée annoncée",
+          "identity": {
+            "product": 688,
+            "system": "mac",
+            "build": "2603160844",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "5 emplacements",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "688 — Huntsman V3 Pro Mini",
+              "column": 3,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Rapports décrits par le modèle",
+          "identity": {
+            "product": 688,
+            "system": "mac",
+            "build": "2603160844",
+            "layer": "mw"
+          },
+          "state": "reported-document",
+          "value": "4, 11",
+          "provenance": {
+            "source": "comparison",
+            "locator": {
+              "header": "Édition",
+              "row": "688 — Huntsman V3 Pro Mini",
+              "column": 2,
+              "key_column": 1
+            }
+          }
+        },
+        {
+          "id": "Mappings particuliers",
+          "identity": {
+            "product": 688,
+            "system": "mac",
+            "build": "2603160844",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Mappings firmware par défaut, export littéral",
+          "identity": {
+            "product": 688,
+            "system": "mac",
+            "build": "2603160844",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        },
+        {
+          "id": "Profil neuf",
+          "identity": {
+            "product": 688,
+            "system": "mac",
+            "build": "2603160844",
+            "layer": "mw"
+          },
+          "state": "not-observed",
+          "value": null,
+          "provenance": null
+        }
+      ],
+      "capabilities": {
+        "native-admission": "not-demonstrated",
+        "key-mapping": "not-demonstrated",
+        "macro": "not-demonstrated",
+        "text": "not-demonstrated",
+        "obm": "not-demonstrated",
+        "analog": "not-demonstrated"
+      }
+    }
+  ]
+}
