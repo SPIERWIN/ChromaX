@@ -36,13 +36,20 @@ modèles témoins au 542.
   de chaque édition doivent se trouver sous un dossier séparé (par exemple
   `mac-647-ui`), sous les noms index.html, service-worker.js, main.js, assets-index.json.
   Ce script ne télécharge rien, ne consulte pas les caches réels, ne lance pas Razer.
-- `SHA256SUMS` : intégrité des quatre sources et résultats de ce dossier.
+- `test_etage.py` : cas synthétiques de classement ; les formes non reconnues
+  restent strictes. Le classement documentaire ne prétend pas reproduire le worker.
+- `SHA256SUMS` : intégrité des cinq sources et résultats de ce dossier.
 - L'analyse locale requiert un corpus de référence non livré. Les seuls résultats
   reproductibles sans ce corpus sont la vérification des empreintes des fichiers
   distribués et la cohérence des agrégats.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
+python3 -B test_etage.py
 python3 -I comparer-local.py analyser DOSSIER
 python3 -I comparer-local.py autotest DOSSIER
 ```
+
+Revue du classificateur original : sur les huit copies de référence déjà épinglées,
+les 2 836 classes sont inchangées et les 24 mutations de l'analyse statique
+restent détectées. Aucune nouvelle interrogation réseau.
