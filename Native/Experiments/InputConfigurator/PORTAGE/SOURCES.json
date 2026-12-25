@@ -1,0 +1,331 @@
+{
+  "schema": "chromax.portage.sources.v1",
+  "files": [
+    {
+      "path": "sources/CX-PORT-BACKEND/bridge.js",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX-PORT-BACKEND/bridge.js",
+      "sha256": "41bbbf2270e2b83c59a548f36681690cc363bec15fd069a01e329980490f0866",
+      "bytes": 3331,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX-PORT-BACKEND/startup.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX-PORT-BACKEND/startup.mjs",
+      "sha256": "f23b61c1f9f6dd7701dd48b4d7ab9330a8ea2b3593d9a8c6ec287fb04ad3f971",
+      "bytes": 6502,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX041-observation/durable-cycle.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX041-observation/durable-cycle.mjs",
+      "sha256": "88ab41a12c015c183810be765e8099a1cf22ae9f6ec20a18683b5c8856c2be24",
+      "bytes": 5870,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-2.0-or-later",
+      "previousPacketSha256": "3270882cda6310d0a604688a33fc76fc15bf2e612ad244cdae7f638279a0805c",
+      "adaptations": "Métadonnées, commentaires ou libellés synthétiques; opérations métier inchangées.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX041-observation/fixture-source.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX041-observation/fixture-source.mjs",
+      "sha256": "7b0a4f4dc83bfbd7e497ed10fd7842c1ad8b104e5c97fc36dd27d7ba983c4a16",
+      "bytes": 2644,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-2.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX041-observation/port542.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX041-observation/port542.mjs",
+      "sha256": "2ec2515c92e8d3baaa17b8d1671edbe05374605dba127e2d1257c9eda33a2b42",
+      "bytes": 4945,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-2.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX041-observation/product-adapter.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX041-observation/product-adapter.mjs",
+      "sha256": "9fe988665c91b6558baf4a1d2ae877a51ed49f5776ada60369f491a677133413",
+      "bytes": 3335,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-2.0-or-later",
+      "previousPacketSha256": "acefe3f49d1467ec41de7811620be6ccc7a7d4cc8df2914892eb3d42147e6b4f",
+      "adaptations": "Métadonnées, commentaires ou libellés synthétiques; opérations métier inchangées.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX041-observation/select.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX041-observation/select.mjs",
+      "sha256": "f1a62887309c3447ee7f7f20997c1fd64f00ae081723240ffc236ae8f214d019",
+      "bytes": 1054,
+      "origin": "original ChromaX; métadonnée de provenance privée remplacée, logique inchangée",
+      "originalSha256": "77da198d4bd69839f402b45a7dccc947c96133dd29d763a80436d9a160ae95ba",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "covered-by-scoped-notice",
+      "licenseBasis": "NOTICE-LICENCE.fr.md; aucun en-tête ajouté, octets inchangés"
+    },
+    {
+      "path": "sources/CX088/entry.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX088/entry.mjs",
+      "sha256": "c03a6fa901377f29201efe6840c8aab6db4bbc8d9421e89b2f4fa3c92603dc1c",
+      "bytes": 4699,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX089/host_delta.py",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX089/host_delta.py",
+      "sha256": "0e340a9bd202d3456f649832711c90e6765221a35a1aecf9c721085435ea9b8b",
+      "bytes": 5012,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/CX089/package-host.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/CX089/package-host.mjs",
+      "sha256": "1b1aa6da19dadfc0bbc624459ac0b72ee14b51d7a4f8e827058dc08d59b51b3c",
+      "bytes": 839,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/ERW1-129-front/availability.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/ERW1-129-front/availability.mjs",
+      "sha256": "cb6daf5432186b53a3dff1d0e629b39986c29c32a3271b8e9571846566f8a737",
+      "bytes": 1791,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "cbebac48a0a0a6545ef9c6f7a3503e3f1b4de19c83dee5910f665cde4866ac80",
+      "adaptations": "Commentaire corrigé : la grille synthétique ne représente pas une disposition physique. Condition inchangée.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/ERW1-129-front/presentation.js",
+      "sourcePath": "Native/Experiments/InputConfigurator/ERW1-129-front/presentation.js",
+      "sha256": "25efdb99920037dc35092d3bd81dc768ff6e79279fbf6750bd1bbc0257bb280c",
+      "bytes": 4055,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/ERW1-130-front-review/closed.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/ERW1-130-front-review/closed.mjs",
+      "sha256": "3ece5c2dcf5eaf1fa6f40198e6944a3cbaa19ae84a44135c99493fb6206a96b2",
+      "bytes": 2022,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/ERW1-130-host-close/HOST-BASE-SHA256.txt",
+      "sourcePath": "Native/Experiments/InputConfigurator/ERW1-130-host-close/HOST-BASE-SHA256.txt",
+      "sha256": "0e2bdc4e3bf6b7799f6c3ef84ae64170d633e3c5b5911042a503f19f14ed7e18",
+      "bytes": 65,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "covered-by-scoped-notice",
+      "licenseBasis": "NOTICE-LICENCE.fr.md; aucun en-tête ajouté, octets inchangés"
+    },
+    {
+      "path": "sources/ERW1-130-host-close/apply_delta.py",
+      "sourcePath": "Native/Experiments/InputConfigurator/ERW1-130-host-close/apply_delta.py",
+      "sha256": "2aeb463ed246ada9c6b1f6e44f150bfc2bd7b64de388c970b2635ca9363c1637",
+      "bytes": 2395,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/dispose-fixture.py",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/dispose-fixture.py",
+      "sha256": "9f6d705cbe97707c5ac92aa25adc7c50afed019265ec7ebeb273c87f8c604c16",
+      "bytes": 1022,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "covered-by-scoped-notice",
+      "licenseBasis": "NOTICE-LICENCE.fr.md; aucun en-tête ajouté, octets inchangés"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/contract/contract.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/contract/contract.mjs",
+      "sha256": "14eb313fd9b9ee4e2733efc3434c99e6a05484d85f3758d9d0fd20484e2ce414",
+      "bytes": 6789,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "941dda7984f90827e1880e350b5433fe9abff65ba43a33e8b5dcdc8615bd77a0",
+      "adaptations": "Métadonnées, commentaires ou libellés synthétiques; opérations métier inchangées.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/domain/domain.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/domain/domain.mjs",
+      "sha256": "46cbe1a3467d91c55ef0fcfbb8f564f2e3c147848a6f88510760e3cdf587afdf",
+      "bytes": 13353,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/domain/temp-slot.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/domain/temp-slot.mjs",
+      "sha256": "34d4a657fb380e9b2857410d83284a65801f17fb190f5bee6f8aab2333e74b15",
+      "bytes": 1877,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/runner.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/runner.mjs",
+      "sha256": "c9fae3e00b5f281833a6da36aa90f14bcf0d23cc50a1178236e12e4775245b3e",
+      "bytes": 5325,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "covered-by-scoped-notice",
+      "licenseBasis": "NOTICE-LICENCE.fr.md; aucun en-tête ajouté, octets inchangés"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/unified/middleware.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/unified/middleware.mjs",
+      "sha256": "ca2e9f94e0d927b7cf99204a385df62edebbcc0c155e9ac56eec786890378b59",
+      "bytes": 6431,
+      "origin": "original ChromaX; métadonnée de provenance privée remplacée, logique inchangée",
+      "originalSha256": "1646c7142d244f421efeb4f7ace7fb1f892aa2c6f7048904a2eebe51e03a49af",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/vitrine/contract.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/vitrine/contract.mjs",
+      "sha256": "14eb313fd9b9ee4e2733efc3434c99e6a05484d85f3758d9d0fd20484e2ce414",
+      "bytes": 6789,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "941dda7984f90827e1880e350b5433fe9abff65ba43a33e8b5dcdc8615bd77a0",
+      "adaptations": "Métadonnées, commentaires ou libellés synthétiques; opérations métier inchangées.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/vitrine/integration.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/vitrine/integration.mjs",
+      "sha256": "6cae21a700080312189bb6ebe6bdd9c0527f9627cb8ec4d1e18f79edc62481d8",
+      "bytes": 6469,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/vitrine/selector.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/vitrine/selector.mjs",
+      "sha256": "01f007969ad6e6eb338535e9d691bff9424d6d2daf7852ca64b7f0a0a686debd",
+      "bytes": 3606,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/vitrine/showcase-durable.fixture.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/vitrine/showcase-durable.fixture.mjs",
+      "sha256": "9d781e60abbfd752919cbadb6425dbe23b854f64b6f62850e3e25c3a7ad44388",
+      "bytes": 17924,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "968686a3bbf26318a23de9b3ed3e14cee8ffb765e28f752890a4e31068689881",
+      "adaptations": "Métadonnées, commentaires ou libellés synthétiques; opérations métier inchangées.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/host/vitrine/ui-host.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/host/vitrine/ui-host.mjs",
+      "sha256": "4a4d9705b95dbed202e6d29266ea9ecef2f6ed6c3e072a0e44886aab447fef6d",
+      "bytes": 11360,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "04de8034edf3d9c77b241b04f4b1c4fc6d1cf81381a98604702cf0a3da116283",
+      "adaptations": "Trois libellés de sélection corrigés pour les associations arbitraires de la fixture.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/main.swift",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/main.swift",
+      "sha256": "9d06cfdbe493661c902d6cb7a830ad3eaaa5e429b7e841c6416e8c7c01962e7f",
+      "bytes": 13568,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "covered-by-scoped-notice",
+      "licenseBasis": "NOTICE-LICENCE.fr.md; aucun en-tête ajouté, octets inchangés"
+    },
+    {
+      "path": "sources/dot-contract-wave/webkit-harness/runtime-durable.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/dot-contract-wave/webkit-harness/runtime-durable.mjs",
+      "sha256": "a8fc03ccc2e3d36a85222dee486a5270ff9fde9ff96763539ab774e9a356f623",
+      "bytes": 4472,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/durable-fixture-108/adapter.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/durable-fixture-108/adapter.mjs",
+      "sha256": "0c234ff5e3e7ba03f87c9ceebcfbc0dc4d11eee076f245c50e02ac095de8d70a",
+      "bytes": 1761,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "4b75021bbf1bafb6e07690c53561eb89c7d10d51537699dc5f8a1d0a1b2c9032",
+      "adaptations": "Environnement minimal des enfants.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/durable-fixture-108/intent-session.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/durable-fixture-108/intent-session.mjs",
+      "sha256": "2db3156564a45fedf6129085738dbab55968acb69ae53a1c0f392357bb9ad4de",
+      "bytes": 5750,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-3.0-or-later",
+      "previousPacketSha256": "633dcb5de6bc89d1839f69a9028e8c15442506c9b4303f84ebc6f443f50799b2",
+      "adaptations": "Métadonnées, commentaires ou libellés synthétiques; opérations métier inchangées.",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/durable-fixture-108/repository.py",
+      "sourcePath": "Native/Experiments/InputConfigurator/durable-fixture-108/repository.py",
+      "sha256": "cd65fa3daef099bb0cbeee81543789b45fa69f2b319a92ea6096de5243c4c954",
+      "bytes": 6237,
+      "origin": "provenance ChromaX déclarée; copie exacte du lot précédent (pas une preuve de droits)",
+      "licenseObserved": "GPL-3.0-or-later",
+      "licenseStatus": "existing-header-preserved"
+    },
+    {
+      "path": "sources/serial_probe.mjs",
+      "sourcePath": "Native/Experiments/InputConfigurator/serial_probe.mjs",
+      "sha256": "bead11fa020fc62d7fc7cd8c15bd2f6f5d53096a5e46d0f105cd640a24058ac8",
+      "bytes": 436,
+      "origin": "provenance ChromaX déclarée; correction limitée décrite dans adaptations",
+      "licenseObserved": "GPL-2.0-or-later",
+      "previousPacketSha256": "c23dd86ed2c88ea564771c3c384fb1aea52a8cb92a443488a94620762b6403b5",
+      "adaptations": "Checksum seul; licence conservée; attribution prudente.",
+      "licenseStatus": "existing-header-preserved"
+    }
+  ],
+  "licenseNotice": "NOTICE-LICENCE.fr.md",
+  "distributionLicense": "GPL-3.0-or-later",
+  "licenseDecision": {
+    "date": "2026-12-25",
+    "holder": "SPIERWIN, titulaire du projet ChromaX",
+    "statement": "Oui, GPLv3 ou ultérieure pour ce lot original",
+    "scope": "Les cinq fichiers originaux nommés dans la notice et l’ensemble original PORTAGE uniquement.",
+    "existingLicenses": "En-têtes, licences individuelles et attributions conservés.",
+    "exclusions": "Aucun droit accordé sur Razer ou des tiers; aucun changement de licence globale du dépôt.",
+    "publicationApproval": false
+  }
+}
