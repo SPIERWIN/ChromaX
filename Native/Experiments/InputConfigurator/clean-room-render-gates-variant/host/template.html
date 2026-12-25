@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="__CSP__">
+  <title>Ornata Chroma · Simulation AZERTY</title>
+  <style>__STYLE__</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <strong>Simulation locale · hors Synapse</strong>
+      <h1>Ornata Chroma <span>AZERTY</span></h1>
+      <p>Gabarit ISO de 105 positions. Dimensions et légendes illustratives, non relevées sur le clavier.</p>
+    </div>
+    <label>Scénario de simulation
+      <select id="fixture-mode" autocomplete="off">
+        <option value="no-profile" selected>Sans profil</option>
+        <option value="no-capability">Profil sans capacité de proposition</option>
+        <option value="proposal">Profil et propositions fictifs</option>
+      </select>
+    </label>
+  </header>
+  <p id="capability" role="status"></p>
+  <div class="board-shell" tabindex="0" role="region" aria-label="Vue du clavier, défilement horizontal">
+    <svg id="keyboard" role="img" aria-label="Clavier AZERTY illustratif. Utilisez la liste Source pour sélectionner une touche."></svg>
+  </div>
+  <div class="panels">
+    <section>
+      <h2 id="selected">Aucune touche sélectionnée</h2>
+      <div class="choices">
+        <label>Source<select id="source" disabled></select></label>
+        <label>Destination<select id="destination" disabled></select></label>
+      </div>
+      <div class="actions">
+        <button id="propose" disabled>Proposer</button>
+        <button id="apply" disabled>Appliquer au clavier</button>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+    <section>
+      <h2>Brouillon <span id="revision"></span></h2>
+      <p id="empty">Aucune proposition</p>
+      <ol id="proposal-list" aria-label="Propositions fictives"></ol>
+      <div class="actions">
+        <button id="undo" disabled>Annuler la dernière</button>
+        <button id="reset" disabled>Tout effacer</button>
+      </div>
+      <p>Changer de scénario efface le brouillon. Aucune connexion au clavier.</p>
+    </section>
+  </div>
+</main>
+<script>__SCRIPT__</script>
+</body>
+</html>
