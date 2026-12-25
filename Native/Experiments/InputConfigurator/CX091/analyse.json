@@ -1,0 +1,212 @@
+{
+ "mac-647-ui": {
+  "entrees": 706,
+  "uniques": 706,
+  "etages": {
+   "strict": 658,
+   "images": 48
+  },
+  "chunks": 205,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 8,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": false,
+  "network_first_sur_demande": false,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "3a49a520e3371db080dda24764a33d457bf45d448c6e9c7e9058d72a0a0ed6d3",
+   "service-worker.js": "7273c04fafa9a81aeeb19e8e9648ba852aec86999a6f6a545693552621b09a6f",
+   "main.js": "8fcdc5af0e96273a41108ecdb0103a4443388599df992312eea2e5de45561d2b",
+   "assets-index.json": "d5d51cac484d5654e086a7e881a9107ead20b8b8fb91a482f75c5aeee93b6659"
+  }
+ },
+ "mac-688-ui": {
+  "entrees": 627,
+  "uniques": 627,
+  "etages": {
+   "strict": 605,
+   "images": 22
+  },
+  "chunks": 153,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 8,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": false,
+  "network_first_sur_demande": false,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "9a61127232f47b6ad540200e4f2d8cfa469eb708d261fe7c05210cddcc398d52",
+   "service-worker.js": "5c661afc19b82893814222c8a7232b5a4c2f388b72b31b33516c42be7cd53519",
+   "main.js": "d2fd037d50a4a2f959533a48daaf4bd37272b49537bb2d23101947cfb1369217",
+   "assets-index.json": "d5d51cac484d5654e086a7e881a9107ead20b8b8fb91a482f75c5aeee93b6659"
+  }
+ },
+ "windows-647-ui": {
+  "entrees": 633,
+  "uniques": 633,
+  "etages": {
+   "strict": 585,
+   "images": 48
+  },
+  "chunks": 134,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 11,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": true,
+  "network_first_sur_demande": true,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "ca62272ee29f806a46be273ae22cb16518fad469a9df80e482ab45e96ec9f941",
+   "service-worker.js": "c8e0fee7d5d2b01e0aa8b0e18ec510a43b0f9d139f0fe62f44d80d559c72473b",
+   "main.js": "23973e389472cbdeec3565053ce1a76cd4f958b342a2a75403c46a671f24f3d6",
+   "assets-index.json": "6043723196e0a1fcf183f8ca1ba63597c7863d5657765169ae4e8ea1ba1e0ef8"
+  }
+ },
+ "windows-688-ui": {
+  "entrees": 565,
+  "uniques": 565,
+  "etages": {
+   "strict": 543,
+   "images": 22
+  },
+  "chunks": 86,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 11,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": true,
+  "network_first_sur_demande": true,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "7cc4650a02e95e3c382b10dc3ea7d2e3d6b8a19225ca0f3d09b415af40015fc8",
+   "service-worker.js": "fab5f83f287b9195b2a887a8aee18fd99858ae47f005a95477d727e55391af83",
+   "main.js": "144968586a64747ca62755238ea40b7a22aa9e938b8e7581f83542c8244ba0ae",
+   "assets-index.json": "6043723196e0a1fcf183f8ca1ba63597c7863d5657765169ae4e8ea1ba1e0ef8"
+  }
+ },
+ "mac-647-mw": {
+  "entrees": 78,
+  "uniques": 78,
+  "etages": {
+   "strict": 71,
+   "installateur": 3,
+   "eclairage": 3,
+   "images": 1
+  },
+  "chunks": 63,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 6,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 3,
+  "reprises_x5": false,
+  "network_first_sur_demande": false,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "d777f007482966d50b7a6637685dd80caa24642f02ac03ed0de3113ccb308b83",
+   "service-worker.js": "2937274a9d9c386e463499d9a1a7811e081f0f9071bd506def08807e5e02fed0",
+   "main.js": "a407bfb8b1493ecc24240444817262843ad4a171da3725671d29e3d845ccf14c",
+   "assets-index.json": "d5d51cac484d5654e086a7e881a9107ead20b8b8fb91a482f75c5aeee93b6659"
+  }
+ },
+ "mac-688-mw": {
+  "entrees": 76,
+  "uniques": 76,
+  "etages": {
+   "strict": 70,
+   "images": 3,
+   "installateur": 3
+  },
+  "chunks": 62,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 6,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": false,
+  "network_first_sur_demande": false,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "a35ff6ab38d1858d9693904ee985a5740ed8d289f966d6fa4e0a39dcc356bc18",
+   "service-worker.js": "66281e929a367c5f7ce50825b018bc5df73d80e138e2025563d3aa3069d5c6b0",
+   "main.js": "b5a3913cd087d6134037009e8ec9897e3073292ffac47a32708e5e872e090c9e",
+   "assets-index.json": "d5d51cac484d5654e086a7e881a9107ead20b8b8fb91a482f75c5aeee93b6659"
+  }
+ },
+ "windows-647-mw": {
+  "entrees": 75,
+  "uniques": 75,
+  "etages": {
+   "strict": 75
+  },
+  "chunks": 71,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 7,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": true,
+  "network_first_sur_demande": true,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "0ea63698c0e86187ed6b4857293d6beb957840946b5941551e31d9ca49346315",
+   "service-worker.js": "84d11fdbc491752296007263a1a9a05e588fd0b6ed79905ddbe006a8c9b8a9db",
+   "main.js": "5d92f0afc43445c2d90c0d37d1a6dba1692be953ed8814c38490cb6a859765c5",
+   "assets-index.json": "6043723196e0a1fcf183f8ca1ba63597c7863d5657765169ae4e8ea1ba1e0ef8"
+  }
+ },
+ "windows-688-mw": {
+  "entrees": 76,
+  "uniques": 76,
+  "etages": {
+   "strict": 74,
+   "images": 2
+  },
+  "chunks": 70,
+  "chunks_hors_precache": [],
+  "scripts_index_propres_hors_precache": [],
+  "scripts_partages": 7,
+  "scripts_partages_dans_precache_produit": 0,
+  "scripts_partages_hors_index_commun": [],
+  "manifestes_eclairage_embarques": 0,
+  "reprises_x5": true,
+  "network_first_sur_demande": true,
+  "echec_souple_avale": true,
+  "echec_strict_bloquant": true,
+  "charge_index_commun": false,
+  "sha256": {
+   "index.html": "b3a91d44bbe4190dbe9f2a0e68fbce46eb522c6c90bf844a79436556a9f943a5",
+   "service-worker.js": "3609eed7a2897e414eddcfb52edd980cc96d6fe2c4d77862a445babd7c7f75d5",
+   "main.js": "8b94dfb5e308ea042d1190f3a1a5e451063353942e4db55e910ae544a96ed466",
+   "assets-index.json": "6043723196e0a1fcf183f8ca1ba63597c7863d5657765169ae4e8ea1ba1e0ef8"
+  }
+ }
+}

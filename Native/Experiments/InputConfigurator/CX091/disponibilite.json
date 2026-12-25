@@ -1,0 +1,46 @@
+{
+ "mac-647-ui": {
+  "entrees": 706,
+  "statuts": {
+   "200": 706
+  },
+  "octets_annonces": 19590384,
+  "revisions_md5": 177,
+  "revisions_differentes_de_etag": [
+   "./index.html"
+  ]
+ },
+ "mac-688-ui": {
+  "entrees": 627,
+  "statuts": {
+   "200": 627
+  },
+  "octets_annonces": 31953205,
+  "revisions_md5": 115,
+  "revisions_differentes_de_etag": [
+   "./index.html"
+  ]
+ },
+ "mac-647-mw": {
+  "entrees": 78,
+  "statuts": {
+   "200": 78
+  },
+  "octets_annonces": 12033448,
+  "revisions_md5": 12,
+  "revisions_differentes_de_etag": [
+   "index.html"
+  ]
+ },
+ "mac-688-mw": {
+  "entrees": 76,
+  "statuts": {
+   "200": 76
+  },
+  "octets_annonces": 7424059,
+  "revisions_md5": 11,
+  "revisions_differentes_de_etag": [
+   "index.html"
+  ]
+ }
+}
