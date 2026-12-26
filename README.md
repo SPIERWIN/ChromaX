@@ -6,6 +6,10 @@
 >
 > [Mini-wiki et guide de reprise](Wiki/README.md) · [Architecture](Wiki/architecture-ornata.svg) · [Validation](VALIDATION.md)
 
+## Réactivation RGB — 26 décembre 2026
+
+**Chroma Studio officiel affiche à nouveau le clavier physique 542 en AZERTY**, avec éclairage confirmé en temps réel par l'utilisateur. Ce résultat concerne un essai ponctuel du helper, sur une machine de référence, et non une nouvelle version installée. Une tentative précédente avec l'attente de 120 secondes avait franchi le transfert sans atteindre l'état matériel prêt. Le 542 est aussi visible dans Jeux associés, mais la configuration native des touches et Macro ne sont pas rétablies (fiche produit toujours en 403). La persistance après relance ou redémarrage de cette variante reste à valider. Voir [le relevé de réactivation et les critères de fiabilité](Wiki/14-reactivation-rgb.md).
+
 ## Jalon expérimental après Bêta 1.2.1 (23 décembre, 19 h 44)
 
 **Ornata affiché et pilotable dans Chroma Studio officiel, confirmé par l'utilisateur.** Une fenêtre locale de diagnostic héberge le vrai middleware 542 dans le même AppEngine que Synapse/Studio officiels, sans modifier Studio ni le binaire Razer. Le second ajout après débranchement/rebranchement physique a franchi le filtre initial de Studio. Cette voie est encore expérimentale. Le profil de test officiel connecté a été validé à 20 h 12 : compte reconnu, anciens profils récupérés, clavier piloté et résultat visuel confirmé. Lancement sans geste USB en invité validé avec un profil sauvegardé ; automatisation, synchronisation effective sans écrasement et reboot restent à valider. La Bêta 1.2.1 était antérieure à cette voie. v1.3.0-rc2 contient maintenant le helper et son installateur explicite, testés sur des fixtures ; l’activation persistante reste à valider. Voir [schéma et chemins de la nouvelle voie](Wiki/12-meme-processus.md), [preuves](Wiki/10-chargeur-officiel.md) et [validation](VALIDATION.md).
