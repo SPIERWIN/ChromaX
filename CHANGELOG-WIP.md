@@ -1,6 +1,6 @@
 # En chantier — prochaine release
 
-- Helper SameRuntime : lancement secondaire attendu 120 s au lieu de 15 s, demande précoce de la page reprise après validation, une seule nouvelle tentative avant toute autorisation matérielle. Moteur accepté s'il est ouvert par Chroma ; service lié au Python d'Apple. Quatre démarrages réels réussis sur une machine, moteur ouvert par Synapse (issue 18).
+- Helper SameRuntime : lancement secondaire attendu 120 s au lieu de 15 s, demande précoce de la page reprise après validation, une seule nouvelle tentative avant toute autorisation matérielle. Moteur ouvert par Chroma : non pris en charge, signalé dans le journal ; service lié au Python d'Apple. Cinq démarrages réels réussis sur une machine, moteur ouvert par Synapse (issue 18).
 
 - Pipeline AIO, comparaison des catalogues, disponibilité du middleware, nouveau test préinstallation et chargeur. Voir Wiki/07-preinstallation-aio.md.
 - Pilote stable et Bridge inchangés. Le mode connecté reste non validé.

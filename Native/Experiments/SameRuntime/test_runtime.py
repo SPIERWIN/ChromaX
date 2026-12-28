@@ -20,9 +20,7 @@ class Test(unittest.TestCase):
         self.assertEqual(parse_processes(base.replace('apps-mac.razer.com','localhost:57757'),e),([],[111]))
         self.assertEqual(parse_processes(base+' --exit-application',e),([],[111]))
         self.assertEqual(parse_processes(base+' --application-host=localhost',e),([],[111]))
-        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([111],[]))
-        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app').replace('apps-mac.razer.com','localhost:57757'),e),([],[111]))
-        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=jstestrzdevice-tab'),e),([],[111]))
+        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([],[111]))
         self.assertEqual(parse_processes(base+'\n112 '+e,e),([111],[112]))
     def test_slow_ps_is_unknown_not_empty(self):
         slow=subprocess.TimeoutExpired('/bin/ps',5,output=b'111 partial')
@@ -41,6 +39,16 @@ class Test(unittest.TestCase):
             patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
             runtime.main()
         self.assertEqual(started,[(1,6),(2,0)])
+    def test_engine_started_by_chroma_is_reported_once(self):
+        seen=[([],[5]),([],[5]),([],[]),([],[6])];logs=[]
+        def observe():
+            if len(seen)==1:runtime.STOP=True
+            return seen.pop(0)
+        with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,STOP=False,ROOT=Path(d),check_engine=lambda:None,
+            assets=lambda _:{},processes=observe,log=logs.append,initialise=lambda *_:self.fail('must not start')),\
+            patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'):
+            runtime.main()
+        self.assertEqual(sum('ouvrir Synapse en premier' in line for line in logs),2)
     def test_routes(self):
         s=Session(123,fixture(),valid=lambda pid:True);srv=HTTPServer(('127.0.0.1',0),s.handler())
         t=threading.Thread(target=srv.serve_forever,daemon=True);t.start()
@@ -216,10 +224,10 @@ class StartTest(unittest.TestCase):
         self.assertEqual(self.launches,[])
     def test_other_launcher_during_hand_over(self):
         # Opening Chroma or Synapse meanwhile adds a short-lived second process.
-        answers=[([self.PID],[]),([self.PID,7],[])]
+        answers=[([self.PID],[]),([self.PID],[7])]
         with patch.object(runtime,'processes',side_effect=lambda:answers.pop(0)):
             self.assertTrue(self.start((Child(),self.happy)))
-        with patch.object(runtime,'processes',return_value=([self.PID,7],[])):
+        with patch.object(runtime,'processes',return_value=([self.PID],[7])):
             with self.assertRaisesRegex(RuntimeError,'a changé'):self.start()
         self.assertEqual(len(self.launches),1)
     def test_slow_process_list(self):
