@@ -8,10 +8,11 @@ Vérification seule : `python3 runtime.py --check`. Tests synthétiques (port lo
 ## Démarrage lent et nouvelle tentative
 
 - Le lancement secondaire a 120 s pour se terminer (environ 61 s constatées deux fois le 26 décembre), puis l'initialisation matérielle a 80 s. Ces deux attentes sont distinctes et un transfert réussi ne vaut pas « PRET ».
-- La page locale peut demander l'autorisation avant la fin du lancement : elle est refusée, puis redemande jusqu'à la validation. Rien n'accède au clavier avant.
+- La page locale peut demander l'autorisation avant la fin du lancement : elle est servie tout de suite, mais l'autorisation est refusée jusqu'à la validation et la page la redemande. Rien n'accède au clavier avant. Refuser la page elle-même rendrait l'activation aléatoire : AppEngine ne la redemande pas.
 - Si le cycle échoue avant toute autorisation, **une seule** nouvelle tentative a lieu après 5 s, avec un nouvel identifiant de cycle ; une page restée d'un cycle précédent est refusée.
 - Aucune nouvelle tentative si le lancement secondaire ne se termine pas (il n'est pas arrêté de force), si le module a déjà été autorisé, si l'API manque, si plusieurs 542 sont présents, si le moteur officiel change ou si l'arrêt est demandé.
-- Le journal donne le numéro de cycle, la durée du lancement et l'étape manquante en cas d'échec.
+- Le journal donne le numéro de cycle, la durée du lancement, l'écart entre la demande de la page et la validation, et l'étape manquante en cas d'échec.
+- Une liste des processus trop lente est traitée comme inconnue : nouvel essai, sans second lancement pour le même processus.
 
 Ces délais sont vérifiés sur des doubles uniquement ; la fiabilité sur le vrai clavier reste à mesurer.
 

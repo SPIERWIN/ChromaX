@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Offline unit tests; no AppEngine, native API or real HID invoked."""
-import re, socket, threading, time, unittest
+import itertools, re, socket, subprocess, sys, tempfile, threading, time, unittest
 from http.client import HTTPConnection
 from http.server import HTTPServer
+from pathlib import Path
 from unittest.mock import patch
 import runtime
 from runtime import Session, parse_processes, HASHES
@@ -21,6 +22,23 @@ class Test(unittest.TestCase):
         self.assertEqual(parse_processes(base+' --application-host=localhost',e),([],[111]))
         self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([],[111]))
         self.assertEqual(parse_processes(base+'\n112 '+e,e),([111],[112]))
+    def test_slow_ps_is_unknown_not_empty(self):
+        slow=subprocess.TimeoutExpired('/bin/ps',5,output=b'111 partial')
+        with patch.object(runtime.subprocess,'run',side_effect=slow),patch.object(runtime,'log'):
+            self.assertIsNone(runtime.processes())
+    def test_watch_survives_slow_ps_without_second_start(self):
+        # Each observation is 8 s apart; an unknown one restarts the 7 s stability wait.
+        seen=[([1],[]),None,([1],[]),([1],[]),None,([1],[]),([1],[]),([],[]),([2],[]),([2],[])]
+        started=[];clock=itertools.count(0,8)
+        def observe():
+            if len(seen)==1:runtime.STOP=True
+            return seen.pop(0)
+        with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,STOP=False,ROOT=Path(d),check_engine=lambda:None,
+            assets=lambda _:{},processes=observe,log=lambda _:None,initialise=lambda pid,*_:started.append((pid,len(seen))) or True),\
+            patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'),\
+            patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
+            runtime.main()
+        self.assertEqual(started,[(1,6),(2,0)])
     def test_routes(self):
         s=Session(123,fixture(),valid=lambda pid:True);srv=HTTPServer(('127.0.0.1',0),s.handler())
         t=threading.Thread(target=srv.serve_forever,daemon=True);t.start()
@@ -86,7 +104,7 @@ class Page(threading.Thread):
         except OSError:return 0,b''
         finally:c.close()
     def run(self):
-        self.query='?cycle='+self.get('/landing.mjs')[1].decode().split("'")[1]
+        self.get('/');self.query='?cycle='+self.get('/landing.mjs')[1].decode().split("'")[1]
         self.act(self)
     def confirm(self):return self.get('/status/real-542-hid2-confirmed'+self.query)[0]
     def proceed(self):return self.get('/proceed.txt'+self.query)[0]
@@ -135,10 +153,12 @@ class StartTest(unittest.TestCase):
         self.assertGreater(answers.count(404),1)
         self.assertEqual((answers[-1],answers.count(200)),(200,1))
         self.assertEqual(self.launches,['jstestrzdevice-tab'])
+        self.assertTrue(self.logged('page locale demandée -'))
     def test_request_after_validation(self):
         def late(page):time.sleep(.4);self.happy(page)
         self.assertTrue(self.start((Child(),late)))
         self.assertEqual(len(self.launches),1)
+        self.assertTrue(self.logged('page locale demandée +'))
     def test_nothing_opens_before_validation(self):
         seen=[]
         def eager(page):
@@ -192,6 +212,14 @@ class StartTest(unittest.TestCase):
         self.others=[7]
         with self.assertRaisesRegex(RuntimeError,'a changé'):self.start()
         self.assertEqual(self.launches,[])
+    def test_slow_process_list(self):
+        answers=[None,None,([self.PID],[]),None,([self.PID],[])]
+        with patch.object(runtime,'processes',side_effect=lambda:answers.pop(0)),patch.object(runtime,'pause'):
+            self.assertTrue(self.start((Child(),self.happy)))
+        self.assertEqual(answers,[])
+        with patch.object(runtime,'processes',return_value=None),patch.object(runtime,'pause'):
+            with self.assertRaisesRegex(RuntimeError,'invérifiable'):self.start()
+        self.assertEqual(len(self.launches),1)
     def test_stop_and_engine_exit(self):
         def stop():runtime.STOP=True
         def leave():self.engine=False

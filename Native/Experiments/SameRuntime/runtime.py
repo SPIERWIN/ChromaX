@@ -90,8 +90,19 @@ def parse_processes(lines, executable=str(EXEC)):
         else:others.append(pid)
     return good,others
 def processes():
-    p=subprocess.run(['/bin/ps','-axo','pid=,command='],capture_output=True,text=True,timeout=5,check=True)
+    """(official, others), or None when ps is too slow: unknown, never empty."""
+    try:p=subprocess.run(['/bin/ps','-axo','pid=,command='],capture_output=True,text=True,timeout=5,check=True)
+    except subprocess.TimeoutExpired:
+        log('liste des processus momentanément indisponible')
+        return None
     return parse_processes(p.stdout)
+def engine_is(pid,alone=True):
+    for _ in range(3):
+        if STOP:return False
+        snapshot=processes()
+        if snapshot is not None:return snapshot[0]==[pid] and not (alone and snapshot[1])
+        pause(2)
+    return False
 def alive(pid):
     try:os.kill(pid,0);return True
     except ProcessLookupError:return False
@@ -104,6 +115,8 @@ class Session:
         self.status=set();self.opened=False;self.stopping=False
         # validated: hand-over checked. granted: the page may load the module.
         self.validated=False;self.granted=False
+        # First page request, to compare with the validation (issue 18).
+        self.page_at=None
         self.cycle=secrets.token_hex(16)
         self.lock=threading.Lock()
     def gate(self):return self.validated and self.valid(self.pid) and not self.stopping and 'real-542-hid2-confirmed' in self.status
@@ -131,7 +144,9 @@ class Session:
                 # or invoke the physical operation gate.
                 if self.headers.get('Origin') not in (None,'http://localhost:3000'):return self.reply(403)
                 if self.headers.get('Sec-Fetch-Site')=='cross-site' and path!='/':return self.reply(403)
-                if path=='/':return self.reply(200,session.data['landing.html'],'text/html')
+                if path=='/':
+                    if session.page_at is None:session.page_at=time.monotonic()
+                    return self.reply(200,session.data['landing.html'],'text/html')
                 if path=='/landing.mjs':return self.reply(200,session.data['landing.mjs'].replace(CYCLE_MARK,session.cycle.encode()),'text/javascript')
                 if path=='/control-stop.txt':return self.reply(200,b'STOP') if session.stopping else self.reply(404)
                 if path.startswith('/status/'):
@@ -203,23 +218,23 @@ def run_session(pid,data,open_chroma):
     expired=False;ready_time=None
     try:
         # Never spawn our own application when the official process is absent.
-        good,other=processes()
-        if good!=[pid] or other:raise RuntimeError('AppEngine officiel a changé; abandon')
+        if not engine_is(pid):raise RuntimeError('AppEngine officiel a changé ou reste invérifiable; abandon')
         child=native_launch('jstestrzdevice-tab')
         log('fenêtre locale native demandée au processus officiel')
         if not wait_launch(child,pid,session):return False
-        good,_=processes()
-        if good!=[pid]:raise RuntimeError('AppEngine officiel a changé pendant le lancement; abandon')
-        session.validated=True
-        chroma_sent=False;deadline=time.monotonic()+READY_TIMEOUT
+        if not engine_is(pid,alone=False):raise RuntimeError('AppEngine officiel a changé ou reste invérifiable après le lancement; abandon')
+        session.validated=True;validated_at=time.monotonic()
+        chroma_sent=page_logged=False;deadline=time.monotonic()+READY_TIMEOUT
         while alive(pid) and not STOP:
+            if session.page_at is not None and not page_logged:
+                page_logged=True
+                log('page locale demandée %+d ms par rapport à la validation du lancement'%round((session.page_at-validated_at)*1000))
             if READY in session.status and ready_time is None:
                 ready_time=time.monotonic()
                 log('PRET: middleware physique 542 initialisé; vous pouvez ouvrir Chroma')
             if open_chroma and ready_time is not None and not chroma_sent:
                 # Optional, explicit: open the official Chroma app only after real ready.
-                good,other=processes()
-                if good==[pid] and not other:
+                if processes()==([pid],[]):
                     native_launch('chroma-app');chroma_sent=True
                     log('Chroma officiel demandé après ready')
             if ready_time is None:
@@ -276,7 +291,14 @@ def main():
         seen=None;first=time.monotonic();attempted=set()
         log('attente du vrai Synapse officiel; ne lance aucun Razer')
         while not STOP:
-            good,other=processes()
+            snapshot=processes()
+            if snapshot is None:
+                # Keep attempted: a slow ps must not start the same process twice.
+                seen=None
+                if not args.watch and time.monotonic()-first>args.wait:raise RuntimeError('AppEngine non vérifiable; aucun lancement')
+                time.sleep(2)
+                continue
+            good,other=snapshot
             if len(good)==1 and not other and good[0] not in attempted:
                 pid=good[0]
                 if not seen or seen[0]!=pid:seen=(pid,time.monotonic())
