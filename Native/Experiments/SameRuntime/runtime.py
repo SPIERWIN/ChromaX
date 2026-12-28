@@ -24,6 +24,9 @@ HASHES={
 'fr.json':'c2b21915dfb36e55ef59cff446012b011d32ed6cd9fffdf58d9146287d5b1450',
 'model.json':'774c380d0edf4e11106f42e9032ef4932853d1c22d3705b47b01f7d40db75104',
 }
+# Either official launcher may start the engine; the other then joins it and
+# the first command line stays. Synapse is not always the one on it.
+STARTERS={'synapse','chroma-app'}
 STATUS={'api-present','api-unavailable','real-542-hid2-confirmed','ambiguous-542','target-not-ready','module-stopped'}
 READY='result-runtime-driver-initialized.txt'
 # Final refusals: another launch would not change them.
@@ -85,7 +88,7 @@ def parse_processes(lines, executable=str(EXEC)):
         except ValueError:others.append(pid);continue
         hosts=[x.split('=',1)[1] for x in args if x.startswith('--application-host=')]
         apps=[x.removeprefix('--url-params=apps=').split(',') for x in args if x.startswith('--url-params=apps=')]
-        if len(hosts)==1 and hosts[0]==ORIGIN and len(apps)==1 and 'synapse' in apps[0] and not any(x.startswith(('--exit-application','--uninstall-app','--devport','--remote-debugging','--inspect')) for x in args):
+        if len(hosts)==1 and hosts[0]==ORIGIN and len(apps)==1 and STARTERS.intersection(apps[0]) and not any(x.startswith(('--exit-application','--uninstall-app','--devport','--remote-debugging','--inspect')) for x in args):
             good.append(pid)
         else:others.append(pid)
     return good,others
@@ -100,7 +103,10 @@ def engine_is(pid,alone=True):
     for _ in range(3):
         if STOP:return False
         snapshot=processes()
-        if snapshot is not None:return snapshot[0]==[pid] and not (alone and snapshot[1])
+        if snapshot is not None:
+            good,others=snapshot
+            # A launcher passing by during the hand-over is not another engine.
+            return good==[pid] and not others if alone else pid in good
         pause(2)
     return False
 def alive(pid):
@@ -231,7 +237,7 @@ def run_session(pid,data,open_chroma):
                 log('page locale demandée %+d ms par rapport à la validation du lancement'%round((session.page_at-validated_at)*1000))
             if READY in session.status and ready_time is None:
                 ready_time=time.monotonic()
-                log('PRET: middleware physique 542 initialisé; vous pouvez ouvrir Chroma')
+                log('PRET: middleware physique 542 initialisé; vous pouvez ouvrir Chroma (Studio déjà ouvert: fermer puis rouvrir son onglet)')
             if open_chroma and ready_time is not None and not chroma_sent:
                 # Optional, explicit: open the official Chroma app only after real ready.
                 if processes()==([pid],[]):
@@ -274,7 +280,7 @@ def stop(*_):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--module-dir',type=Path,default=ROOT/'hid542_live')
-    parser.add_argument('--watch',action='store_true',help='attendre les lancements Synapse successifs, explicite')
+    parser.add_argument('--watch',action='store_true',help='attendre les lancements Synapse ou Chroma successifs, explicite')
     parser.add_argument('--open-chroma-after-ready',action='store_true',help='ouvrir Chroma officiel après initialisation (option explicite)')
     parser.add_argument('--check',action='store_true',help='préflight seulement')
     parser.add_argument('--wait',type=int,default=120,help='durée max de l’attente initiale en mode ponctuel')
@@ -289,7 +295,7 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if any((ROOT/n).exists() for n in ('original','runtime-state.json')):raise RuntimeError('récupération du portage local en attente')
         seen=None;first=time.monotonic();attempted=set()
-        log('attente du vrai Synapse officiel; ne lance aucun Razer')
+        log('attente de Synapse ou Chroma officiel; ne lance aucun Razer')
         while not STOP:
             snapshot=processes()
             if snapshot is None:
@@ -312,7 +318,7 @@ def main():
                     seen=None
             else:
                 seen=None
-                if not args.watch and time.monotonic()-first>args.wait:raise RuntimeError('Synapse classique absent ou processus concurrent')
+                if not args.watch and time.monotonic()-first>args.wait:raise RuntimeError('Synapse ou Chroma officiel absent, ou processus concurrent')
             # Bound memory when old processes are gone.
             attempted.intersection_update(set(good))
             time.sleep(1)

@@ -42,7 +42,23 @@ def cmd(args, cwd=None, capture=False, timeout=300):
     return subprocess.run([str(x) for x in args], cwd=cwd, check=True, timeout=timeout,
         stdout=subprocess.PIPE if capture else None, text=True).stdout
 
-def owned_stage(directory, source=None):
+SYSTEM_PYTHON = Path('/usr/bin/python3')
+def service_python():
+    """Interpreter for the agent: the macOS one, whose path survives updates.
+
+    sys.executable is often a versioned Homebrew path that the next update removes.
+    Without the developer tools, /usr/bin/python3 only opens an install dialog.
+    """
+    try:
+        subprocess.run(['/usr/bin/xcode-select','-p'],check=True,capture_output=True,timeout=10)
+        subprocess.run([str(SYSTEM_PYTHON),'-c','import sys; sys.exit(sys.version_info<(3,9))'],check=True,capture_output=True,timeout=30)
+        if not SYSTEM_PYTHON.is_symlink(): return SYSTEM_PYTHON
+    except (OSError,subprocess.SubprocessError): pass
+    fallback = Path(sys.executable).resolve()
+    print(f'Attention : service lié à {fallback} ; une mise à jour de Python pourra exiger une réinstallation.',file=sys.stderr)
+    return fallback
+
+def owned_stage(directory, source=None, interpreters=('python','node')):
     private_dir(directory)
     marker = directory/MARKER
     regular(marker)
@@ -61,7 +77,7 @@ def owned_stage(directory, source=None):
     if journal.exists() or journal.is_symlink():
         regular(journal)
         if journal.stat().st_mode & 0o077: abort('Journal helper non privé.')
-    for name in ('python','node'):
+    for name in interpreters:
         executable=Path(record[name])
         if not executable.is_absolute() or not executable.is_file() or executable.is_symlink(): abort('Interpréteur enregistré absent ou redirigé.')
     return record
@@ -148,7 +164,7 @@ def install(args, home):
                 print('Installation identique déjà active.')
                 return
             abort('Agent déjà présent ou chargé : désactivez-le explicitement avant réinstallation.')
-        python=Path(sys.executable).resolve()
+        python=service_python()
         node=Path(shutil.which('node') or '/nonexistent').resolve()
         npm=shutil.which('npm')
         if not node.is_file() or not npm: abort('Node/npm non disponibles.')
@@ -190,7 +206,8 @@ def disable(args, home):
     if not args.confirm: abort('Utilisez --confirm après avoir relu le plan.')
     private_dir(root)
     with lock_file(root/'same-runtime-install.lock'):
-        record=owned_stage(directory)
+        # Python may be gone after an update: stopping must still work.
+        record=owned_stage(directory,interpreters=('node',) if args.undo_compat else ())
         disable_agent(plist,directory,record)
         if args.undo_compat:
             with lock_file(root/'runtime.lock'):

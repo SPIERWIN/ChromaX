@@ -20,7 +20,9 @@ class Test(unittest.TestCase):
         self.assertEqual(parse_processes(base.replace('apps-mac.razer.com','localhost:57757'),e),([],[111]))
         self.assertEqual(parse_processes(base+' --exit-application',e),([],[111]))
         self.assertEqual(parse_processes(base+' --application-host=localhost',e),([],[111]))
-        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([],[111]))
+        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([111],[]))
+        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app').replace('apps-mac.razer.com','localhost:57757'),e),([],[111]))
+        self.assertEqual(parse_processes(base.replace('apps=synapse','apps=jstestrzdevice-tab'),e),([],[111]))
         self.assertEqual(parse_processes(base+'\n112 '+e,e),([111],[112]))
     def test_slow_ps_is_unknown_not_empty(self):
         slow=subprocess.TimeoutExpired('/bin/ps',5,output=b'111 partial')
@@ -212,6 +214,14 @@ class StartTest(unittest.TestCase):
         self.others=[7]
         with self.assertRaisesRegex(RuntimeError,'a changé'):self.start()
         self.assertEqual(self.launches,[])
+    def test_other_launcher_during_hand_over(self):
+        # Opening Chroma or Synapse meanwhile adds a short-lived second process.
+        answers=[([self.PID],[]),([self.PID,7],[])]
+        with patch.object(runtime,'processes',side_effect=lambda:answers.pop(0)):
+            self.assertTrue(self.start((Child(),self.happy)))
+        with patch.object(runtime,'processes',return_value=([self.PID,7],[])):
+            with self.assertRaisesRegex(RuntimeError,'a changé'):self.start()
+        self.assertEqual(len(self.launches),1)
     def test_slow_process_list(self):
         answers=[None,None,([self.PID],[]),None,([self.PID],[])]
         with patch.object(runtime,'processes',side_effect=lambda:answers.pop(0)),patch.object(runtime,'pause'):

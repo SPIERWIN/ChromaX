@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Synthetic filesystem and argument tests only."""
-import argparse, os, plistlib, tempfile, unittest
+import argparse, contextlib, io, json, os, plistlib, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 import install_helper as ih
@@ -73,6 +73,38 @@ class InstallerTest(unittest.TestCase):
                     ih.install(argparse.Namespace(apply_compat=True,enable=True,open_chroma_after_ready=False,confirm=True,dry_run=False),home)
             self.assertEqual(calls,['apply','undo'])
             self.assertFalse(plist.exists())
+    def stage(self,root,python,node):
+        for name in ih.ITEMS:(root/name).write_text(name)
+        (root/'node_modules').mkdir()
+        record={'schema':1,'files':{n:ih.digest(root/n) for n in ih.ITEMS},'python':python,'node':node}
+        (root/ih.MARKER).write_text(json.dumps(record));(root/ih.MARKER).chmod(0o600)
+        return record
+    def test_disable_after_python_update(self):
+        with tempfile.TemporaryDirectory() as d:
+            home=Path(d).resolve();root,directory,_,plist,_=ih.paths(home)
+            directory.mkdir(mode=0o700,parents=True);root.chmod(0o700);plist.parent.mkdir(parents=True)
+            self.stage(directory,'/gone/3.15.3/python3','/gone/node')
+            plist.write_bytes(ih.plist_bytes(directory,Path('/gone/3.15.3/python3'),True));plist.chmod(0o600)
+            with self.assertRaisesRegex(RuntimeError,'Interpréteur'): ih.owned_stage(directory)
+            with patch.object(ih,'service_status',return_value=False):
+                with self.assertRaisesRegex(RuntimeError,'Interpréteur'):
+                    ih.disable(argparse.Namespace(undo_compat=True,confirm=True,dry_run=False),home)
+                self.assertTrue(plist.exists())
+                ih.disable(argparse.Namespace(undo_compat=False,confirm=True,dry_run=False),home)
+            self.assertFalse(plist.exists())
+    def test_service_python(self):
+        with tempfile.TemporaryDirectory() as d:
+            system=Path(d).resolve()/'python3';system.write_text('')
+            with patch.object(ih,'SYSTEM_PYTHON',system),contextlib.redirect_stderr(io.StringIO()) as err:
+                with patch.object(ih.subprocess,'run') as run:
+                    self.assertEqual(ih.service_python(),system)
+                    self.assertEqual(run.call_args_list[0].args[0][0],'/usr/bin/xcode-select')
+                self.assertEqual(err.getvalue(),'')
+                # No developer tools: the system command must not even be tried.
+                with patch.object(ih.subprocess,'run',side_effect=subprocess.CalledProcessError(2,'xcode-select')) as run:
+                    self.assertEqual(ih.service_python(),Path(sys.executable).resolve())
+                    self.assertEqual(run.call_count,1)
+                self.assertIn('mise à jour de Python',err.getvalue())
     def test_refuse_enable_without_compat(self):
         with self.assertRaisesRegex(RuntimeError,'déclaration'):
             ih.install(argparse.Namespace(apply_compat=False,enable=True,open_chroma_after_ready=False,confirm=False,dry_run=True),Path('/nonexistent'))

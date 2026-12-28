@@ -13,7 +13,8 @@ Vérification seule : `python3 runtime.py --check`. Tests synthétiques (port lo
 - Aucune nouvelle tentative si le lancement secondaire ne se termine pas (il n'est pas arrêté de force), si le module a déjà été autorisé, si l'API manque, si plusieurs 542 sont présents, si le moteur officiel change ou si l'arrêt est demandé.
 - Le journal donne le numéro de cycle, la durée du lancement, l'écart entre la demande de la page et la validation, et l'étape manquante en cas d'échec.
 - Une liste des processus trop lente est traitée comme inconnue : nouvel essai, sans second lancement pour le même processus.
+- Le moteur officiel est accepté qu'il ait été ouvert par Synapse ou par Chroma. Si Studio était déjà ouvert avant « PRET », il peut ignorer le clavier : fermer puis rouvrir son onglet.
 
-Ces délais sont vérifiés sur des doubles uniquement ; la fiabilité sur le vrai clavier reste à mesurer.
+Quatre démarrages réels sur quatre ont réussi le 28 décembre sur une machine, moteur ouvert par Synapse. Le démarrage par Chroma et le redémarrage du Mac ne sont vérifiés que sur des doubles ou restent à essayer.
 
 Le serveur écoute uniquement 127.0.0.1:3000 avec Host localhost, routes allowlist, sans proxy, sans CORS ni lecture du compte ; les modules sont vérifiés par empreintes. Une seule ouverture HID réelle par processus. En cas d'arrêt du helper alors que Synapse tourne, arrêter Razer normalement pour libérer aussi ses handles natifs ; ni le helper ni le script d'installation ne doivent simuler un périphérique prêt. Désactiver tout helper temporaire avant restauration de profil. Refus de version/signature inconnue : ne pas désactiver les protections.
