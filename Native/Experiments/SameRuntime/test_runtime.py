@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """Offline unit tests; no AppEngine, native API or real HID invoked."""
-import threading, unittest
+import re, socket, threading, time, unittest
 from http.client import HTTPConnection
 from http.server import HTTPServer
+from unittest.mock import patch
+import runtime
 from runtime import Session, parse_processes, HASHES
+P='/synapse/products/542/mw/'
+def fixture():
+    data={n:b'x' for n in HASHES}
+    data.update({'landing.html':b'html','landing.mjs':b"const cycle='"+runtime.CYCLE_MARK+b"'"})
+    return data
 class Test(unittest.TestCase):
     def test_parser(self):
         e='/Users/demo/Library/Razer/RazerAppEngine/Razer.app/Contents/MacOS/Razer'
@@ -15,10 +22,9 @@ class Test(unittest.TestCase):
         self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([],[111]))
         self.assertEqual(parse_processes(base+'\n112 '+e,e),([111],[112]))
     def test_routes(self):
-        data={n:b'x' for n in HASHES};data.update({'landing.html':b'html','landing.mjs':b'js'})
-        s=Session(123,data,valid=lambda pid:True);srv=HTTPServer(('127.0.0.1',0),s.handler())
+        s=Session(123,fixture(),valid=lambda pid:True);srv=HTTPServer(('127.0.0.1',0),s.handler())
         t=threading.Thread(target=srv.serve_forever,daemon=True);t.start()
-        p='/synapse/products/542/mw/'
+        p=P;q='?cycle='+s.cycle
         def get(path,host='localhost:3000',**kwargs):
             c=HTTPConnection('127.0.0.1',srv.server_port,timeout=2)
             c.request('GET',path,headers={'Host':host,**kwargs})
@@ -26,12 +32,23 @@ class Test(unittest.TestCase):
         try:
             self.assertEqual(get('/'),200)
             self.assertEqual(get('/',host='evil.example'),403)
-            self.assertEqual(get('/status/real-542-hid2-confirmed',Origin='https://evil.example'),403)
-            self.assertEqual(get('/status/real-542-hid2-confirmed',**{'Sec-Fetch-Site':'cross-site'}),403)
+            self.assertEqual(get('/status/real-542-hid2-confirmed'+q,Origin='https://evil.example'),403)
+            self.assertEqual(get('/status/real-542-hid2-confirmed'+q,**{'Sec-Fetch-Site':'cross-site'}),403)
             self.assertEqual(get(p+'permit-open.txt'),404)
-            self.assertEqual(get('/proceed.txt'),404)
-            self.assertEqual(get('/status/real-542-hid2-confirmed'),200)
-            self.assertEqual(get('/proceed.txt'),200)
+            # A page without the current cycle is refused and leaves no trace.
+            for stale in ('','?cycle=','?cycle=0','?cycle='+Session(123,{}).cycle,q+'&cycle=0'):
+                self.assertEqual(get('/status/real-542-hid2-confirmed'+stale),410)
+                self.assertEqual(get('/proceed.txt'+stale),410)
+            self.assertEqual(s.status,set())
+            self.assertEqual(get('/proceed.txt'+q),404)
+            self.assertEqual(get('/status/real-542-hid2-confirmed'+q),200)
+            # Confirmed keyboard, launch not validated yet: nothing opens.
+            self.assertEqual(get('/proceed.txt'+q),404)
+            self.assertEqual(get(p+'permit-open.txt'),404)
+            self.assertFalse(s.granted)
+            s.validated=True
+            self.assertEqual(get('/proceed.txt'+q),200)
+            self.assertTrue(s.granted)
             self.assertEqual(get(p+'model.json'),200)
             self.assertEqual(get(p+'../secret'),404)
             self.assertEqual(get('/api/emily/7/user/get'),404)
@@ -40,7 +57,175 @@ class Test(unittest.TestCase):
             self.assertEqual(get(p+'result-runtime-driver-initialized.txt'),200)
             s.stopping=True
             self.assertEqual(get('/control-stop.txt'),200)
-            self.assertEqual(get('/proceed.txt'),404)
+            self.assertEqual(get('/proceed.txt'+q),404)
             self.assertEqual(get('/status/module-stopped'),200)
         finally:srv.shutdown();srv.server_close();t.join()
+    def test_landing_outlasts_helper(self):
+        source=(runtime.BASE/'landing.mjs').read_bytes()
+        self.assertEqual(source.count(runtime.CYCLE_MARK),1)
+        limit=int(re.search(rb'Date\.now\(\)\+(\d+)',source)[1])/1000
+        self.assertGreater(limit,runtime.LAUNCH_TIMEOUT+runtime.READY_TIMEOUT)
+        self.assertGreater(runtime.LAUNCH_TIMEOUT,61)
+
+class Child:
+    """Launcher double: exits with rc after a delay, or never when delay is None."""
+    def __init__(self,delay=0,rc=0):
+        self.end=None if delay is None else time.monotonic()+delay;self.rc=rc
+    def poll(self):return self.rc if self.end is not None and time.monotonic()>=self.end else None
+class Page(threading.Thread):
+    """Local page double, over real HTTP on the helper's port."""
+    def __init__(self,port,act):
+        super().__init__(daemon=True);self.port=port;self.act=act;self.trace=[];self.start()
+    def get(self,path):
+        c=HTTPConnection('127.0.0.1',self.port,timeout=2)
+        try:
+            c.request('GET',path,headers={'Host':'localhost:3000'})
+            r=c.getresponse();body=r.read()
+            self.trace.append((path.split('?')[0],r.status))
+            return r.status,body
+        except OSError:return 0,b''
+        finally:c.close()
+    def run(self):
+        self.query='?cycle='+self.get('/landing.mjs')[1].decode().split("'")[1]
+        self.act(self)
+    def confirm(self):return self.get('/status/real-542-hid2-confirmed'+self.query)[0]
+    def proceed(self):return self.get('/proceed.txt'+self.query)[0]
+    def until_go(self):
+        self.confirm();end=time.monotonic()+5
+        while time.monotonic()<end:
+            status=self.proceed()
+            if status!=404:return status
+            time.sleep(.02)
+    def open(self):self.get(P+'permit-open.txt')
+    def ready(self):self.open();self.get(P+runtime.READY)
+    def stopped(self):
+        while self.get('/control-stop.txt')[0]==404:time.sleep(.02)
+        self.get('/status/module-stopped')
+
+class StartTest(unittest.TestCase):
+    """Whole start with doubles and shortened delays; loopback only."""
+    PID=4242
+    def setUp(self):
+        with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
+        self.engine=True;self.launches=[];self.pages=[];self.logs=[];self.steps=[]
+        self.port=port;self.others=[]
+        for name,value in dict(PORT=port,STOP=False,LAUNCH_TIMEOUT=1.5,READY_TIMEOUT=.7,RETRY_DELAY=.05,POLL=.02,
+            alive=lambda pid:self.engine,processes=lambda:([self.PID],list(self.others)),
+            native_launch=self.launch,log=self.logs.append).items():
+            p=patch.object(runtime,name,value);p.start();self.addCleanup(p.stop)
+    def launch(self,app):
+        self.launches.append(app)
+        child,act=self.steps.pop(0)
+        if act:self.pages.append(Page(self.port,act))
+        return child() if callable(child) else child
+    def start(self,*steps,chroma=False):
+        self.steps=list(steps)
+        return runtime.initialise(self.PID,fixture(),chroma)
+    def happy(self,page):
+        if page.until_go()==200:
+            page.ready()
+            while not self.logged('PRET'):time.sleep(.02)
+            runtime.STOP=True;page.stopped()
+    def logged(self,text):return any(text in line for line in self.logs)
+    def test_slow_launch_early_request(self):
+        # Issue 18: the request comes before validation, is refused, then resumes.
+        self.assertTrue(self.start((lambda:Child(.6),self.happy)))
+        self.pages[0].join(5)
+        answers=[code for path,code in self.pages[0].trace if path=='/proceed.txt']
+        self.assertGreater(answers.count(404),1)
+        self.assertEqual((answers[-1],answers.count(200)),(200,1))
+        self.assertEqual(self.launches,['jstestrzdevice-tab'])
+    def test_request_after_validation(self):
+        def late(page):time.sleep(.4);self.happy(page)
+        self.assertTrue(self.start((Child(),late)))
+        self.assertEqual(len(self.launches),1)
+    def test_nothing_opens_before_validation(self):
+        seen=[]
+        def eager(page):
+            page.confirm();seen.append(page.proceed())
+            seen.extend(page.get(P+n)[0] for n in ('index.html','permit-open.txt',runtime.READY))
+        with self.assertRaisesRegex(RuntimeError,'ne quitte pas'):
+            self.start((lambda:Child(None),eager))
+        self.assertEqual(seen,[404]*4)
+        # The launcher is still there: no kill, no second launch.
+        self.assertEqual(len(self.launches),1)
+    def test_retry_succeeds(self):
+        self.assertTrue(self.start((Child(),None),(Child(),self.happy)))
+        self.assertEqual(len(self.launches),2)
+        self.assertTrue(self.logged('page locale jamais chargée'))
+    def test_retry_after_failed_launch(self):
+        self.assertTrue(self.start((Child(rc=1),None),(Child(),self.happy)))
+        self.assertEqual(len(self.launches),2)
+    def test_retry_is_bounded(self):
+        with self.assertRaisesRegex(RuntimeError,'cycles épuisés'):
+            self.start(*[(Child(),None)]*5)
+        self.assertEqual(len(self.launches),runtime.MAX_CYCLES)
+    def test_old_page_cannot_act_on_next_cycle(self):
+        answers=[]
+        def old(page):
+            page.confirm()
+            while len(self.launches)<2:time.sleep(.02)
+            answers.extend((page.confirm(),page.proceed()))
+        # The old page confirms the keyboard but never asks to proceed in cycle 1.
+        with self.assertRaisesRegex(RuntimeError,'page locale jamais chargée'):
+            self.start((Child(),old),(Child(),lambda page:None))
+        self.pages[0].join(5)
+        self.assertEqual(answers,[410,410])
+        self.assertTrue(self.logged('clavier confirmé, page sans reprise'))
+    def test_no_retry_once_granted(self):
+        with self.assertRaisesRegex(RuntimeError,'aucun autre lancement'):
+            self.start((Child(),lambda page:page.until_go()))
+        self.assertEqual(len(self.launches),1)
+    def test_no_retry_once_hid_opened(self):
+        def half(page):page.until_go();page.open();page.stopped()
+        with self.assertRaisesRegex(RuntimeError,'HID ouvert.*aucun autre lancement'):
+            self.start((Child(),half))
+        self.assertEqual(len(self.launches),1)
+    def test_no_retry_after_refusal(self):
+        for name in sorted(runtime.REFUSALS):
+            for delay in (0,None):
+                with self.subTest(name=name,delay=delay):
+                    self.launches.clear()
+                    self.assertFalse(self.start((lambda:Child(delay),lambda page:page.get('/status/'+name+page.query))))
+                    self.assertEqual(len(self.launches),1)
+    def test_no_launch_beside_another_engine(self):
+        self.others=[7]
+        with self.assertRaisesRegex(RuntimeError,'a changé'):self.start()
+        self.assertEqual(self.launches,[])
+    def test_stop_and_engine_exit(self):
+        def stop():runtime.STOP=True
+        def leave():self.engine=False
+        for cancel in (stop,leave):
+            for child,delay in ((lambda:Child(None),.2),(Child,.2),(lambda:Child(rc=1),0)):
+                with self.subTest(cancel=cancel.__name__,delay=delay):
+                    runtime.STOP=False;self.engine=True;self.launches.clear()
+                    timer=threading.Timer(delay,cancel)
+                    def begun():timer.start();return child()
+                    begin=time.monotonic()
+                    with patch.object(runtime,'RETRY_DELAY',1),patch.object(runtime,'READY_TIMEOUT',5):
+                        self.assertFalse(self.start((begun,None)))
+                    self.assertLess(time.monotonic()-begin,3)
+                    self.assertEqual(len(self.launches),1)
+                    timer.join()
+                    with socket.socket() as s:self.assertNotEqual(s.connect_ex(('127.0.0.1',self.port)),0)
+    def test_chroma_only_after_ready(self):
+        def opened(page):
+            page.until_go();page.ready()
+            while len(self.launches)<2:time.sleep(.02)
+            runtime.STOP=True;page.stopped()
+        self.assertTrue(self.start((Child(),opened),(Child(),None),chroma=True))
+        self.assertEqual(self.launches,['jstestrzdevice-tab','chroma-app'])
+    def test_silent_connection_does_not_block(self):
+        # Browsers may open a spare connection and send nothing on it.
+        s=Session(1,fixture(),valid=lambda pid:True);H=s.handler();self.assertEqual(H.timeout,5)
+        H.timeout=.2
+        srv=HTTPServer(('127.0.0.1',0),H)
+        threading.Thread(target=srv.serve_forever,daemon=True).start()
+        try:
+            with socket.create_connection(('127.0.0.1',srv.server_port)):
+                time.sleep(.05)
+                c=HTTPConnection('127.0.0.1',srv.server_port,timeout=2)
+                c.request('GET','/',headers={'Host':'localhost:3000'})
+                self.assertEqual(c.getresponse().status,200);c.close()
+        finally:srv.shutdown();srv.server_close()
 if __name__=='__main__':unittest.main()

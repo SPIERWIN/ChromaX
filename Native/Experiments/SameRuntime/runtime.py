@@ -3,10 +3,10 @@
 Only explicit native test-window entry on an already running, verified Razer AppEngine.
 No account API, no proxy, no modified official origin or executable."""
 from __future__ import annotations
-import argparse, fcntl, hashlib, json, os, re, shlex, signal, subprocess, threading, time
+import argparse, fcntl, hashlib, json, os, re, secrets, shlex, signal, subprocess, threading, time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 BASE=Path(__file__).resolve().parent
 RAZER=Path.home()/'Library/Razer/RazerAppEngine/Razer.app'
 EXEC=RAZER/'Contents/MacOS/Razer'
@@ -26,7 +26,20 @@ HASHES={
 }
 STATUS={'api-present','api-unavailable','real-542-hid2-confirmed','ambiguous-542','target-not-ready','module-stopped'}
 READY='result-runtime-driver-initialized.txt'
+# Final refusals: another launch would not change them.
+REFUSALS={'api-unavailable','ambiguous-542'}
+# Hand-over took about 61 s twice on 2026-12-26 (issue 18); 15 s was too short.
+LAUNCH_TIMEOUT=120
+# Separate window, counted from the validated hand-over. landing.mjs outlasts both.
+READY_TIMEOUT=80
+# One retry only, never after the page was allowed to load the hardware module.
+MAX_CYCLES=2
+RETRY_DELAY=5
+POLL=1
+CYCLE_MARK=b'__CHROMAX_CYCLE__'
 STOP=False
+class Retryable(RuntimeError):
+    """This cycle failed before any hardware permission; one more is safe."""
 def log(message):print(time.strftime('%Y-%m-%d %H:%M:%S'),message,flush=True)
 def hashbytes(data):return hashlib.sha256(data).hexdigest()
 def pinned(path,digest):
@@ -89,11 +102,16 @@ class Session:
     def __init__(self,pid,data,valid=alive):
         self.pid=pid;self.data=data;self.valid=valid
         self.status=set();self.opened=False;self.stopping=False
+        # validated: hand-over checked. granted: the page may load the module.
+        self.validated=False;self.granted=False
+        self.cycle=secrets.token_hex(16)
         self.lock=threading.Lock()
-    def gate(self):return self.valid(self.pid) and not self.stopping and 'real-542-hid2-confirmed' in self.status
+    def gate(self):return self.validated and self.valid(self.pid) and not self.stopping and 'real-542-hid2-confirmed' in self.status
+    def current(self,query):return parse_qs(query).get('cycle')==[self.cycle]
     def handler(self):
         session=self
         class H(BaseHTTPRequestHandler):
+            timeout=5 # A silent connection must not block this single-threaded server.
             def log_message(self,*_):pass
             def reply(self,code,body=b'',kind='text/plain'):
                 self.send_response(code)
@@ -108,21 +126,29 @@ class Session:
                     except (BrokenPipeError,ConnectionResetError):pass
             def do_GET(self):
                 if self.headers.get('Host')!='localhost:3000':return self.reply(403)
-                path=urlsplit(self.path).path
+                url=urlsplit(self.path);path=url.path
                 # Cross-origin sites cannot use this loopback service as a proxy
                 # or invoke the physical operation gate.
                 if self.headers.get('Origin') not in (None,'http://localhost:3000'):return self.reply(403)
                 if self.headers.get('Sec-Fetch-Site')=='cross-site' and path!='/':return self.reply(403)
                 if path=='/':return self.reply(200,session.data['landing.html'],'text/html')
-                if path=='/landing.mjs':return self.reply(200,session.data['landing.mjs'],'text/javascript')
+                if path=='/landing.mjs':return self.reply(200,session.data['landing.mjs'].replace(CYCLE_MARK,session.cycle.encode()),'text/javascript')
                 if path=='/control-stop.txt':return self.reply(200,b'STOP') if session.stopping else self.reply(404)
                 if path.startswith('/status/'):
                     name=path.removeprefix('/status/')
                     if name not in STATUS:return self.reply(404)
-                    with session.lock:session.status.add(name)
-                    log('LOCAL '+name)
+                    # module-stopped comes from the module page, which has no cycle.
+                    if name!='module-stopped' and not session.current(url.query):return self.reply(410)
+                    with session.lock:
+                        known=name in session.status
+                        session.status.add(name)
+                    if not known:log('LOCAL '+name) # The page repeats itself.
                     return self.reply(200,b'OK')
-                if path=='/proceed.txt':return self.reply(200,b'GO') if session.gate() else self.reply(404)
+                if path=='/proceed.txt':
+                    if not session.current(url.query):return self.reply(410)
+                    if not session.gate():return self.reply(404)
+                    session.granted=True
+                    return self.reply(200,b'GO')
                 if not path.startswith(PREFIX):return self.reply(404)
                 name=path.removeprefix(PREFIX)
                 if name.startswith('result-') and re.fullmatch(r'result-[a-zA-Z0-9_-]{1,100}\.txt',name):
@@ -141,22 +167,51 @@ class Session:
                 kind='text/javascript' if name.endswith('.mjs') else ('text/html' if name.endswith('.html') else 'application/json')
                 return self.reply(200,session.data[name],kind)
         return H
+def pause(seconds):
+    deadline=time.monotonic()+seconds
+    while not STOP and time.monotonic()<deadline:time.sleep(min(.25,seconds))
+def wait_launch(child,pid,session):
+    """True once the hand-over ended normally, False when stopped or refused."""
+    begin=time.monotonic()
+    while True:
+        rc=child.poll();elapsed=time.monotonic()-begin
+        if rc is not None:
+            if rc!=0:raise Retryable('lancement secondaire refusé: '+str(rc))
+            log('lancement secondaire terminé en %.0f s; garde du verrou d\'instance unique'%elapsed)
+            return True
+        if STOP or not alive(pid):return False
+        if refused(session):return False
+        # The child may still be talking to the engine: neither kill nor relaunch.
+        if elapsed>=LAUNCH_TIMEOUT:raise RuntimeError('le lancement secondaire ne quitte pas après %d s; aucun autre lancement'%LAUNCH_TIMEOUT)
+        time.sleep(.25)
+def refused(session):
+    names=session.status.intersection(REFUSALS)
+    if names:log('refus définitif de la page locale: '+', '.join(sorted(names)))
+    return bool(names)
+def missing_step(session):
+    if session.opened:return 'HID ouvert, initialisation non confirmée'
+    if session.granted:return 'module autorisé, HID non ouvert'
+    if 'real-542-hid2-confirmed' in session.status:return 'clavier confirmé, page sans reprise'
+    if 'api-present' in session.status:return 'page chargée, clavier 542 non confirmé'
+    return 'page locale jamais chargée'
 def run_session(pid,data,open_chroma):
-    session=Session(pid,data)
+    """One cycle: True if ready was reached, False if stopped or refused."""
+    session=Session(pid,data,alive)
     try:server=HTTPServer(('127.0.0.1',PORT),session.handler())
     except OSError as e:raise RuntimeError('port localhost 3000 indisponible; aucun service arrêté') from e
     t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+    expired=False;ready_time=None
     try:
         # Never spawn our own application when the official process is absent.
         good,other=processes()
         if good!=[pid] or other:raise RuntimeError('AppEngine officiel a changé; abandon')
         child=native_launch('jstestrzdevice-tab')
         log('fenêtre locale native demandée au processus officiel')
-        try:rc=child.wait(timeout=15)
-        except subprocess.TimeoutExpired:raise RuntimeError('le lancement secondaire ne quitte pas; aucun autre lancement')
-        if rc!=0:raise RuntimeError('lancement secondaire refusé: '+str(rc))
-        log('lancement secondaire terminé; garde du verrou d\'instance unique')
-        ready_time=None;chroma_sent=False;deadline=time.monotonic()+80
+        if not wait_launch(child,pid,session):return False
+        good,_=processes()
+        if good!=[pid]:raise RuntimeError('AppEngine officiel a changé pendant le lancement; abandon')
+        session.validated=True
+        chroma_sent=False;deadline=time.monotonic()+READY_TIMEOUT
         while alive(pid) and not STOP:
             if READY in session.status and ready_time is None:
                 ready_time=time.monotonic()
@@ -167,11 +222,12 @@ def run_session(pid,data,open_chroma):
                 if good==[pid] and not other:
                     native_launch('chroma-app');chroma_sent=True
                     log('Chroma officiel demandé après ready')
-            if ready_time is None and (time.monotonic()>deadline or session.status.intersection({'api-unavailable','ambiguous-542','target-not-ready'})):
-                log('aucun ready matériel validé; arrêt du helper pour ce processus')
-                return False
-            time.sleep(1)
-        return ready_time is not None
+            if ready_time is None:
+                if refused(session):return False
+                if time.monotonic()>deadline or 'target-not-ready' in session.status:
+                    expired=True
+                    break
+            time.sleep(POLL)
     finally:
         session.stopping=True
         if session.opened and alive(pid):
@@ -180,6 +236,24 @@ def run_session(pid,data,open_chroma):
             log('arrêt local demandé; quitter Razer si un périphérique reste enregistré')
         server.shutdown();server.server_close()
         log('serveur local arrêté')
+    if expired:
+        # Decided once the server is down: no late permission can slip in.
+        message='aucun ready matériel validé ('+missing_step(session)+')'
+        if session.granted:raise RuntimeError(message+'; aucun autre lancement')
+        raise Retryable(message)
+    return ready_time is not None
+def initialise(pid,data,open_chroma):
+    """At most MAX_CYCLES cycles, each with its own server, state and identifier."""
+    for cycle in range(1,MAX_CYCLES+1):
+        log('cycle de démarrage %d/%d'%(cycle,MAX_CYCLES))
+        try:return run_session(pid,data,open_chroma)
+        except Retryable as e:
+            if STOP or not alive(pid):
+                log('ABANDON: '+str(e));return False
+            if cycle==MAX_CYCLES:raise RuntimeError('%s; %d cycles épuisés'%(e,MAX_CYCLES)) from e
+            log('ÉCHEC DU CYCLE: %s; nouvelle tentative dans %d s'%(e,RETRY_DELAY))
+        pause(RETRY_DELAY)
+        if STOP or not alive(pid):return False
 def stop(*_):
     global STOP;STOP=True
 def main():
@@ -208,10 +282,10 @@ def main():
                 if not seen or seen[0]!=pid:seen=(pid,time.monotonic())
                 elif time.monotonic()-seen[1]>=7:
                     attempted.add(pid)
-                    try:ok=run_session(pid,data,args.open_chroma_after_ready)
+                    try:ok=initialise(pid,data,args.open_chroma_after_ready)
                     except Exception as e:log('REFUS: '+str(e));ok=False
                     if not args.watch:
-                        if not ok:raise RuntimeError('initialisation locale non validée')
+                        if not ok and not STOP:raise RuntimeError('initialisation locale non validée')
                         return
                     seen=None
             else:

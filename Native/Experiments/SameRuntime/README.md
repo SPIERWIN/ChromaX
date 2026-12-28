@@ -3,6 +3,16 @@ Résultats prouvés en laboratoire (Wiki/12-meme-processus.md), pas encore un in
 
 Prérequis : build épinglé, signature vérifiable, ressources du portage local déjà préparées par bootstrap (dont le manifeste officiel dans hid542_live/model.json), compatibilité 542 admise dans un profil de test, profil Studio existant pour éviter le premier replug, aucun autre contrôleur RGB ni serveur port 3000. Ce n'est pas une API tierce publique garantie.
 
-Vérification seule : `python3 runtime.py --check`. Tests synthétiques (port loopback éphémère, aucun accès matériel) : `python3 test_runtime.py`. Essai ponctuel : `python3 runtime.py` (mode ponctuel par défaut), puis lancer Synapse normalement. Attendre « PRET », ouvrir Chroma/Studio. Option explicite `--open-chroma-after-ready` : ouvre Chroma officiel après l'initialisation réelle. `--watch` surveille les lancements successifs, option explicite, aucun LaunchAgent créé par ce script. Ne pas démarrer en même temps que le portage invité ou Bridge.
+Vérification seule : `python3 runtime.py --check`. Tests synthétiques (port loopback éphémère, aucun accès matériel) : `python3 test_runtime.py` et `node --test landing.test.mjs`. Essai ponctuel : `python3 runtime.py` (mode ponctuel par défaut), puis lancer Synapse normalement. Attendre « PRET », ouvrir Chroma/Studio. Option explicite `--open-chroma-after-ready` : ouvre Chroma officiel après l'initialisation réelle. `--watch` surveille les lancements successifs, option explicite, aucun LaunchAgent créé par ce script. Ne pas démarrer en même temps que le portage invité ou Bridge.
+
+## Démarrage lent et nouvelle tentative
+
+- Le lancement secondaire a 120 s pour se terminer (environ 61 s constatées deux fois le 26 décembre), puis l'initialisation matérielle a 80 s. Ces deux attentes sont distinctes et un transfert réussi ne vaut pas « PRET ».
+- La page locale peut demander l'autorisation avant la fin du lancement : elle est refusée, puis redemande jusqu'à la validation. Rien n'accède au clavier avant.
+- Si le cycle échoue avant toute autorisation, **une seule** nouvelle tentative a lieu après 5 s, avec un nouvel identifiant de cycle ; une page restée d'un cycle précédent est refusée.
+- Aucune nouvelle tentative si le lancement secondaire ne se termine pas (il n'est pas arrêté de force), si le module a déjà été autorisé, si l'API manque, si plusieurs 542 sont présents, si le moteur officiel change ou si l'arrêt est demandé.
+- Le journal donne le numéro de cycle, la durée du lancement et l'étape manquante en cas d'échec.
+
+Ces délais sont vérifiés sur des doubles uniquement ; la fiabilité sur le vrai clavier reste à mesurer.
 
 Le serveur écoute uniquement 127.0.0.1:3000 avec Host localhost, routes allowlist, sans proxy, sans CORS ni lecture du compte ; les modules sont vérifiés par empreintes. Une seule ouverture HID réelle par processus. En cas d'arrêt du helper alors que Synapse tourne, arrêter Razer normalement pour libérer aussi ses handles natifs ; ni le helper ni le script d'installation ne doivent simuler un périphérique prêt. Désactiver tout helper temporaire avant restauration de profil. Refus de version/signature inconnue : ne pas désactiver les protections.

@@ -1,5 +1,7 @@
 # En chantier — prochaine release
 
+- Helper SameRuntime : lancement secondaire attendu 120 s au lieu de 15 s, demande précoce de la page reprise après validation, une seule nouvelle tentative avant toute autorisation matérielle. Tests sur doubles uniquement ; essais sur le Mac à faire (issues 18 et 19).
+
 - Pipeline AIO, comparaison des catalogues, disponibilité du middleware, nouveau test préinstallation et chargeur. Voir Wiki/07-preinstallation-aio.md.
 - Pilote stable et Bridge inchangés. Le mode connecté reste non validé.
 - Ce dossier est une source de travail ; actualiser les empreintes et vérifier les fichiers avant la prochaine release. Ne pas refaire un ZIP pour chaque jalon.

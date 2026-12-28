@@ -31,7 +31,7 @@ Bridge/source/librazermacos/razerchromacommon.c	Source ou licence de dépendance
 Bridge/source/librazermacos/razercommon.c	Source ou licence de dépendance librazermacos GPL-2.0	514c0314b88fc7da6a174eec4bab2dc25414c6e3fcc64c427829f784ead327c2
 Bridge/source/ornata-grid.c	Helper physique ou dessin de badges (C/Swift)	2c5c0036912a62ec94dad36f0adae3b5283d8cab5277f3b17825cd6061a634cf
 Bridge/source/ornata-matrix.c	Helper physique ou dessin de badges (C/Swift)	b88fc589f4692ae4b89e11b8db167677556c0fd933d30915061d6632ea92895a
-CHANGELOG-WIP.md	Source, test ou documentation du portage	885ed4a10b602ce8b2e16e501c3dccbd3a9298244df21005d340a22821dc9f4a
+CHANGELOG-WIP.md	Source, test ou documentation du portage	0534c6fac372d291bf8a00654ead6e464aa207ebd0f6fbe60f4abcd73999ec55
 CHANGELOG.md	Notes de version	612c1b14bbf8353ccf6594ffee5888f74bc3444b5856bdbc24efbc181bf0f6cd
 CONTRIBUTING.md	Contribution, registre ou documentation	e99708899945c9756c236a3e6704b1c538089b17c6acc3cf5eca1e327edb7f0c
 Désactiver Ornata Chroma.command	Guide, lanceur, notice ou validation de distribution	52587748e712da58b533515c140ef50f587effdb44b9fc815d2a3ca5f8bc4e8e
@@ -60,17 +60,18 @@ Native/Experiments/InstallerPreflight/test-loader.cjs	Test synthétique du charg
 Native/Experiments/InstallerPreflight/test-preinstalled-aio.py	Test synthétique de préinstallation constructeur	09c35be52c15d20565075169b03cac1268fe43648299f38ec8194edfa92e4d1d
 Native/Experiments/SameRuntime/COMPAT.md	Helper du même AppEngine / source, test ou documentation	c1e4d4866ce7b545d175a7930571f42c14871339bd7cbd5f81dd593838e234f9
 Native/Experiments/SameRuntime/INSTALL.md	Helper du même AppEngine / source, test ou documentation	6412d0d7af83eeea0cacfd995e2ceff308a078f2945dd53991ba78e7aacb9142
-Native/Experiments/SameRuntime/README.md	Helper du même AppEngine / source, test ou documentation	8e8894898c96f58df9857390132707d2a9095169649e61dc14cb99c163bf1933
+Native/Experiments/SameRuntime/README.md	Helper du même AppEngine / source, test ou documentation	1477cc4c9e92467d1cd3a5c00482c62ec0717f48244932875c7ad8a5e6e36e6a
 Native/Experiments/SameRuntime/compat.cjs	Helper du même AppEngine / source, test ou documentation	f65ca538e8819074f20beb922ad00e1f4719935bf6a037c8dc49372341083cb3
 Native/Experiments/SameRuntime/compat.test.cjs	Helper du même AppEngine / source, test ou documentation	90ab63b1aff5fdb00e2c35a758ea48c1158340c6fb1dcff213090688305dbaf6
 Native/Experiments/SameRuntime/install_helper.py	Helper du même AppEngine / source, test ou documentation	979664fec6b5e5526cba0edf1ca8f8633dc63256cf6b85204c40cd171510cb52
 Native/Experiments/SameRuntime/landing.html	Helper du même AppEngine / source, test ou documentation	95aa7a823b7766e111e1566b44dcbc1eb8f25ff9db7c24c464b8784d794c0be0
-Native/Experiments/SameRuntime/landing.mjs	Helper du même AppEngine / source, test ou documentation	46e2a964ac68734d4e227d3d9f8fd03217bef727c7b11049c260e50ba662e9c4
+Native/Experiments/SameRuntime/landing.mjs	Helper du même AppEngine / source, test ou documentation	29aadffb6aef868a61ff19ed363cc2d549a12b492b77e41e2b67614ca19ed732
+Native/Experiments/SameRuntime/landing.test.mjs	Helper du même AppEngine / source, test ou documentation	1948bde1ec90405d67471d1601994722fc344d97497ea86323f0a6197e0091c6
 Native/Experiments/SameRuntime/package-lock.json	Helper du même AppEngine / source, test ou documentation	45db3f6b15f8c325e3f6b8f0ed3456f844ca9cf9635de1f2db06e48c03e0faa2
 Native/Experiments/SameRuntime/package.json	Helper du même AppEngine / source, test ou documentation	32d3f4da43618435989c823003607a245fb63e336fe629d2582fdbe7bd6bd7e0
-Native/Experiments/SameRuntime/runtime.py	Helper du même AppEngine / source, test ou documentation	d02ca1af10bd2c20cc5d3a098672e42d44da76aaeb4e4d340d3fc6ffe3f9255a
+Native/Experiments/SameRuntime/runtime.py	Helper du même AppEngine / source, test ou documentation	90c7f01fd0092a8ac6a5a10613078445212baad92a74f4ed49827f2d8c9ed137
 Native/Experiments/SameRuntime/test_install_helper.py	Helper du même AppEngine / source, test ou documentation	28b9b49513965788fef54c112ccd8447b5775bd01da43a60b1695557beb81879
-Native/Experiments/SameRuntime/test_runtime.py	Helper du même AppEngine / source, test ou documentation	c7d7277651af806d051a909b9867a566b5acbcc015d2eafa2d8918affc5e54f6
+Native/Experiments/SameRuntime/test_runtime.py	Helper du même AppEngine / source, test ou documentation	775bff65dab32f12ba0f41d631f4990427c3c9dd17b71086a587cc125c0a9ee9
 Native/bootstrap/README.md	Documentation bootstrap	2b1924e69f27583ce1bf452e2966e50282be8fc204c936f73974e768f08ceb65
 Native/bootstrap/install.py	Téléchargement et vérification ressources officielles	9e196948692e6ccfad23c601be206cdf702c00ed7543c1dd97aa74f280531af4
 Native/bootstrap/local-installed-resources.js	Descripteurs des bibliothèques natives	80182022bff7f575ebb65d775e43fd1b2554c5f8cffff81e7e44a561cc5ca27f
