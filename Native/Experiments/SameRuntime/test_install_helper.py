@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Synthetic filesystem and argument tests only."""
-import argparse, contextlib, io, json, os, plistlib, subprocess, sys, tempfile, unittest
+import argparse, contextlib, io, itertools, json, os, plistlib, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 import install_helper as ih
@@ -92,6 +92,18 @@ class InstallerTest(unittest.TestCase):
                 self.assertTrue(plist.exists())
                 ih.disable(argparse.Namespace(undo_compat=False,confirm=True,dry_run=False),home)
             self.assertFalse(plist.exists())
+    def test_disable_waits_for_slow_exit(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d).resolve()/'agent.plist'
+            for answers,stopped in (([True,True,True,False,False],True),(itertools.repeat(True),False)):
+                p.write_bytes(b'x');clock=itertools.count(0,4)
+                with patch.object(ih,'own_plist'),patch.object(ih,'cmd') as cmd,patch.object(ih,'service_status',side_effect=answers),\
+                    patch.object(ih.time,'sleep'),patch.object(ih.time,'monotonic',side_effect=lambda:next(clock)):
+                    if stopped: ih.disable_agent(p,p.parent,{})
+                    else:
+                        with self.assertRaisesRegex(RuntimeError,'toujours chargé'): ih.disable_agent(p,p.parent,{})
+                self.assertEqual(cmd.call_count,1)
+                self.assertEqual(p.exists(),not stopped)
     def test_service_python(self):
         with tempfile.TemporaryDirectory() as d:
             system=Path(d).resolve()/'python3';system.write_text('')

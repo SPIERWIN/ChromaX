@@ -15,6 +15,6 @@ Vérification seule : `python3 runtime.py --check`. Tests synthétiques (port lo
 - Une liste des processus trop lente est traitée comme inconnue : nouvel essai, sans second lancement pour le même processus.
 - **Ouvrir Synapse en premier.** Si Chroma a ouvert le moteur, le Helper n'agit pas et le note dans son journal : quitter complètement Razer, puis ouvrir Synapse. Deux essais réels avec Chroma en premier ont atteint « PRET » sans que le clavier apparaisse dans Studio.
 
-Sept démarrages réels sur sept ont réussi les 28 et 29 décembre sur une machine, moteur ouvert par Synapse, dont un après redémarrage du Mac.
+Neuf démarrages réels sur neuf ont réussi les 28 et 29 décembre sur une machine, moteur ouvert par Synapse, dont un après redémarrage du Mac.
 
 Le serveur écoute uniquement 127.0.0.1:3000 avec Host localhost, routes allowlist, sans proxy, sans CORS ni lecture du compte ; les modules sont vérifiés par empreintes. Une seule ouverture HID réelle par processus. En cas d'arrêt du helper alors que Synapse tourne, arrêter Razer normalement pour libérer aussi ses handles natifs ; ni le helper ni le script d'installation ne doivent simuler un périphérique prêt. Désactiver tout helper temporaire avant restauration de profil. Refus de version/signature inconnue : ne pas désactiver les protections.

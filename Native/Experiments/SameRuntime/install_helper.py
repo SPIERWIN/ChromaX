@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Explicit, reversible staging and optional per-user launchd agent for SameRuntime."""
 from __future__ import annotations
-import argparse, contextlib, fcntl, hashlib, json, os, plistlib, shutil, stat, subprocess, sys, tempfile
+import argparse, contextlib, fcntl, hashlib, json, os, plistlib, shutil, stat, subprocess, sys, tempfile, time
 from pathlib import Path
 
 LABEL = 'local.ornata.same-runtime'
@@ -143,6 +143,9 @@ def disable_agent(plist, directory, record):
         own_plist(plist,directory,record)
         if service_status():
             cmd(['/bin/launchctl','bootout',f'gui/{os.getuid()}/{LABEL}'])
+        # bootout returns while the helper still closes its server and module.
+        deadline=time.monotonic()+15
+        while service_status() and time.monotonic()<deadline: time.sleep(.5)
         if service_status(): abort('Helper toujours chargé; désactivation à reprendre.')
         plist.unlink(); fsync_dir(plist.parent)
     elif service_status():
