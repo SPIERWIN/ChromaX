@@ -4,6 +4,7 @@ ChromaX s'ouvre en onglet de Synapse, à la demande d'Erwin. Si l'onglet est ref
 
 **État au 29/12/2026 :** sur le Mac d'essai (AppEngine 4.4.25.194), ChromaX s'ouvre en onglet de Synapse, avec son titre et son icône. Couleurs, vitrines et ChromaX marchent dans un seul Helper. Erwin a confirmé la bascule entre les deux vitrines.
 
+- **Vitrine et Synapse :** la vitrine remplace l'onglet « 403 Forbidden » que Synapse ouvre pour l'Ornata. Un clic sur l'Ornata dans Synapse et « Ouvrir la vitrine » dans ChromaX ramènent ce même onglet.
 - **En arrière-plan**, Razer met l'onglet en veille après 2 minutes, malgré `canHibernate=0`. Il se recharge au clic. La fenêtre de service cachée n'est pas concernée.
 - **Info-bulle des onglets :** Razer l'ajoute dans la page (`#tooltip-id`) avec un style en ligne. `companion.html` doit autoriser ce style, sinon l'info-bulle s'étale et repousse l'écran.
 
