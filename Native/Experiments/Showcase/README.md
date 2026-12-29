@@ -18,7 +18,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Texte, site web | Oui. Seuls les caractères sans effet dans un shell sont acceptés dans une adresse. La table des caractères de Windows est masquée ; le choix d'émojis marche. |
 | Raccourcis Windows | Remplacés par leurs équivalents Mac ; ceux qui n'en ont pas sont masqués |
 | Mode Gaming | Oui, avec Cmd au lieu de Windows, Cmd + Tab et Cmd + Q. « En jeu uniquement » est masqué : aucune détection des jeux ici. |
-| Touche Windows (Cmd) | Oui. La page de Razer la verrouille, comme Fn : `relay.py` la retire de sa liste au moment de la servir. Le mode Gaming la désactive toujours, même réattribuée. Pas encore essayé sur le Mac. |
+| Touche Windows (Cmd) | Oui. La page de Razer la verrouille, comme Fn : `relay.py` la retire de sa liste au moment de la servir. Le mode Gaming la désactive toujours, même réattribuée. Réattribution confirmée sur le vrai clavier. |
 | Snap Tap | Oui |
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
