@@ -4,6 +4,7 @@
 // exists so that the permission goes to it alone. It reads no key: it sets the lights it is told, then ends.
 //   chromax-led 1=1 S=0 M=0 G=1     chromax-led --access
 #include <IOKit/hid/IOHIDLib.h>
+#include <IOKit/hidsystem/IOHIDLib.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
