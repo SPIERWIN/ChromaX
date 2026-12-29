@@ -4,6 +4,12 @@ Ces numéros concernent ChromaX tel qu'il s'installe sur le Mac (couleurs, vitri
 
 À chaque installation : changer `version.json`, puis ajouter ici une entrée en tête. Le deuxième chiffre augmente pour une nouveauté, le troisième pour une correction. Le numéro s'affiche en bas de l'onglet ChromaX.
 
+## 0.6.1 — 29/12/2026
+
+- Macro à la volée : la touche choisie peut être tenue avec Fn (Fn + F8, par exemple), sans toucher à F8 seule.
+- M clignote deux fois plus vite.
+- « Mes macros ChromaX » dans le cadre des voyants d'état : voir, renommer, réenregistrer, supprimer.
+
 ## 0.6.0 — 29/12/2026
 
 - Fn + F9 : macro à la volée. Fn + F9, la macro, Fn + F9, puis la touche qui la jouera. M reste allumé pendant l'enregistrement et clignote en attendant la touche ; Échap annule.

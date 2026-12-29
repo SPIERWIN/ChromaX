@@ -25,6 +25,7 @@
 .chromax-lights :is(.now,.fixed,.hint){color:#999}.chromax-lights .hint{margin:0 0 14px}.chromax-lights .foot,.chromax-lights .foot label{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.chromax-lights .foot label{gap:8px;flex:1}
 .chromax-lights :is(select,button){min-width:0;padding:6px 10px;border:1px solid #555;border-radius:3px;background:#222;color:#ccc;font:14px Roboto,-apple-system,sans-serif}.chromax-lights button{cursor:pointer}.chromax-lights :is(select,button,input):focus-visible{outline:2px solid #44d62c;outline-offset:1px}
 .body-widgets .chromax-lights .widget .foot input[type=checkbox]{display:block!important;appearance:auto;opacity:1;position:static;width:16px;height:16px;margin:0;accent-color:#44d62c}
+.chromax-lights .fly{margin:0 0 14px;flex-wrap:nowrap}.chromax-lights .fly .hint{margin:0;flex:1}.chromax-lights .fly button{flex:none}
 .chromax-lights .badge{margin-left:12px;padding:1px 8px;border:1px solid #f5b335;border-radius:3px;color:#f5b335;font:12px/18px Roboto,-apple-system,sans-serif;text-transform:none}.chromax-lights .why{margin:0 0 14px;color:#f5b335}.chromax-lights .off>button{margin:0 0 16px;border-color:#44d62c}.chromax-lights .off .lights{opacity:.35}
 .chromax-lights [hidden]{display:none!important}.chromax-lights.seen .widget{animation:chromax-seen 1.6s}@keyframes chromax-seen{0%,60%{box-shadow:0 0 0 2px #44d62c}}
 .chromax-own-macros { display: block; padding: 0; border: 0; background: none; color: #ccc; font: inherit; font-size: 14px; text-align: left; text-decoration: underline; cursor: pointer; }

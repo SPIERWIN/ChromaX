@@ -334,7 +334,7 @@ test('Hypershift + F9 records a macro, then gives it to the next key', () => lam
   assert.deepEqual([of(5).length, of(66, true).length], [0, 2]); // Its own letter, and the way to stop.
   engine.type(['keydown', 11, 0], ['keyup', 11, 80000]);
   await engine.onAction(FLY); assert.equal(engine.mode, null); assert.equal(seen.at(-1), '1&blink=M');
-  assert.deepEqual(of(4).map(m => m.output.type), ['disable', 'switchProfile']); assert.equal(of(225).length, 0);
+  assert.deepEqual(of(4).map(m => m.output.type), ['switchProfile', 'switchProfile']); assert.equal(of(225).length, 0);
   await engine.onAction(pick(5)); assert.equal(seen.at(-1), '1');
   assert.deepEqual(mw.macros[0].events.map(e => e.ms ?? [e.key, e.down, e.label]), [['KEY_B', true, 'B'], 80, ['KEY_B', false, 'B']]);
   assert.deepEqual(of(5).map(m => m.output.type), ['macro', 'disabled']); assert.equal(of(4).length, 0); assert.equal(mw.list.length, 1);
@@ -359,3 +359,17 @@ test('a recording left by a lost page is stopped by the next one, never that of 
     await mw.restore(); assert.equal(engine.mode, after); mw.close();
   }
 });
+test('a macro on the fly for a key held with Fn', () => lamps(async () => {
+  const engine = recording(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true });
+  const back = (id, fn, flag) => engine.puts.at(-1).find(m => m.input.id === id && m.input.hypershift === fn && m.input.flag === flag && m.input.type === 'keyboard').output;
+  const fly = async () => { await engine.onAction(FLY); engine.type(['keydown', 11, 0], ['keyup', 11, 80000]); await engine.onAction(FLY); };
+  await mw.save({ mappings: [letter('KEY_F8', 'KEY_N')] });
+  await fly(); assert.deepEqual(back(66, true, 0), FLY);
+  engine.onAction(back(65, true, 1)); await engine.onAction(back(65, false, 0)); // Fn released before F8.
+  assert.deepEqual(mw.list.map(m => [m.inputID, m.isHyperShift, m.outputType]), [['KEY_F8', false, 'keyboardGroup'], ['KEY_F8', true, 'macroGroup']]);
+  assert.match(mw.macros[0].name, /touche Fn \+ F8$/); assert.equal(back(65, true, 1).type, 'macro');
+  await fly(); await engine.onAction(back(58, true, 0)); // Only the release came. What is printed on F1 gives way.
+  assert.equal(mw.list.length, 3); assert.equal(back(58, true, 1).type, 'macro'); assert.equal(back(59, true, 1).page, 12);
+  await fly(); await engine.onAction(back(65, false, 0)); assert.deepEqual(mw.list.map(m => m.isHyperShift), [true, true, false]);
+  mw.close();
+}));

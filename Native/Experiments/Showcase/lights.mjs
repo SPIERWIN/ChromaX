@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What each light at the top of the Ornata shows. Caps Lock is left to macOS, and Num Lock always speaks of the keypad.
 // The words shown to the user: never « LED » alone, too close to the coloured light under the keys.
-export const WORDS = { title: "Voyants d'état", saved: "Voyants d'état enregistrés.", gaming: 'Ta touche Hypershift + F10 active ou coupe aussi le mode Gaming.' };
+export const WORDS = { title: "Voyants d'état", saved: "Voyants d'état enregistrés.", gaming: 'Ta touche Hypershift + F10 active ou coupe aussi le mode Gaming.',
+  fly: "Fn + F9 enregistre une macro à la volée. M est allumé pendant l'enregistrement, puis clignote en attendant la touche qui la jouera." };
 export const LIGHTS = { 1: 'Ver. Num', S: 'S', M: 'M', G: 'G (mire)' };
 // As on the keyboard, from left to right.
 export const ORDER = ['A', '1', 'S', 'M', 'G'], CAPS = { light: 'A', label: 'Verr. Maj', role: 'Majuscules verrouillées' };

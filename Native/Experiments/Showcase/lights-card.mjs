@@ -33,8 +33,9 @@ function build() {
     body.append(make('div', { className: 'light' }, marks[light], make('b', { textContent: label }), fixed ? make('span', { className: 'fixed', textContent: fixed }) : roles[light] = choice(label, ROLES), nows[light]));
   }
   const key = choice('Touche Arrêt défil', SCROLL_KEY), only = make('input', { type: 'checkbox' }), whose = make('span', { textContent: 'Seulement pour ce profil' });
+  const macros = make('button', { type: 'button', textContent: 'Mes macros ChromaX', onclick: () => import('/panels.mjs').then(p => p.editMacros()) });
   const usual = make('button', { type: 'button', textContent: 'Remettre les rôles de départ' });
-  body.append(make('div', { className: 'light key' }, make('b', { textContent: 'Touche Arrêt défil' }), key), make('p', { className: 'hint', textContent: WORDS.gaming }),
+  body.append(make('div', { className: 'light key' }, make('b', { textContent: 'Touche Arrêt défil' }), key), make('p', { className: 'hint', textContent: WORDS.gaming }), make('div', { className: 'foot fly' }, make('p', { className: 'hint', textContent: WORDS.fly }), macros),
     make('div', { className: 'foot' }, make('label', {}, only, whose), usual));
   const frame = make('div', { className: 'widget' }, make('div', { className: 'titleRow' }, make('div', { className: 'title' }, WORDS.title, badge)), why, open, body);
   const card = make('div', { className: 'widget-col chromax-lights' }, make('div', { className: 'widget-container' }, frame));
@@ -46,7 +47,7 @@ function build() {
     badge.hidden = why.hidden = !wrong; open.hidden = !wrong?.ask;
     if (why.textContent !== (wrong?.text ?? '')) why.textContent = wrong?.text ?? '';
     frame.classList.toggle('off', !!wrong);
-    for (const e of [...Object.values(roles), key, only, usual]) e.disabled = !!wrong;
+    for (const e of [...Object.values(roles), key, only, usual, macros]) e.disabled = !!wrong;
     for (const light of ORDER) {
       // null: Caps Lock could not be read.
       const on = wrong ? null : light === CAPS.light ? last.caps : last.lit.includes(light);

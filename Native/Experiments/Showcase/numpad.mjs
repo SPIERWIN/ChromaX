@@ -9,11 +9,14 @@ export const DARKER = 'c4a0a542-0000-4000-8000-000000000068', BRIGHTER = 'c4a0a5
 // Hypershift + F9: a macro recorded on the fly.
 export const FLY = 'c4a0a542-0000-4000-8000-000000000066';
 // While the key that will play it is chosen, each key hands its own number back and writes nothing.
-const PICKED = 'c4a0a542-0000-4000-8000-0000000001';
-export const picked = guid => typeof guid === 'string' && guid.startsWith(PICKED) ? parseInt(guid.slice(PICKED.length), 16) : null;
+// The digit before the number: 1 alone, 2 held with Fn, and 3 or 4 for the same at the press, since Fn may be released before the key.
+const PICKED = /^c4a0a542-0000-4000-8000-000000000([1-4])([0-9a-f]{2})$/;
+export const picked = guid => { const [, how, id] = PICKED.exec(guid) ?? []; return how ? { id: parseInt(id, 16), fn: how % 2 === 0, press: how > 2 } : null; };
+const handBack = (id, fn, press) => ({ type: 'switchProfile', guid: `c4a0a542-0000-4000-8000-000000000${(press ? 3 : 1) + fn}${id.toString(16).padStart(2, '0')}` });
 // Neither Caps Lock, Num Lock nor Shift, Ctrl, Alt and Windows.
 const NOT_PICKED = new Set([57, 83, 224, 225, 226, 227, 228, 229, 230, 231]);
-export const picking = ids => ({ mappings: [...new Set(ids)].filter(id => !NOT_PICKED.has(id)).flatMap(id => [entry(id, 1, { type: 'disable' }), entry(id, 0, { type: 'switchProfile', guid: PICKED + id.toString(16).padStart(2, '0') })]) });
+export const picking = ids => ({ mappings: [...new Set(ids)].filter(id => !NOT_PICKED.has(id)).flatMap(id => (id === 66 ? [false] : [false, true]) // Fn + F9 stays there to give up.
+  .flatMap(fn => [1, 0].map(flag => entry(id, flag, handBack(id, fn, !!flag), fn)))) });
 // Fn: with Synapse open, the Ornata is in « driver mode », says when Fn is pressed and no longer acts on it by itself.
 // Declared as Razer's pages do. Both layers: when Fn is released, the Hypershift layer is still on.
 const FN = [false, true].flatMap(hypershift => [1, 0].map(flag => ({ input: { type: 'razerKey', key: 1, hypershift, flag }, output: { type: 'hypershift', flag } })));

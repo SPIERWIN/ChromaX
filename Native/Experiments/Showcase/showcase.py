@@ -44,7 +44,7 @@ LIGHT_FAILURES = {
     led.MISSING: 'VOYANTS: programme ChromaX LED absent; relancer install.py',
 }
 RETRY = 15
-BLINK = .6
+BLINK = .3
 # Seconds after the colours without the helper page, before the log says that the keys are not changed.
 SILENT = 60
 # Seconds between two looks at the permission: soon while it is missing, so that ChromaX shows the change by itself.
