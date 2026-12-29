@@ -13,6 +13,7 @@ class Test(unittest.TestCase):
         for owner in (runtime, showcase):
             patcher = mock.patch.object(owner, 'log', self.lines.append); patcher.start(); self.addCleanup(patcher.stop)
         patcher = mock.patch.object(runtime, 'alive', return_value=True); patcher.start(); self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(showcase.led, 'access', return_value=None); patcher.start(); self.addCleanup(patcher.stop)  # Never the real program.
         saved = runtime.Session, runtime.HTTPServer
         self.addCleanup(lambda: (setattr(runtime, 'Session', saved[0]), setattr(runtime, 'HTTPServer', saved[1])))
         combined.install()

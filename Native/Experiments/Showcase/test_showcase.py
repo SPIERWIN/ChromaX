@@ -13,6 +13,8 @@ class Test(unittest.TestCase):
         showcase.STOP = False
         self.lines = []
         patcher = mock.patch.object(showcase, 'log', self.lines.append); patcher.start(); self.addCleanup(patcher.stop)
+        # Never the real program: on a Mac, its answer would arrive in the middle of a test.
+        patcher = mock.patch.object(led, 'access', return_value=None); patcher.start(); self.addCleanup(patcher.stop)
         self.state = showcase.State(showcase.load())
         self.server = HTTPServer(('127.0.0.1', 0), showcase.handler(self.state))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
