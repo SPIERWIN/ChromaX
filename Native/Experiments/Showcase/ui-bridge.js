@@ -56,11 +56,14 @@
     const show = (text, good, stay) => { box.textContent = text; box.className = good ? 'good' : 'bad'; clearTimeout(timer); if (!stay) timer = setTimeout(() => { box.className = ''; }, 6000); };
     new BroadcastChannel('usb_5426_542__ui').addEventListener('message', ({ data }) => { if (data?.chromax) show(data.chromax.text, data.chromax.good); });
     const helper = new BroadcastChannel('chromax-542');
-    helper.onmessage = async ({ data }) => { if (data?.go) { await tell('close'); location.replace(data.go + '?place=tab'); } };
+    helper.onmessage = async ({ data }) => { if (data?.panel === 'lights') return editLights();
+      if (data?.go) { await tell('close'); location.replace(data.go + '?place=tab'); } };
     const other = document.createElement('button'); other.textContent = 'Passer à la vitrine ChromaX';
     other.addEventListener('click', () => helper.postMessage({ choose: 'simple' }));
-    const lights = document.createElement('button'); lights.textContent = 'LED du clavier';
-    lights.addEventListener('click', () => panels().then(p => p.editLights()));
+    const lights = document.createElement('button'); import('/lights.mjs').then(l => { lights.textContent = l.WORDS.button; });
+    const editLights = () => panels().then(p => p.editLights());
+    lights.addEventListener('click', editLights);
+    if (new URLSearchParams(location.search).get('panel') === 'lights') editLights(); // Asked by ChromaX.
     const tools = document.createElement('div'); tools.id = 'chromax-tools'; tools.append(lights, other); document.body.append(tools);
     // What has another name on a Mac, and what does not exist there (null: hidden).
     const names = {

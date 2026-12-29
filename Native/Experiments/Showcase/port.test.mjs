@@ -206,12 +206,21 @@ test('the lights follow gaming mode, recording and Scroll Lock, with roles of th
   await scroll(); assert.equal(seen.at(-1), '1S'); await scroll(); assert.equal(seen.at(-1), '1');
   await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SET_GAME_MODE', payload: { gamingMode: { state: 1 } } } }); assert.equal(seen.at(-1), '1G');
   await mw.receive({ chromaxRecording: true }); assert.equal(seen.at(-1), '1MG'); await mw.receive({ chromaxRecording: false }); assert.equal(seen.at(-1), '1G');
-  await mw.receive({ chromaxLights: { roles: { 1: 'digits', S: 'profile', M: 'on', G: 'constructor' }, key: 'gaming' } });
+  const tell = more => mw.receive({ chromaxLights: { guid: mw.selected, own: false, ...more } });
+  await tell({ roles: { 1: 'off', S: 'profile', M: 'on', G: 'constructor' }, key: 'gaming' });
   assert.deepEqual(mw.lights, { roles: { 1: 'digits', S: 'profile', M: 'on', G: 'gaming' }, key: 'gaming' }); assert.equal(seen.at(-1), '1MG');
   await scroll(); assert.equal(mw.current.gaming.state, 0); assert.equal(seen.at(-1), '1M');
   await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_ADD_PROFILE', payload: { newProfile: { guid: '00000000-0000-4000-8000-000000000001', name: 'Jeu' } } } }); assert.equal(seen.at(-1), '1SM');
   assert.deepEqual(new Middleware(engine, {}, { storage, Channel, locks: true }).lights, mw.lights);
-  await mw.receive({ chromaxLights: { roles: {}, key: 'none' } }); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), false);
+  // Roles of one profile only: the others keep the shared ones, also after a restart.
+  const shared = mw.lights, first = mw.profiles[0].guid, second = mw.selected, go = guid => mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SWITCH_PROFILE', payload: { newActiveProfileGUID: guid } } });
+  await tell({ own: true, roles: { S: 'off', M: 'off', G: 'on' }, key: 'none' }); assert.equal(seen.at(-1), '1G'); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), false);
+  assert.deepEqual(Channel.sent.findLast(m => m.chromaxLights).chromaxLights, { ...mw.lights, own: true, profile: { guid: second, name: 'Jeu' }, lit: ['1', 'G'] });
+  await mw.receive({ chromaxLights: { guid: first, own: false, roles: {}, key: 'none' } }); assert.deepEqual(mw.common, shared); // Another profile was on screen.
+  await go(first); assert.deepEqual(mw.lights, shared); assert.equal(seen.at(-1), '1M'); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), true);
+  await go(second); assert.equal(seen.at(-1), '1G');
+  assert.equal(new Middleware(engine, {}, { storage, Channel, locks: true }).lights.roles.G, 'on');
+  await tell({}); assert.deepEqual(mw.lights, shared); assert.equal(mw.current.lights, undefined); assert.equal(seen.at(-1), '1SM');
 }));
 test('an engine that refuses Num Lock keeps the other keys', async () => {
   const engine = fakeEngine(), put = engine.put; engine.put = function (d, m, more) { return more.listen ? { ok: false, reason: 'non', undone: true } : put.call(this, d, m, more); };

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Offline tests: no Razer process, no keyboard, random loopback port."""
-import json, tempfile, threading, time, unittest
+import json, sys, tempfile, threading, time, unittest
 from http.client import HTTPConnection
 from http.server import HTTPServer
 from pathlib import Path
@@ -105,6 +105,16 @@ class Test(unittest.TestCase):
             answer[:] = led.OK, ; settled(7); self.assertNotIn('lights', json.loads(self.get('/state')[1]))
             with mock.patch.object(showcase.runtime, 'alive', return_value=False): showcase.finish(self.state, 1)
             settled(8); self.assertEqual(asked[-1], {'M': False}); self.code('/lights?on=M'); settled(8)
+    def test_permission_of_the_lights(self):
+        answer = [led.DENIED]
+        seen = lambda: json.loads(self.get('/state')[1])['lightsAccess']
+        with mock.patch.object(led, 'access', lambda: answer[0]), mock.patch.object(showcase, 'LOOK', .2):
+            self.state.look = 0; self.assertTrue(showcase.until(lambda: seen() == led.DENIED, 2))
+            answer[:] = led.GRANTED, ; self.assertTrue(showcase.until(lambda: seen() == led.GRANTED, 2))
+            answer[:] = led.DENIED, ; time.sleep(.4); self.assertEqual(seen(), led.GRANTED)  # Seldom read once allowed.
+        with mock.patch.object(led, 'open_settings', side_effect=[True, False]) as settings:
+            self.assertEqual(self.code('/lights/settings', **{'Sec-Fetch-Site': 'cross-site'}), 403); settings.assert_not_called()
+            self.assertEqual([self.code('/lights/settings') for _ in range(2)], [200, 500])
     def test_finish(self):
         with mock.patch.object(showcase.runtime, 'alive', return_value=True):
             self.state.mapping = True
@@ -143,6 +153,13 @@ class Light(unittest.TestCase):
             call = mock.Mock(return_value=code); self.assertEqual(led.set_lights({'1': True, 'G': False}, self.app, call), word)
             call.assert_called_once_with(['1=1', 'G=0'], self.app)
         self.assertEqual(led.set_lights({'1': True}, self.app, mock.Mock(side_effect=AttributeError)), led.FAILED)
+    def test_access(self):
+        self.assertEqual(led.access(self.app), led.MISSING); led.build(self.app, self.make)
+        for said, code, word in ((b'granted\n', 0, led.GRANTED), (b'denied\n', 0, led.DENIED), (b'unknown\n', 0, led.UNKNOWN), (b'?', 0, None), (b'granted\n', None, None)):
+            def call(arguments, app, output): self.assertEqual(arguments, ['--access']); output.write(said); output.flush(); return code
+            self.assertEqual(led.access(self.app, call), word)
+        self.assertEqual(led.access(self.app), None if sys.platform != 'darwin' else mock.ANY)
+        run = mock.Mock(return_value=mock.Mock(returncode=0)); self.assertTrue(led.open_settings(run)); self.assertEqual(run.call_args[0][0][0], '/usr/bin/open')
     def test_trial_ends_dark(self):
         for stop in (None, KeyboardInterrupt):
             with mock.patch.object(led, 'set_lights', return_value=led.OK) as lights:

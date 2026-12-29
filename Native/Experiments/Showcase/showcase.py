@@ -35,12 +35,14 @@ STATUS = {
 }
 # What the log and the page say when a light stays off.
 LIGHT_FAILURES = {
-    led.NO_PERMISSION: "LED: macOS n'autorise pas encore ChromaX LED; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
-    led.NO_LIGHT: "LED: introuvables sur l'Ornata",
-    led.FAILED: 'LED: commande refusée par macOS',
-    led.MISSING: 'LED: programme ChromaX LED absent; relancer install.py',
+    led.NO_PERMISSION: "VOYANTS: macOS n'autorise pas encore ChromaX LED; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
+    led.NO_LIGHT: "VOYANTS: introuvables sur l'Ornata",
+    led.FAILED: 'VOYANTS: commande refusée par macOS',
+    led.MISSING: 'VOYANTS: programme ChromaX LED absent; relancer install.py',
 }
 RETRY = 15
+# Seconds between two looks at the permission: soon while it is missing, so that ChromaX shows the change by itself.
+LOOK, LOOK_GRANTED = 3, 60
 # Applications a key may open.
 APPS = ('/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', '~/Applications')
 def applications():
@@ -54,7 +56,7 @@ STOP = False
 class State:
     def __init__(self, files, mode='simple'):
         self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
-        self.lit = {}; self.dark = None; self.queue = None  # Lights that ChromaX changed, and why they stay off.
+        self.lit = {}; self.dark = None; self.queue = None; self.access = None; self.look = 0  # Lights that ChromaX changed, and why they stay off.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
         self.razer = razer_macros.RazerMacros(log=log) if mode == 'windows' else None
         self.seen = set(); self.lock = threading.Lock()
@@ -84,13 +86,24 @@ class State:
         if result == led.OK: self.lit.update(wanted)
         elif result != self.dark: log(LIGHT_FAILURES[result])
         self.dark = None if result == led.OK else result
+        if result in (led.NO_PERMISSION, led.MISSING): self.look = 0
+
+    def look_access(self):
+        """Has the permission read again when it is time, without waiting for the answer."""
+        now = time.monotonic()
+        if now < self.look: return
+        self.look = now + 60  # One at a time.
+        def read():
+            self.access = led.access(); self.look = time.monotonic() + (LOOK_GRANTED if self.access == led.GRANTED else LOOK)
+        threading.Thread(target=read, daemon=True).start()
 
     def public(self):
+        if not self.stopping: self.look_access()
         with self.lock:
             colors = {'colors': self.colors()} if self.colors else {}
             macros = {'macros': self.razer.poll()} if self.razer else {}
             lights = {'lights': self.dark} if self.dark else {}
-            return {**colors, **macros, **lights, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
+            return {**colors, **macros, **lights, 'lightsAccess': self.access, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
                     'helper': time.monotonic() - self.helper < HELPER_SILENCE}
 
 # The helper page always has a request waiting, renewed every 15 s.
@@ -127,6 +140,7 @@ def handler(state):
                 if not set(on) <= set(led.LIGHTS): return self.reply(400)
                 if not state.stopping: state.shine(on)
                 return self.reply(200, b'OK')
+            if path == '/lights/settings': return self.reply(200 if led.open_settings() else 500)
             if path == '/apps': return self.reply(200, json.dumps(applications()).encode(), 'application/json')
             if path == '/razer-macros':
                 with state.lock: found = {'stamp': state.razer.poll(), 'macros': state.razer.macros} if state.razer else {'stamp': None, 'macros': []}

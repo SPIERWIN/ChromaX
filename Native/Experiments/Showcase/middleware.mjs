@@ -3,7 +3,7 @@
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
 import { withLocks, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
-import { cleanLights, lit } from './lights.mjs';
+import { cleanLights, lit, WORDS } from './lights.mjs';
 import { report, razerMacros, shine } from './helper.mjs';
 const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros', LIGHTS = 'chromax-542-lights';
 export const CHANNEL = side => `usb_5426_542__${side}`;
@@ -15,7 +15,8 @@ const cleanGaming = g => ({ state: g?.state ? 1 : 0, enableInGame: false, ...Obj
   .map(k => [k, g?.[k] === undefined ? k === 'isWindowsKeyDisabled' : !!g[k]])), isAltSpaceDisabled: false, isFnSleepEnabled: false });
 const cleanSnap = s => ({ isEnabled: !!s?.isEnabled, keyList: (Array.isArray(s?.keyList) ? s.keyList : [{ key1: 'KEY_A', key2: 'KEY_D', id: 1, mode: 'LAST_INPUT' }])
   .slice(0, 10).map(({ key1, key2, id, mode } = {}) => ({ key1, key2, id, mode })) });
-const settings = p => ({ mappings: p?.mappings ?? [], gaming: cleanGaming(p?.gaming), snap: cleanSnap(p?.snap) });
+// lights: only for a profile that has its own, the others share the same ones.
+const settings = p => ({ mappings: p?.mappings ?? [], gaming: cleanGaming(p?.gaming), snap: cleanSnap(p?.snap), ...(p?.lights ? { lights: cleanLights(p.lights) } : {}) });
 // Every key pressed in a macro is released at the end, whatever was recorded.
 const cleanMacro = m => {
   if (!isGuid(m?.guid) || !cleanName(m.name) || !Array.isArray(m.events)) return null;
@@ -48,7 +49,7 @@ export class Middleware {
     // Razer's macros, as last seen: { stamp, macros }.
     const razer = parse(this.storage.getItem(RAZER));
     this.razer = Array.isArray(razer?.macros) ? razer : { stamp: null, macros: [] };
-    this.lights = cleanLights(parse(this.storage.getItem(LIGHTS)));
+    this.common = cleanLights(parse(this.storage.getItem(LIGHTS)));
     const saved = parse(this.storage.getItem(STORE));
     this.profiles = (Array.isArray(saved?.profiles) ? saved.profiles : [])
       .filter(p => isGuid(p?.guid) && cleanName(p.name) && Array.isArray(p.mappings)).map(p => ({ guid: p.guid, name: p.name, ...settings(p) }));
@@ -60,6 +61,7 @@ export class Middleware {
   }
   store() { this.storage.setItem(STORE, JSON.stringify({ selected: this.selected, profiles: this.profiles })); }
   get current() { return this.profiles.find(p => p.guid === this.selected); }
+  get lights() { return this.current.lights ?? this.common; }
   get list() { return this.current.mappings; }
   send(...updates) { this.outbox.postMessage({ msgName: 'reduxStoreUpdate', msgData: updates.map(([type, payload]) => ({ type, payload })) }); }
   profile() {
@@ -98,23 +100,31 @@ export class Middleware {
     this.queue = run.catch(() => {});
     return run;
   }
-  showLights() { this.outbox.postMessage({ chromaxLights: this.lights }); }
-  async saveLights(wanted) {
-    const before = this.lights;
-    this.lights = cleanLights(wanted);
-    if (this.locks && before.key !== this.lights.key) {
-      const result = await this.put(this.current);
-      if (!result.ok) { this.lights = before; this.showLights(); return this.failed(result); }
-    }
-    this.storage.setItem(LIGHTS, JSON.stringify(this.lights));
-    this.showLights(); await this.shine();
-    this.notice('LED enregistrées.');
+  // Which lights must be on, after what is really going on.
+  get lit() {
+    return !this.locks ? [] : lit(this.lights, { digits: !this.arrows, arrows: this.arrows, scroll: this.scroll, gaming: !!this.current.gaming.state,
+      recording: !!this.recording, profile: this.selected !== this.profiles[0].guid });
   }
-  // Turns the lights on or off after what is really going on.
+  showLights() { this.outbox.postMessage({ chromaxLights: { ...this.lights, own: !!this.current.lights, profile: { guid: this.selected, name: this.current.name }, lit: this.lit } }); }
+  async saveLights(wanted) {
+    // The keyboard may have changed profile since the panel was drawn.
+    if (wanted.guid !== this.selected) return this.showLights();
+    const before = { common: this.common, profiles: this.profiles }, { key } = this.lights, { lights: _, ...shared } = this.current;
+    // Without roles, the profile goes back to the shared ones.
+    if (wanted.roles && !wanted.own) this.common = cleanLights(wanted);
+    const next = wanted.own ? { ...shared, lights: cleanLights(wanted) } : shared;
+    this.profiles = this.profiles.map(p => p.guid === this.selected ? next : p);
+    if (this.locks && key !== this.lights.key) {
+      const result = await this.put(this.current);
+      if (!result.ok) { Object.assign(this, before); this.showLights(); return this.failed(result); }
+    }
+    this.storage.setItem(LIGHTS, JSON.stringify(this.common)); this.store();
+    await this.shine();
+    this.notice(WORDS.saved);
+  }
   async shine() {
-    if (!this.locks) return;
-    await shine(lit(this.lights, { digits: !this.arrows, arrows: this.arrows, scroll: this.scroll, gaming: !!this.current.gaming.state,
-      recording: !!this.recording, profile: this.selected !== this.profiles[0].guid }));
+    this.showLights();
+    if (this.locks) await shine(this.lit);
   }
   showMacros() { this.outbox.postMessage({ chromaxMacros: this.macros }); }
   async saveMacros(list) {
@@ -237,7 +247,7 @@ export class Middleware {
   compile(profile) {
     const macros = [...this.macros, ...this.razer.macros], known = new Set(macros.map(m => m.guid));
     const made = compile({ ...profile, mappings: profile.mappings?.filter(m => m?.outputType !== 'macroGroup' || !m.macroGroup?.guid || known.has(m.macroGroup.guid)) }, macros);
-    return { ...(this.locks ? withLocks(made, { arrows: this.arrows, scroll: this.lights.key !== 'none' }) : made), own: made.mappings.length };
+    return { ...(this.locks ? withLocks(made, { arrows: this.arrows, scroll: (profile.lights ?? this.common).key !== 'none' }) : made), own: made.mappings.length };
   }
   async put(profile, { mappings, refused, own, numpad, locks, ...more } = this.compile(profile)) {
     const result = await this.engine.put(this.device, mappings, more);

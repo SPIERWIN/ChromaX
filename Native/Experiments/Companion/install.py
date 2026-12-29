@@ -92,7 +92,7 @@ def stage(places, source, python, open_chroma):
 def build_lights(work, python):
     """« ChromaX LED », apart from the versions: allowed once, it stays allowed. Without it, only the lights are missing."""
     try: base.cmd([python, '-B', work/'Showcase/led.py', '--build'])
-    except (OSError, subprocess.SubprocessError) as e: print('ATTENTION : ChromaX LED non construit, les LED du haut resteront éteintes (' + type(e).__name__ + ').', file=sys.stderr)
+    except (OSError, subprocess.SubprocessError) as e: print('ATTENTION : ChromaX LED non construit, les voyants (LED) du haut resteront éteints (' + type(e).__name__ + ').', file=sys.stderr)
 
 def install(places, source=SOURCE):
     base.private_dir(places.root); base.launch_dir(places.plist.parent)

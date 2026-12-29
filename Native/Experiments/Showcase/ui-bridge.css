@@ -19,4 +19,6 @@
 .chromax-panel .list{max-height:320px;overflow:auto;margin:0 0 12px;border:1px solid #333}.chromax-panel .list button{display:block;width:100%;border:0;border-radius:0;text-align:left}.chromax-panel .list button:hover{background:#2c2c2c}
 .chromax-panel .steps{display:flex;flex-wrap:wrap;gap:6px;min-height:90px;max-height:220px;overflow:auto;margin:0 0 12px;padding:10px;border:1px solid #333;align-content:flex-start}
 .chromax-panel .steps span{padding:2px 8px;border-radius:3px;background:#333}.chromax-panel .steps span.ms{background:none;color:#8a8a8a}
-.chromax-lights label span{flex:0 0 170px}.chromax-lights .problem{color:#ff6b5e}
+.chromax-lights .light{display:grid;grid-template-columns:36px 140px 1fr 64px;gap:12px;align-items:center;min-height:36px;margin:0 0 10px}.chromax-lights .key{padding-top:12px;border-top:1px solid #333}.chromax-lights .key b{grid-column:1/3}
+.chromax-lights .mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid #555;border-radius:50%;background:#111;color:#8a8a8a;box-sizing:border-box}.chromax-lights .mark.on{border-color:#fff;color:#fff;box-shadow:0 0 10px #fff9}
+.chromax-lights :is(.now,.fixed){color:#aaa}.chromax-lights .row>input{display:block;appearance:auto;opacity:1;position:static;flex:none;min-width:0;width:16px;height:16px;margin:0;accent-color:#44d62c}.chromax-lights .problem{color:#ff6b5e}

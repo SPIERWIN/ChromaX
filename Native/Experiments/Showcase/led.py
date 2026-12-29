@@ -10,6 +10,8 @@ APP = Path.home()/'Library/Application Support/OrnataChroma/ChromaX LED.app'
 IDENTIFIER = 'local.chromax.led'
 LIGHTS = ('1', 'S', 'M', 'G')
 OK, NO_PERMISSION, NO_LIGHT, FAILED, MISSING = 'ok', 'no-permission', 'no-light', 'failed', 'missing'
+GRANTED, DENIED, UNKNOWN = 'granted', 'denied', 'unknown'
+SETTINGS = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent'
 ANSWERS = {0: OK, 10: NO_PERMISSION, 11: NO_LIGHT}
 
 def program(app=None): return (app or APP)/'Contents/MacOS/chromax-led'
@@ -36,16 +38,20 @@ def build(app=None, run=subprocess.run):
         return True
     finally: shutil.rmtree(work)
 
-def call(arguments, app=None, patience=10):
-    """Exit code of the program, None when it could not run. It answers to macOS for itself, not for this Python."""
-    path = str(program(app)); system = ctypes.CDLL(None); attributes, pid = ctypes.c_void_p(), ctypes.c_int()
+def call(arguments, app=None, patience=10, output=None):
+    """Exit code of the program, None when it could not run. output: file that receives what it prints. It answers to macOS for itself, not for this Python."""
+    path = str(program(app)); system = ctypes.CDLL(None); attributes, pid = ctypes.create_string_buffer(512), ctypes.c_int()  # Larger than on any system.
     words = [path, *arguments]; argv = (ctypes.c_char_p*(len(words) + 1))(*[w.encode() for w in words], None); environment = (ctypes.c_char_p*1)(None)
+    actions = ctypes.create_string_buffer(256) if output else None  # Larger than on any system.
     if system.posix_spawnattr_init(ctypes.byref(attributes)): return None
     try:
+        if output and (system.posix_spawn_file_actions_init(ctypes.byref(actions)) or system.posix_spawn_file_actions_adddup2(ctypes.byref(actions), output.fileno(), 1)): return None
         # Used by LLDB and Qt Creator too, but not documented by Apple: without it, the lights stay off.
         if system.responsibility_spawnattrs_setdisclaim(ctypes.byref(attributes), 1): return None
-        if system.posix_spawn(ctypes.byref(pid), path.encode(), None, ctypes.byref(attributes), argv, environment): return None
-    finally: system.posix_spawnattr_destroy(ctypes.byref(attributes))
+        if system.posix_spawn(ctypes.byref(pid), path.encode(), ctypes.byref(actions) if output else None, ctypes.byref(attributes), argv, environment): return None
+    finally:
+        system.posix_spawnattr_destroy(ctypes.byref(attributes))
+        if actions: system.posix_spawn_file_actions_destroy(ctypes.byref(actions))
     end = time.monotonic() + patience
     while True:
         done, status = os.waitpid(pid.value, os.WNOHANG)
@@ -58,6 +64,21 @@ def set_lights(wanted, app=None, call=call):
     if not program(app).is_file(): return MISSING
     try: return ANSWERS.get(call([f'{name}={int(on)}' for name, on in wanted.items()], app), FAILED)
     except (OSError, AttributeError): return FAILED
+
+def access(app=None, call=call):
+    """What macOS answers for this program: granted, denied or unknown (not asked yet). missing without it, None when unread. Never asks for the permission."""
+    if not program(app).is_file(): return MISSING
+    try:
+        with tempfile.TemporaryFile() as said:
+            if call(['--access'], app, output=said) != 0: return None
+            said.seek(0); word = said.read(20).decode('ascii', 'replace').strip()
+            return word if word in (GRANTED, DENIED, UNKNOWN) else None
+    except (OSError, AttributeError): return None
+
+def open_settings(run=subprocess.run):
+    """Opens « Surveillance des entrées » in the settings of macOS. The choice stays with the user."""
+    try: return run(['/usr/bin/open', SETTINGS], timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError): return False
 
 if __name__ == '__main__':
     if sys.argv[1:] != ['--build']: raise SystemExit('led.py --build')

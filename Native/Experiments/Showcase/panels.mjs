@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Panels shown over the official page: choosing an application, recording macros, and the lights at the top.
-import { LIGHTS, ROLES, SCROLL_KEY } from './lights.mjs';
+import { FIXED, LIGHTS, ROLES, SCROLL_KEY, USUAL, WORDS } from './lights.mjs';
 const make = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
 function panel(title) {
   const box = make('dialog', { className: 'chromax-panel' }, make('h2', { textContent: title }));
@@ -109,34 +109,59 @@ export function editMacros() {
   box.showModal();
   send.postMessage({ chromaxMacros: 'list' });
 }
-const DARK = { 'no-permission': 'macOS attend ton accord pour les LED. Ouvre Réglages Système, Confidentialité et sécurité, Surveillance des entrées, puis active « ChromaX LED ».',
-  'no-light': "Les LED de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des LED.', missing: 'Le programme « ChromaX LED » manque. Relance l’installation de ChromaX.' };
+const DARK = { 'no-permission': 'macOS attend ton accord pour ces voyants. Ouvre Réglages Système, Confidentialité et sécurité, Surveillance des entrées, puis active « ChromaX LED ».',
+  'no-light': "Les voyants de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des voyants.', missing: 'Le programme « ChromaX LED » manque. Relance l’installation de ChromaX.' };
 export function editLights() {
   if (document.querySelector('.chromax-lights')) return;
-  const box = panel('LED du haut du clavier'), send = new BroadcastChannel('usb_5426_542__mw'), hear = new BroadcastChannel('usb_5426_542__ui');
+  const box = panel(WORDS.title), send = new BroadcastChannel('usb_5426_542__mw'), hear = new BroadcastChannel('usb_5426_542__ui');
   box.classList.add('chromax-lights');
   const choice = (label, list) => {
     const select = make('select', { disabled: true }, ...Object.entries(list).map(([value, textContent]) => make('option', { value, textContent })));
-    box.append(make('label', { className: 'row' }, make('span', { textContent: label }), select));
+    select.setAttribute('aria-label', label);
     return select;
   };
-  const roles = Object.fromEntries(Object.entries(LIGHTS).map(([light, label]) => [light, choice(label, ROLES)])), key = choice('Touche Arrêt défil', SCROLL_KEY);
-  const all = [...Object.values(roles), key], problem = make('p', { className: 'problem', hidden: true });
+  const line = (mark, label, setting, now) => { const row = make('div', { className: 'light' }, mark, make('b', { textContent: label }), setting, now); box.append(row); return row; };
+  const mark = text => { const e = make('span', { className: 'mark', textContent: text }); e.setAttribute('aria-hidden', 'true'); return e; };
+  const roles = {}, marks = {}, nows = {};
+  for (const [light, label] of Object.entries(LIGHTS)) {
+    marks[light] = mark(light); nows[light] = make('span', { className: 'now' });
+    const setting = FIXED[light] ? make('span', { className: 'fixed', textContent: ROLES[FIXED[light]] }) : roles[light] = choice(label, ROLES);
+    line(marks[light], label, setting, nows[light]);
+    if (light === '1') line(mark('A'), 'Verr. Maj', make('span', { className: 'fixed', textContent: 'Géré par macOS' }), '');
+  }
+  const key = choice('Touche Arrêt défil', SCROLL_KEY), only = make('input', { type: 'checkbox', disabled: true }), whose = make('span', { textContent: 'Seulement pour ce profil' });
+  line('', 'Touche Arrêt défil', key, '').classList.add('key');
+  const usual = make('button', { type: 'button', textContent: 'Remettre les rôles de départ', disabled: true });
+  const all = [...Object.values(roles), key, only, usual], problem = make('p', { className: 'problem', hidden: true });
+  let last, dark = true;
+  const glow = () => {
+    for (const light of Object.keys(LIGHTS)) {
+      const on = !dark && !!last?.lit.includes(light);
+      marks[light].classList.toggle('on', on); nows[light].textContent = dark || !last ? '' : on ? 'Allumé' : 'Éteint';
+    }
+  };
   hear.onmessage = ({ data }) => {
     if (!data?.chromaxLights?.roles) return;
-    for (const [light, select] of Object.entries(roles)) select.value = data.chromaxLights.roles[light];
-    key.value = data.chromaxLights.key;
-    for (const select of all) select.disabled = false;
+    last = data.chromaxLights;
+    for (const [light, select] of Object.entries(roles)) select.value = last.roles[light];
+    key.value = last.key; only.checked = last.own; whose.textContent = `Seulement pour le profil « ${last.profile.name} »`;
+    for (const e of all) e.disabled = false;
+    glow();
   };
-  const save = () => send.postMessage({ chromaxLights: { roles: Object.fromEntries(Object.entries(roles).map(([l, s]) => [l, s.value])), key: key.value } });
-  for (const select of all) select.onchange = save;
+  const tell = more => send.postMessage({ chromaxLights: { guid: last.profile.guid, own: only.checked, ...more } });
+  const save = () => tell({ roles: Object.fromEntries(Object.entries(roles).map(([l, s]) => [l, s.value])), key: key.value });
+  for (const select of [...Object.values(roles), key]) select.onchange = save;
+  // Unticked: the profile takes the shared roles again, and leaves them as they are.
+  only.onchange = () => only.checked ? save() : tell({});
+  usual.onclick = () => tell(USUAL);
   const look = async () => {
-    const why = (await fetch('/state').then(r => r.json()).catch(() => null))?.lights;
-    problem.hidden = !why; problem.textContent = DARK[why] ?? '';
+    const state = await fetch('/state').then(r => r.json()).catch(() => null), why = state?.lights;
+    dark = !state || !!why; problem.hidden = !why; problem.textContent = DARK[why] ?? ''; glow();
   };
   const timer = setInterval(look, 2000); look();
   box.addEventListener('close', () => { clearInterval(timer); send.close(); hear.close(); });
-  box.append(problem, make('p', { textContent: 'Verr. Maj reste gérée par macOS.' }), make('div', { className: 'row' }, make('button', { type: 'button', textContent: 'Fermer', onclick: () => box.close() })));
+  box.append(make('label', { className: 'row' }, only, whose), problem,
+    make('div', { className: 'row' }, usual, make('button', { type: 'button', textContent: 'Fermer', onclick: () => box.close() })));
   box.showModal();
   send.postMessage({ chromaxLights: 'list' });
 }

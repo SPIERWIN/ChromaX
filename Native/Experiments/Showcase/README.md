@@ -21,7 +21,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Snap Tap | Oui |
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
-| Ver. Num, LED du haut | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
+| Ver. Num, voyants d'état | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
 | Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
@@ -74,21 +74,23 @@ macOS ne connaît pas Ver. Num : le [code publié par Apple](https://github.com/
 
 À vérifier sur le Mac : 8 puis Ver. Num puis 8 dans un texte (chiffre, puis flèche), la LED à chaque appui, la LED après Verr. Maj, et le retour aux chiffres à l'arrêt du Helper.
 
-## LED du haut
+## Voyants d'état
 
-Les quatre LED 1, S, M et G ont été vues allumées par Erwin sur le vrai clavier le 29/12/2026. Le bouton « LED du clavier » de la vitrine Windows choisit ce que montre chacune (`lights.mjs`) :
+Les petites LED du haut s'appellent « Voyants d'état » à l'écran, pour ne pas les confondre avec les couleurs (« LED Chroma »). Mots et rôles choisis par Erwin le 29/12/2026, après maquette. Les voyants 1, S, M et G ont été vus allumés sur le vrai clavier. Le bouton « Voyants d'état » de la vitrine Windows, ou « Choisir leur rôle » dans ChromaX (`?panel=lights`), ouvre le réglage (`lights.mjs`) :
 
-| LED | Au départ | Autres rôles au choix |
+| Voyant | Au départ | Autres rôles au choix |
 |---|---|---|
-| 1 | pavé en chiffres | pavé en flèches, touche Arrêt défil, mode Gaming, enregistrement, autre profil que le premier, toujours allumée, toujours éteinte |
-| S | touche Arrêt défil | les mêmes |
+| 1 | pavé en chiffres | aucun : comme sous Windows, il ne parle que du pavé |
+| S | touche Arrêt défil | pavé en chiffres ou en flèches, mode Gaming, enregistrement, autre profil que le premier, toujours allumé, toujours éteint |
 | M | enregistrement de touches ou de macro dans la vitrine | les mêmes |
 | G | mode Gaming | les mêmes |
 
-- **Touche Arrêt défil :** allume et éteint sa LED, ou active le mode Gaming, ou reste comme macOS la prévoit.
+- **Profils :** les rôles sont communs à tous. « Seulement pour ce profil » en donne d'autres au profil actif ; décocher lui rend les rôles communs.
+- **Touche Arrêt défil :** allume et éteint son voyant, ou active le mode Gaming, ou reste comme macOS la prévoit.
+- **Autorisation :** `/state` donne `lightsAccess` (`granted`, `denied`, `unknown` jamais demandée, `missing` programme absent, `null` non lue), relue toutes les 3 s tant qu'elle manque et chaque minute ensuite, sans jamais la demander. `/lights/settings` ouvre « Surveillance des entrées » dans les Réglages Système.
 - **Fn + F9 et Fn + F10** ne sont pas reçues : la touche Fn d'origine n'est pas prise en charge.
 - **Commande** (`chromax-led.c`) : macOS (`IOHIDDeviceSetValue`) pour 1 et S, commandes Razer connues d'[OpenRazer](https://github.com/openrazer/openrazer) pour M et G.
-- **« ChromaX LED » :** macOS exige « Surveillance des entrées », même pour les lumières, et l'a refusée à `python3` sans rien demander. Erwin a choisi un petit programme à part, seul autorisé, plutôt que tout Python. `install.py` le compile et le signe sur le Mac, dans `OrnataChroma/ChromaX LED.app`, et ne le refait que si son code change : macOS redemande alors l'autorisation. `led.py` le lance avec `responsibility_spawnattrs_setdisclaim`, une fonction d'Apple non documentée que LLDB utilise aussi, pour que l'autorisation compte pour lui et non pour Python. Sans lui, les touches marchent, les LED restent éteintes et le panneau le dit.
+- **« ChromaX LED » :** macOS exige « Surveillance des entrées », même pour les lumières, et l'a refusée à `python3` sans rien demander. Erwin a choisi un petit programme à part, seul autorisé, plutôt que tout Python. `install.py` le compile et le signe sur le Mac, dans `OrnataChroma/ChromaX LED.app`, et ne le refait que si son code change : macOS redemande alors l'autorisation. `led.py` le lance avec `responsibility_spawnattrs_setdisclaim`, une fonction d'Apple non documentée que LLDB utilise aussi, pour que l'autorisation compte pour lui et non pour Python. Sans lui, les touches marchent, les voyants restent éteints et ChromaX le dit.
 - **Plusieurs LED allumées ensemble pendant le premier essai :** le script envoyait l'extinction de l'une et l'allumage de la suivante sans pause. OpenRazer attend entre deux commandes ; chaque commande est maintenant envoyée deux fois, avec 30 ms de pause. Cause probable, à confirmer sur le clavier.
 - Après un débranchement ou une veille, une LED peut rester éteinte jusqu'à son prochain changement.
 
