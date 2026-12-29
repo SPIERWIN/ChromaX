@@ -39,6 +39,10 @@ python3 install_helper.py install --apply-compat --enable --open-chroma-after-re
 
 Une installation partielle conserve des fichiers vérifiés et un journal de compatibilité. Ne pas supprimer le journal. Si le service ne se charge pas, l'outil essaie de désactiver son propre LaunchAgent puis d'annuler la déclaration qu'il vient d'écrire. Si l'état du processus ou du plist n'est pas vérifiable, il s'arrête pour préserver l'installation.
 
+## Python utilisé par le service
+
+L'installateur choisit `/usr/bin/python3` quand les outils de développement Apple sont présents : son chemin ne change pas lors des mises à jour. Sinon il garde le Python qui l'exécute et prévient qu'une mise à jour pourra exiger une réinstallation. `disable --confirm` fonctionne même si ce Python a disparu ; `--undo-compat` exige encore le Node enregistré.
+
 ## Arrêter / annuler
 
 Quitter Synapse et Chroma normalement. Ensuite :
