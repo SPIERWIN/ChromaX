@@ -16,6 +16,11 @@ KINDS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=u
 # connection and replaces the whole tab with its own "No internet connection" page.
 FRAMES = ('/rz-app-menu/', '/rz-user-profile-menu/', '/synapse/profiles/index.html')
 EMPTY = b'<!doctype html><meta charset="utf-8"><title>ChromaX</title>'
+# Razer's page refuses to change the Windows key, which is Cmd on a Mac. The Mac engine has no such limit:
+# the key is taken out of the page's list of locked keys, and its tooltip shows what it was given.
+# If Razer changes these lines, nothing is replaced and the key is locked again.
+UNLOCK = ((b'["KEY_WINDOWS","DKM_KB_XBOX","KEY_FN"', b'["DKM_KB_XBOX","KEY_FN"'),
+          (b'if("KEY_WINDOWS"===a.buttonKey||"KEY_FN"===a.buttonKey)', b'if("KEY_FN"===a.buttonKey)'))
 CURL = '/usr/bin/curl'
 LIMIT = 20_000_000
 # The official page may only talk to this helper: no account, no statistics, no download.
@@ -59,4 +64,5 @@ def fetch(path):
     elif suffix == '.js':
         # The page gets the stand-in of ui-bridge.js instead of the engine.
         data = re.sub(rb'\bapiElectron\b', b'chromaxElectron', data)
+        for locked, free in UNLOCK: data = data.replace(locked, free)
     return data, KINDS[suffix]

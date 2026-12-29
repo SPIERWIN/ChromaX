@@ -18,18 +18,19 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Texte, site web | Oui. Seuls les caractères sans effet dans un shell sont acceptés dans une adresse. La table des caractères de Windows est masquée ; le choix d'émojis marche. |
 | Raccourcis Windows | Remplacés par leurs équivalents Mac ; ceux qui n'en ont pas sont masqués |
 | Mode Gaming | Oui, avec Cmd au lieu de Windows, Cmd + Tab et Cmd + Q. « En jeu uniquement » est masqué : aucune détection des jeux ici. |
+| Touche Windows (Cmd) | Oui. La page de Razer la verrouille, comme Fn : `relay.py` la retire de sa liste au moment de la servir. Le mode Gaming la désactive toujours, même réattribuée. Pas encore essayé sur le Mac. |
 | Snap Tap | Oui |
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
-| Ver. Num, voyants d'état | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
-| Macros | Oui. « Configurer les macros » ouvre l'onglet MACRO de Synapse, ou l'éditeur ChromaX s'il ne s'ouvre pas (pas encore essayé sur le Mac). Les macros déjà faites avec l'éditeur ChromaX se modifient par un lien juste en dessous. Cet éditeur : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
+| Ver. Num, voyants d'état | Oui, vitrine Windows seulement. Voir plus bas. |
+| Macros | Oui. « Configurer les macros » ouvre l'onglet MACRO de Synapse, ou l'éditeur ChromaX s'il ne s'ouvre pas. Les macros déjà faites avec l'éditeur ChromaX se modifient par un lien juste en dessous. Cet éditeur : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
 | Éclairage | Dans Chroma Studio |
 
 Le Turbo et les macros remplacent chacun une liste du moteur, commune à tous les périphériques Razer. Ces listes ne sont envoyées que si une touche s'en sert. Un Turbo réglé sur un autre périphérique peut cesser de marcher jusqu'à la réouverture de sa page.
 
-Pour les macros, `razer_macros.py` relit la liste de Razer dans les journaux que Synapse écrit sur ce Mac (`macro*.log` et `background-manager*.log`), sans rien y changer. La vitrine envoie toujours les deux listes ensemble, et recommence quand Razer vient de renvoyer la sienne. Limites : Razer écrit ces journaux toutes les 10 s environ, donc une macro ChromaX peut rester muette pendant ce temps ; les macros ChromaX n'apparaissent pas dans l'onglet de Razer ; un changement de format du journal couperait ce lien sans toucher au reste. Ces journaux gardent les touches en clair : ne pas mettre de mot de passe dans une macro. Pas encore essayé sur le Mac.
+Pour les macros, `razer_macros.py` relit la liste de Razer dans les journaux que Synapse écrit sur ce Mac (`macro*.log` et `background-manager*.log`), sans rien y changer. La vitrine envoie toujours les deux listes ensemble, et recommence quand Razer vient de renvoyer la sienne. Limites : Razer écrit ces journaux toutes les 10 s environ, donc une macro ChromaX peut rester muette pendant ce temps ; les macros ChromaX n'apparaissent pas dans l'onglet de Razer ; un changement de format du journal couperait ce lien sans toucher au reste. Ces journaux gardent les touches en clair : ne pas mettre de mot de passe dans une macro. Confirmé sur le vrai clavier le 29/12/2026.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 
@@ -119,7 +120,7 @@ python3 essai_led.py
 2. `ui-bridge.js` lui donne un remplaçant inoffensif du moteur Razer et corrige la position des touches AZERTY.
 3. `/helper` est une fenêtre de service cachée. Razer détruit après 2 minutes la première page qu'il ouvre : elle ne sert donc qu'à ouvrir cette fenêtre, dont le nom finit par `_mw` et qui demande `canHibernate=0`. Si elle disparaît quand même, la vitrine la rouvre.
 4. `middleware.mjs`, dans cette fenêtre, tient le rôle du service Windows : il répond à la page et reçoit les touches choisies.
-5. Synapse ouvre aussi son propre onglet pour l'Ornata, vers une page Mac que Razer n'a jamais publiée (« 403 Forbidden »). `razer-tab.mjs` ferme cet onglet et donne son nom à la vitrine : cliquer sur l'Ornata dans Synapse devrait alors l'afficher. Pas encore essayé sur le Mac.
+5. Synapse ouvre aussi son propre onglet pour l'Ornata, vers une page Mac que Razer n'a jamais publiée (« 403 Forbidden »). `razer-tab.mjs` ferme cet onglet et donne son nom à la vitrine : cliquer sur l'Ornata dans Synapse l'affiche. Vérifié sur le Mac le 29/12/2026.
 6. `convert.mjs` traduit ces choix pour le moteur Mac. Ce qui n'est pas traduit est refusé avec un message, sans rien changer.
 
 ## Sécurité
