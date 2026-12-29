@@ -42,7 +42,7 @@ test('showcase choice follows the showcase helper', () => {
 test('ChromaX opens once the colours are ready, as a tab first', async () => {
   const run = async ({ states = [{ colors: 'starting' }, { colors: 'ready' }], answers = 'chromax' } = {}) => {
     const said = [], opened = [], channel = {}, next = async () => states.shift() ?? null;
-    await start({ channel, state: next, change: next, report: async n => { said.push(n); }, seconds: .03, pause: () => new Promise(r => setTimeout(r, 1)),
+    await start({ channel, state: next, change: () => assert.fail('reserved to the showcase helper'), report: async n => { said.push(n); }, seconds: .03, pause: () => new Promise(r => setTimeout(r, 1)),
       open: (...a) => { opened.push([...a, states.length]); if (a[1] === answers) channel.onmessage({ data: { companion: 'ready' } }); } });
     return { said, opened };
   };

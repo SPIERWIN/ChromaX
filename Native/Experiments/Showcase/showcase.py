@@ -17,6 +17,7 @@ STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
     'helper-open': 'fenêtre de service du Helper ouverte, sans mise en veille',
     'helper-refused': 'ATTENTION: fenêtre de service refusée; le Helper sera coupé par Razer après 2 min',
+    'helper-failed': 'ECHEC: le Helper de la vitrine s\'est arrêté; quitter puis rouvrir Synapse',
     'no-api': 'ECHEC: la page est ouverte hors du moteur Razer',
     'tab-opened': "ONGLET: la vitrine est ouverte, onglet demandé dans Synapse, encore ouvert après 8 s",
     'tab-lost': "ECHEC: l'onglet s'est refermé tout de suite; voir le journal de Razer",
@@ -41,6 +42,8 @@ LIGHT_FAILURES = {
     led.MISSING: 'VOYANTS: programme ChromaX LED absent; relancer install.py',
 }
 RETRY = 15
+# Seconds after the colours without the helper page, before the log says that the keys are not changed.
+SILENT = 60
 # Seconds between two looks at the permission: soon while it is missing, so that ChromaX shows the change by itself.
 LOOK, LOOK_GRANTED = 3, 60
 # Applications a key may open.
@@ -55,7 +58,7 @@ STOP = False
 
 class State:
     def __init__(self, files, mode='simple'):
-        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
+        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9; self.alone = None
         self.lit = {}; self.dark = None; self.queue = None; self.access = None; self.look = 0  # Lights that ChromaX changed, and why they stay off.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
         self.razer = razer_macros.RazerMacros(log=log) if mode == 'windows' else None
@@ -98,10 +101,22 @@ class State:
             self.access = led.access(); self.look = time.monotonic() + (LOOK_GRANTED if self.access == led.GRANTED else LOOK)
         threading.Thread(target=read, daemon=True).start()
 
+    def watch(self, colors):
+        """Says once in the log that the showcase helper is missing, and when it is back."""
+        now = time.monotonic()
+        if self.stopping or colors != 'ready': return
+        if now - self.helper < HELPER_SILENCE:
+            if self.alone == 0: log('Helper de la vitrine revenu')
+            self.alone = None
+        elif self.alone is None: self.alone = now
+        elif self.alone and now - self.alone > SILENT:
+            self.alone = 0; log('ATTENTION: le Helper de la vitrine ne répond pas; les touches réattribuées sont inactives')
+
     def public(self):
         if not self.stopping: self.look_access()
         with self.lock:
             colors = {'colors': self.colors()} if self.colors else {}
+            if colors: self.watch(colors['colors'])
             macros = {'macros': self.razer.poll()} if self.razer else {}
             recording = {'recording': self.recording.poll()} if self.recording else {}
             lights = {'lights': self.dark} if self.dark else {}

@@ -14,7 +14,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Touche, raccourci, multimédia, désactiver, profils | Oui |
 | Turbo (1 à 20 par seconde) | Oui, pour une touche, un raccourci ou un clic |
 | Fonction souris | Oui |
-| Hypershift | Oui, après avoir choisi une touche Hypershift. La touche Fn d'origine n'est pas prise en charge. |
+| Hypershift | Oui, avec une touche choisie. Fn aussi depuis la version 0.4.0, à essayer sur le clavier. |
 | Texte, site web | Oui. Seuls les caractères sans effet dans un shell sont acceptés dans une adresse. La table des caractères de Windows est masquée ; le choix d'émojis marche. |
 | Raccourcis Windows | Remplacés par leurs équivalents Mac ; ceux qui n'en ont pas sont masqués |
 | Mode Gaming | Oui, avec Cmd au lieu de Windows, Cmd + Tab et Cmd + Q. « En jeu uniquement » est masqué : aucune détection des jeux ici. |
@@ -91,7 +91,7 @@ Les petites LED du haut s'appellent « Voyants d'état » à l'écran, pour ne p
 - **Verr. Maj :** géré par macOS, son état est seulement montré (`led.caps_lock`, une lecture d'état, jamais une touche).
 - **Onglet MACRO de Synapse :** le moteur écrit le début et la fin d'un enregistrement dans `mapping_engine.log`. `razer_macros.Recording` ne lit que ces deux lignes.
 - **Mode Gaming au clavier :** Hypershift + F10, comme sous Windows où Fn est la touche Hypershift, ou Arrêt défil au choix. Une touche réattribuée gagne.
-- **Fn + F9 et Fn + F10** ne sont pas reçues. Piste, pas essayée : les pages de Razer déclarent Fn comme `razerKey` 1, et [OpenRazer](https://github.com/openrazer/openrazer) ne la reçoit qu'après avoir mis le clavier en « driver mode » (classe 0, commande 4). Ce mode ferait aussi passer par ChromaX les autres raccourcis Fn : volume, lecture, luminosité, veille.
+- **Fn :** Synapse ouvert, l'Ornata est déjà en « driver mode » (lu sur le Mac le 29/12/2026 avec `Fn/fn-trial.c` : mode 3). Dans ce mode, elle n'exécute plus elle-même les raccourcis Fn. `numpad.mjs` déclare donc Fn comme touche Hypershift, à la façon des pages de Razer (`razerKey` 1), et refait F1 à F3 (son), F5 à F7 (lecture) et F10 (mode Gaming). Essai sur le clavier à faire. Pas encore refaits : F9 (macro à la volée), F11 et F12 (luminosité), Pause (veille).
 - **Commande** (`chromax-led.c`) : macOS (`IOHIDDeviceSetValue`) pour 1 et S, commandes Razer connues d'[OpenRazer](https://github.com/openrazer/openrazer) pour M et G.
 - **« ChromaX LED » :** macOS exige « Surveillance des entrées », même pour les lumières, et l'a refusée à `python3` sans rien demander. Erwin a choisi un petit programme à part, seul autorisé, plutôt que tout Python. `install.py` le compile et le signe sur le Mac, dans `OrnataChroma/ChromaX LED.app`, et ne le refait que si son code change : macOS redemande alors l'autorisation. `led.py` le lance avec `responsibility_spawnattrs_setdisclaim`, une fonction d'Apple non documentée que LLDB utilise aussi, pour que l'autorisation compte pour lui et non pour Python. Sans lui, les touches marchent, les voyants restent éteints et ChromaX le dit.
 - **Plusieurs LED allumées ensemble pendant le premier essai :** le script envoyait l'extinction de l'une et l'allumage de la suivante sans pause. OpenRazer attend entre deux commandes ; chaque commande est maintenant envoyée deux fois, avec 30 ms de pause. Cause probable, à confirmer sur le clavier.

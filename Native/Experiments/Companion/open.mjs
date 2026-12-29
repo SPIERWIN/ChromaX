@@ -3,9 +3,10 @@
 // refused, ChromaX opens the way Synapse opens Chroma: own window, own app_name.
 export const TAB = 'attachToWindow=synapse,policy=3,tab_visible=1,canHibernate=0';
 export const WINDOW = 'policy=5,tab_visible=0,app_name=chromax,width=1280,height=720,minimum_width=600,minimum_height=500,title=ChromaX,canHibernate=0';
-export async function start({ channel, open, report, state, change, pause, seconds = 15 }) {
+export async function start({ channel, open, report, state, pause, seconds = 15 }) {
+  // Never change() here: it tells the server that the showcase helper is alive, and landing.mjs, in this same page, would then leave the keys alone.
   let s = await state();
-  while (s && !s.stopping && s.colors !== 'ready') s = await change();
+  while (s && !s.stopping && s.colors !== 'ready') { await pause(500); s = await state(); }
   if (!s || s.stopping) return;
   let opened = false;
   channel.onmessage = ({ data }) => { if (data?.companion === 'ready') opened = true; };

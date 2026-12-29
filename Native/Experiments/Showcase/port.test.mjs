@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { convert, compile, HID } from './convert.mjs';
 import { Middleware } from './middleware.mjs';
 import { trouble } from './lights-card.mjs';
-import { Choice } from './landing.mjs';
+import { Choice, turn } from './landing.mjs';
 const item = (inputID, outputType, more = {}) => ({ inputType: 'KeyInput', isHyperShift: false, inputID, outputType, ...more });
 const letter = (from, to, more = {}) => item(from, 'keyboardGroup', { keyboardGroup: { keyGroup: 0, key: to, modifiers: [], ...more } });
 globalThis.fetch = async () => ({ ok: true });
@@ -190,7 +190,7 @@ const lamps = async run => {
 };
 test('Num Lock switches the keypad and its light, and the keys of the user win', () => lamps(async seen => {
   const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory({ 'chromax-542-lights': '{"key":"none"}' }), Channel, locks: true });
-  const keys = () => new Map(engine.puts.at(-1).filter(m => m.input.flag && !m.input.hypershift).map(m => [m.input.id, m.output.id ?? m.output.type]));
+  const keys = () => new Map(engine.puts.at(-1).filter(m => m.input.flag && m.input.id && !m.input.hypershift).map(m => [m.input.id, m.output.id ?? m.output.type]));
   const press = () => engine.onAction(engine.puts.at(-1).find(m => m.input.id === 83 && !m.input.flag).output);
   await mw.restore(); assert.deepEqual([...keys()], [[83, 'disable']]); assert.equal(engine.more.listen, true); assert.equal(seen.at(-1), '1');
   await press(); assert.deepEqual([...keys()].slice(1), [[98, 73], [89, 77], [90, 81], [91, 78], [92, 80], [93, 'disabled'], [94, 79], [95, 74], [96, 82], [97, 75], [99, 76]]);
@@ -249,4 +249,26 @@ test('an engine that refuses Num Lock keeps the other keys', async () => {
   assert.equal(mw.locks, false); assert.equal(mw.list.length, 1); assert.deepEqual(engine.puts.at(-1).map(m => m.input.id), [5, 5]);
   const broken = new Middleware(fakeEngine(false), {}, { storage: memory(), Channel, locks: true });
   await broken.restore(); assert.equal(broken.locks, true);
+});
+
+test('the helper takes its turn and never gives up silently', async () => {
+  const run = (states, next = []) => turn({ state: async () => states.length > 1 ? states.shift() : states[0], change: async () => next.shift() ?? null, pause: async () => {} });
+  const ready = { colors: 'ready' };
+  assert.equal(await run([ready]), ready);
+  assert.equal(await run([{ helper: true }, { helper: true }, ready]), ready); // Another one leaves.
+  assert.equal(await run([null, null, ready]), ready); // Requests that fail.
+  assert.equal(await run([{ colors: 'starting' }, ready], [{ colors: 'starting' }, null]), ready);
+  assert.equal(await run([{ colors: 'starting' }], [{ colors: 'starting', stopping: true }]), null);
+  assert.equal(await run([null]), null);
+});
+
+test('Fn is the Hypershift key, with what is printed on the keys', async () => {
+  const { withLocks } = await import('./numpad.mjs');
+  const made = withLocks(convert([{ ...letter('KEY_F2', 'KEY_B'), isHyperShift: true }]));
+  const fn = made.mappings.filter(m => m.input.type === 'razerKey');
+  assert.deepEqual(fn.map(m => [m.input.key, m.input.hypershift, m.input.flag, m.output.type, m.output.flag]),
+    [[1, false, 1, 'hypershift', 1], [1, false, 0, 'hypershift', 0], [1, true, 1, 'hypershift', 1], [1, true, 0, 'hypershift', 0]]);
+  const on = id => made.mappings.filter(m => m.input.hypershift && m.input.id === id).map(m => [m.output.page, m.output.id, m.output.flag]);
+  assert.deepEqual(on(60), [[12, 233, 1], [12, 233, 0]]);
+  assert.deepEqual(on(59), [[7, 5, 1], [7, 5, 0]]); // The user's own choice wins.
 });

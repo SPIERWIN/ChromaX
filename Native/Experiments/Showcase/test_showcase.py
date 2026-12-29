@@ -94,6 +94,12 @@ class Test(unittest.TestCase):
         start = time.monotonic(); body = json.loads(self.get('/state/next')[1])
         self.assertTrue(body['stopping'] and body['helper']); self.assertLess(time.monotonic() - start, 1.5)
         with mock.patch.object(showcase, 'HELPER_SILENCE', 0): self.assertFalse(self.state.public()['helper'])
+    def test_missing_helper_is_told_once(self):
+        self.state.colors = lambda: 'ready'
+        with mock.patch.object(showcase, 'SILENT', -1):
+            for _ in range(4): self.assertFalse(self.state.public()['helper'])
+            self.assertEqual(len([x for x in self.lines if x.startswith('ATTENTION')]), 1)
+            self.state.helper = time.monotonic(); self.state.public(); self.assertIn('revenu', self.lines[-1])
     def test_mapping_state_and_log(self):
         self.code('/status/mapping-on'); self.assertTrue(self.state.mapping)
         self.code('/status/keyboard-refused?detail=a%0Ab%1b'); self.assertTrue(self.lines[-1].endswith('(a?b?)'))

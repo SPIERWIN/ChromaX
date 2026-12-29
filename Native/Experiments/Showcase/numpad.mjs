@@ -4,6 +4,11 @@
 export const NUM_LOCK = 'c4a0a542-0000-4000-8000-000000000053', SCROLL_LOCK = 'c4a0a542-0000-4000-8000-000000000047';
 // Hypershift + F10, as on Windows, where Fn is the Hypershift key.
 export const GAMING = 'c4a0a542-0000-4000-8000-000000000067';
+// Fn: with Synapse open, the Ornata is in « driver mode », says when Fn is pressed and no longer acts on it by itself.
+// Declared as Razer's pages do. Both layers: when Fn is released, the Hypershift layer is still on.
+const FN = [false, true].flatMap(hypershift => [1, 0].map(flag => ({ input: { type: 'razerKey', key: 1, hypershift, flag }, output: { type: 'hypershift', flag } })));
+// What is printed on the keys: F1 mute, F2 and F3 volume, F5 previous, F6 play, F7 next.
+const PRINTED = new Map([[58, 226], [59, 234], [60, 233], [62, 182], [63, 205], [64, 181]]);
 // 0 to 9 and the decimal key: Insert, End, Down, Page Down, Left, nothing, Right, Home, Up, Page Up, Delete.
 const MOVES = new Map([[98, 73], [89, 77], [90, 81], [91, 78], [92, 80], [93, null], [94, 79], [95, 74], [96, 82], [97, 75], [99, 76]]);
 const entry = (id, flag, output, hypershift = false) => ({ input: { type: 'keyboard', page: 7, id, hypershift, flag, modifiers: 0 }, output });
@@ -12,8 +17,10 @@ const entry = (id, flag, output, hypershift = false) => ({ input: { type: 'keybo
 export function withLocks(made, { arrows = false, scroll = false } = {}) {
   const taken = new Set(made.mappings.filter(m => !m.input.hypershift).map(m => m.input.id));
   const handed = (id, guid) => taken.has(id) ? [] : [entry(id, 1, { type: 'disable' }), entry(id, 0, { type: 'switchProfile', guid })];
-  const numpad = !taken.has(83), extra = [...handed(83, NUM_LOCK), ...(scroll ? handed(71, SCROLL_LOCK) : [])];
-  if (!made.mappings.some(m => m.input.hypershift && m.input.id === 67)) extra.push(entry(67, 1, { type: 'disable' }, true), entry(67, 0, { type: 'switchProfile', guid: GAMING }, true));
+  const free = id => !made.mappings.some(m => m.input.hypershift && m.input.id === id);
+  const numpad = !taken.has(83), extra = [...FN, ...handed(83, NUM_LOCK), ...(scroll ? handed(71, SCROLL_LOCK) : [])];
+  if (free(67)) extra.push(entry(67, 1, { type: 'disable' }, true), entry(67, 0, { type: 'switchProfile', guid: GAMING }, true));
+  for (const [id, media] of PRINTED) if (free(id)) for (const flag of [1, 0]) extra.push(entry(id, flag, { type: 'keyboard', page: 12, id: media, flag }, true));
   if (arrows && numpad) for (const [id, to] of MOVES) if (!taken.has(id))
     for (const flag of [1, 0]) extra.push(entry(id, flag, to ? { type: 'keyboard', page: 7, id: to, flag } : { type: 'disabled' }));
   return extra.length ? { ...made, mappings: [...made.mappings, ...extra], listen: true, numpad, locks: true } : { ...made, numpad };
