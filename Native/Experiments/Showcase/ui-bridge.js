@@ -17,9 +17,13 @@
   storage.removeItem = function (key) { if (key !== HIDDEN) removeItem.call(this, key); };
   storage.clear = () => {};
   addEventListener('storage', e => { if (e.key === HIDDEN) e.stopImmediatePropagation(); }, true);
+  // The page asks Windows for a program, and opens Razer's own macro window: both are replaced by panels of ours.
+  const panels = () => import('/panels.mjs');
+  const { open } = window;
+  window.open = (url, ...rest) => /^\/synapse\/macro\//.test(url) ? (panels().then(p => p.editMacros()), null) : open.call(window, url, ...rest);
   const quiet = async () => undefined;
   window.chromaxElectron = new Proxy({}, {
-    get: (_, name) => name === 'then' ? undefined : name === 'response' ? () => () => {} : name === 'doElectronAction' ? async a => answer(a)
+    get: (_, name) => name === 'then' ? undefined : name === 'response' ? () => () => {} : name === 'doElectronAction' ? async a => a?.action === 'showFileOpenDialog' ? { filePaths: await (await panels()).pickApp() } : answer(a)
       : name === 'doRzDeviceAction' ? async () => [] : typeof name === 'string' ? quiet : undefined,
   });
   localStorage.setItem('currentLanguage', 'fr');
@@ -60,7 +64,7 @@
     const names = {
       'RACCOURCIS WINDOWS': 'RACCOURCIS MAC', 'Désactiver la touche Windows': 'Désactiver la touche Cmd', 'Désactiver Alt + Tab': 'Désactiver Cmd + Tab', 'Désactiver Alt + F4': 'Désactiver Cmd + Q',
       'Lancer le bloc-notes': 'Lancer TextEdit', 'Lancer l’outil Capture d’écran': "Capture d'écran", 'Lancer le gestionnaire des tâches': "Lancer le Moniteur d'activité", 'Ouvrir le menu Paramètres de l’utilitaire système': 'Ouvrir les Réglages Système',
-      'Ouvrez l’Explorateur de fichiers': 'Ouvrir le Finder', 'Zoom Avant Windows': 'Zoom avant', 'Zoom Arrière Windows': 'Zoom arrière', 'Appliquer en jeu uniquement': null, 'Programme': null, 'Lancer MSPaint': null, 'Lancez Windows Copilot.': null,
+      'Ouvrez l’Explorateur de fichiers': 'Ouvrir le Finder', 'Zoom Avant Windows': 'Zoom avant', 'Zoom Arrière Windows': 'Zoom arrière', 'Appliquer en jeu uniquement': null, 'Programme': 'Application', 'Lancer MSPaint': null, 'Lancez Windows Copilot.': null,
       'Lancer le répertoire de l’utilisateur': null, 'Changer d’application': null, 'Ce PC': null, 'Augmenter la luminosité de l’écran': null, 'Diminuer la luminosité de l’écran': null, 'Zoom Avant Office': null, 'Zoom Arrière Office': null,
     };
     const rename = () => {
@@ -73,8 +77,6 @@
           else n.parentElement.closest('.check-item,.radio-item,.option')?.classList.add('chromax-off');
         }
       }
-      // The field of the hidden "Programme" choice.
-      for (const e of document.querySelectorAll('.launch-input.has-icon')) e.parentElement.classList.add('chromax-off');
     };
     let planned;
     new MutationObserver(() => { planned ??= requestAnimationFrame(() => { planned = undefined; rename(); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });

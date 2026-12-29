@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
@@ -32,6 +32,12 @@ STATUS = {
     'mapping-off': 'changement de touche annulé',
     'undo-refused': 'ANNULATION REFUSEE: quitter Synapse',
 }
+# Applications a key may open.
+APPS = ('/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', '~/Applications')
+def applications():
+    found = {str(p) for d in APPS if (folder := Path(d).expanduser()).is_dir() for p in folder.glob('*.app')}
+    return sorted(found, key=lambda p: Path(p).stem.casefold())
+
 # The hand-over to the running engine took about 61 s on 2026-12-26 (issue 18).
 LAUNCH_TIMEOUT = 120
 STOP = False
@@ -77,6 +83,7 @@ def handler(state):
             if state.mode == 'windows' and relay.allowed(path):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
+            if path == '/apps': return self.reply(200, json.dumps(applications()).encode(), 'application/json')
             if path == '/state':
                 return self.reply(200, json.dumps(state.public()).encode(), 'application/json')
             if path == '/state/next':

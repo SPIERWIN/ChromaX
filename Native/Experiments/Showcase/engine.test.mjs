@@ -113,6 +113,16 @@ test('permissions: only an explicit refusal counts', async () => {
   assert.equal((await fake({ permission: false }).engine.missingPermissions()).length, 2);
   assert.equal((await fake({ permission: undefined }).engine.missingPermissions()).length, 0);
 });
+test('profile keys come back from the engine', async () => {
+  const sent = [], got = []; let tell;
+  const api = { doMappingEngineAction: async a => { sent.push(a.action); return { result: 1 }; }, response: (name, f) => { assert.equal(name, 'unsupportedmapping'); assert.equal(tell, undefined); tell = f; } };
+  const engine = new Engine(api, async () => true), device = { deviceContainerId: 'x' }; engine.onAction = a => got.push(a);
+  for (let i = 0; i < 2; i++) await engine.put(device, mappingsFor(5, 17), { listen: true, macros: [{ guid: 'g' }] });
+  tell({ productId: 542, output: '{"type":"navigateProfile"}' }); tell({ productId: 1, output: '{}' }); tell({ productId: 542, output: '{' });
+  assert.deepEqual(got, [{ type: 'navigateProfile' }]);
+  await engine.undo(device);
+  assert.deepEqual(sent.slice(-5), ['stopRunningTurbosAndMacros', 'localStorageSetItem', 'localStorageDeleteItem', 'unregisterUnsupportedMapping', 'removeUsbDevice']);
+});
 test('turbo sequences go first, and gaming mode stays out of the hash', async () => {
   const sent = [], api = { doMappingEngineAction: async a => { sent.push(a); return { result: 1 }; } };
   const engine = new Engine(api, async () => true), m = mappingsFor(5, 17);

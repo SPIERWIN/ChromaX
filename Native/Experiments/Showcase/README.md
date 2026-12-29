@@ -7,7 +7,7 @@ Deux vitrines au choix, dans un onglet de Synapse :
 
 Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le Helper demande au moteur Razer d'ouvrir la vitrine en onglet ; si l'onglet ne s'ouvre pas en 15 s, elle s'ouvre dans une fenêtre.
 
-**État au 29/12/2026 :** les deux vitrines sont confirmées par Erwin sur le vrai clavier, avec B et N inversés, dans un onglet de Synapse. La marche en même temps que les couleurs et les profils le sont aussi. Le reste du tableau n'est vérifié qu'avec un faux moteur, essai sur le Mac à faire.
+**État au 29/12/2026 :** les deux vitrines sont confirmées par Erwin sur le vrai clavier, avec B et N inversés, dans un onglet de Synapse. La marche avec les couleurs, les profils, le Turbo, le Snap Tap, le mode Gaming et la fonction texte le sont aussi. Le reste du tableau n'est vérifié qu'avec un faux moteur, essai sur le Mac à faire.
 
 | Option de la page Windows | Sur Mac |
 |---|---|
@@ -15,15 +15,18 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Turbo (1 à 20 par seconde) | Oui, pour une touche, un raccourci ou un clic |
 | Fonction souris | Oui |
 | Hypershift | Oui, après avoir choisi une touche Hypershift. La touche Fn d'origine n'est pas prise en charge. |
-| Texte, site web | Oui. Une adresse avec `&` est refusée : le moteur pourrait la passer à un shell. |
+| Texte, site web | Oui. Seuls les caractères sans effet dans un shell sont acceptés dans une adresse. La table des caractères de Windows est masquée ; le choix d'émojis marche. |
 | Raccourcis Windows | Remplacés par leurs équivalents Mac ; ceux qui n'en ont pas sont masqués |
 | Mode Gaming | Oui, avec Cmd au lieu de Windows, Cmd + Tab et Cmd + Q. « En jeu uniquement » est masqué : aucune détection des jeux ici. |
 | Snap Tap | Oui |
-| Macros, lancer un programme, changer de profil par une touche | Pas encore |
+| Lancer une application | Oui, choisie dans la liste des dossiers Applications |
+| Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
+| Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Celui de Razer est sur un autre site. Pas de souris dans les macros. |
+| Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
 | Éclairage | Dans Chroma Studio |
 
-Le Turbo remplace la liste de séquences du moteur, commune à tous les périphériques Razer : un Turbo réglé sur un autre périphérique peut cesser de marcher jusqu'à la réouverture de sa page.
+Le Turbo et les macros remplacent chacun une liste du moteur, commune à tous les périphériques Razer : un Turbo ou une macro réglés sur un autre périphérique peuvent cesser de marcher jusqu'à la réouverture de sa page. Ces listes ne sont envoyées que si une touche s'en sert.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 
