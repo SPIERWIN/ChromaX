@@ -4,6 +4,10 @@ Ces numéros concernent ChromaX tel qu'il s'installe sur le Mac (couleurs, vitri
 
 À chaque installation : changer `version.json`, puis ajouter ici une entrée en tête. Le deuxième chiffre augmente pour une nouveauté, le troisième pour une correction. Le numéro s'affiche en bas de l'onglet ChromaX.
 
+## 0.4.1 — 29/12/2026
+
+- Corrige ChromaX absent après un redémarrage du Mac : il attend maintenant que Synapse soit l'instance principale de Razer avant de demander son onglet.
+
 ## 0.4.0 — 29/12/2026
 
 - Fn devient la touche Hypershift, avec le son (F1 à F3), la lecture (F5 à F7) et le mode Gaming (F10). À confirmer sur le clavier.

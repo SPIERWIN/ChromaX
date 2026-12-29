@@ -37,11 +37,28 @@ class Test(unittest.TestCase):
             if len(seen)==1:runtime.STOP=True
             return seen.pop(0)
         with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,STOP=False,ROOT=Path(d),check_engine=lambda:None,
-            assets=lambda _:{},processes=observe,log=lambda _:None,initialise=lambda pid,*_:started.append((pid,len(seen))) or True),\
+            main_instance=lambda:1 if len(seen)>1 else 2,assets=lambda _:{},processes=observe,log=lambda _:None,initialise=lambda pid,*_:started.append((pid,len(seen))) or True),\
             patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'),\
             patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
             runtime.main()
         self.assertEqual(started,[(1,6),(2,0)])
+    def test_waits_for_synapse_to_hold_the_lock(self):
+        # Mac restart of 2026-12-29: Synapse was listed long before it became the main instance.
+        owners=[None,None,99,1,1,1];started=[];logs=[];clock=itertools.count(0,8)
+        def observe():
+            if len(owners)==1:runtime.STOP=True
+            return [1],[]
+        with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,STOP=False,ROOT=Path(d),check_engine=lambda:None,
+            assets=lambda _:{},processes=observe,main_instance=lambda:owners.pop(0),log=logs.append,initialise=lambda pid,*_:started.append(len(owners)) or True),\
+            patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'),\
+            patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
+            runtime.main()
+        self.assertEqual(started,[1]);self.assertEqual(sum('Synapse démarre' in x for x in logs),1)
+    def test_main_instance(self):
+        with tempfile.TemporaryDirectory() as d,patch.object(runtime,'INSTANCE',Path(d)/'SingletonLock'):
+            self.assertIsNone(runtime.main_instance())
+            for target,pid in (('mon-mac.local-1574',1574),('sans numéro',None)):
+                runtime.INSTANCE.symlink_to(target);self.assertEqual(runtime.main_instance(),pid);runtime.INSTANCE.unlink()
     def test_engine_started_by_chroma_is_reported_once(self):
         seen=[([],[5]),([],[5]),([],[]),([],[6])];logs=[]
         def observe():
@@ -141,7 +158,7 @@ class StartTest(unittest.TestCase):
         self.engine=True;self.launches=[];self.pages=[];self.logs=[];self.steps=[]
         self.port=port;self.others=[]
         for name,value in dict(PORT=port,STOP=False,LAUNCH_TIMEOUT=1.5,READY_TIMEOUT=.7,RETRY_DELAY=.05,POLL=.02,
-            alive=lambda pid:self.engine,processes=lambda:([self.PID],list(self.others)),
+            alive=lambda pid:self.engine,main_instance=lambda:self.PID,processes=lambda:([self.PID],list(self.others)),
             native_launch=self.launch,log=self.logs.append).items():
             p=patch.object(runtime,name,value);p.start();self.addCleanup(p.stop)
     def launch(self,app):
@@ -224,6 +241,10 @@ class StartTest(unittest.TestCase):
     def test_no_launch_beside_another_engine(self):
         self.others=[7]
         with self.assertRaisesRegex(RuntimeError,'a changé'):self.start()
+        self.assertEqual(self.launches,[])
+    def test_no_launch_before_synapse_is_the_main_instance(self):
+        with patch.object(runtime,'main_instance',return_value=99):
+            with self.assertRaisesRegex(RuntimeError,'instance principale'):self.start()
         self.assertEqual(self.launches,[])
     def test_other_launcher_during_hand_over(self):
         # Opening Chroma or Synapse meanwhile adds a short-lived second process.
