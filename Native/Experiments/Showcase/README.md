@@ -21,6 +21,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Snap Tap | Oui |
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
+| Ver. Num et sa LED | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
 | Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Celui de Razer est sur un autre site. Pas de souris dans les macros. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
@@ -61,6 +62,16 @@ python3 combined.py
 ```
 
 Les couleurs démarrent toujours en premier. La vitrine attend leur « PRET », puis ouvre son onglet sans prendre le focus. À l'arrêt, les touches reviennent à la normale avant la libération du clavier. Si les couleurs ne démarrent pas, la vitrine ne s'ouvre pas : utiliser alors `showcase.py`. Confirmé sur le vrai clavier le 29/12/2026. Rien n'est installé dans le service des couleurs.
+
+## Ver. Num
+
+macOS ne connaît pas Ver. Num : le [code publié par Apple](https://github.com/apple-oss-distributions/IOHIDFamily) n'a pas de bascule pour un clavier USB ordinaire, et son filtre clavier n'allume que la LED Verr. Maj. Le pavé reste donc en chiffres.
+
+- **Bascule** (`numpad.mjs`) : le moteur renvoie Ver. Num au Helper, comme une touche « changer de profil ». Le Helper change alors le pavé : flèches, Origine, Fin, Page haut et bas, Inser (0), Suppr (point), rien sur 5. Il démarre toujours en chiffres. Une touche du pavé réattribuée dans la vitrine garde son choix ; réattribuer Ver. Num désactive la bascule.
+- **LED** (`led.py`) : allumée en chiffres, éteinte en flèches et quand les touches reviennent à la normale. Aucune commande Razer n'a été trouvée pour elle : le Helper la demande à macOS (`IOHIDDeviceSetValue`), qui exige l'autorisation « Surveillance des entrées » pour Python. Le code n'écoute aucune frappe, mais l'autorisation vaut pour tout script lancé par ce Python. Sans elle, la bascule marche et la LED reste éteinte.
+- **Limites :** seulement quand Razer et le Helper tournent, avec la vitrine Windows choisie. Après un débranchement ou une veille, la LED peut rester éteinte jusqu'à deux appuis.
+
+À vérifier sur le Mac : 8 puis Ver. Num puis 8 dans un texte (chiffre, puis flèche), la LED à chaque appui, la LED après Verr. Maj, et le retour aux chiffres à l'arrêt du Helper.
 
 ## Comment la page Windows fonctionne sur Mac
 

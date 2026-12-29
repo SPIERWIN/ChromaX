@@ -3,15 +3,15 @@
 """Trial of the Ornata showcase as a tab of the official Synapse.
 Never starts or stops Razer, never modifies its files, only listens on 127.0.0.1:3000."""
 from __future__ import annotations
-import argparse, fcntl, json, os, re, signal, sys, threading, time
+import argparse, fcntl, json, os, queue, re, signal, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
-import relay, runtime
+import led, relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'numpad.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
@@ -30,7 +30,17 @@ STATUS = {
     'mapping-refused': 'le moteur refuse le changement',
     'mapping-unsupported': 'fonction absente de cette version, clavier inchangé',
     'mapping-off': 'changement de touche annulé',
+    'numpad-digits': 'Ver. Num : pavé en chiffres',
+    'numpad-arrows': 'Ver. Num : pavé en flèches',
+    'numpad-refused': 'le moteur refuse la touche Ver. Num; le reste du clavier est inchangé',
     'undo-refused': 'ANNULATION REFUSEE: quitter Synapse',
+}
+# The Num Lock light: on with digits, as on Windows. Off when the keys go back to normal, as macOS leaves it.
+LIGHT = {'numpad-digits': True, 'numpad-arrows': False, 'mapping-off': False}
+LIGHT_FAILURES = {
+    led.NO_PERMISSION: "LED Ver. Num: macOS ne l'autorise pas; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
+    led.NO_LIGHT: "LED Ver. Num: introuvable sur l'Ornata",
+    led.FAILED: 'LED Ver. Num: commande refusée par macOS',
 }
 # Applications a key may open.
 APPS = ('/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', '~/Applications')
@@ -45,8 +55,28 @@ STOP = False
 class State:
     def __init__(self, files, mode='simple'):
         self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
+        self.light = None; self.light_failure = None; self.lights = None  # Unknown until Num Lock is first used.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
         self.seen = set(); self.lock = threading.Lock()
+
+    def shine(self, on):
+        # In order, on its own thread: macOS may show its permission request meanwhile.
+        with self.lock:
+            if not self.lights:
+                self.lights = queue.SimpleQueue()
+                threading.Thread(target=self.shine_all, args=(self.lights, ), daemon=True).start()
+        self.lights.put(on)
+
+    def shine_all(self, lights):
+        while True: self.shine_one(lights.get())
+
+    def shine_one(self, on):
+        # Without Num Lock, the light is never touched and macOS asks for nothing.
+        if on == self.light or (self.light is None and not on): return
+        result, code = led.set_light(on)
+        self.light = on if result == led.OK else None
+        if result != self.light_failure and result != led.OK: log(LIGHT_FAILURES[result] + (' (0x%08x)' % code if code > 0 else ''))
+        self.light_failure = result
 
     def public(self):
         with self.lock:
@@ -112,6 +142,7 @@ def handler(state):
                     state.seen.add(name)
                 detail = re.sub(r"[^\w .,:;()'-]", '?', query.get('detail', [''])[0])[:120]
                 if not repeated: log(STATUS[name] + (' (' + detail + ')' if detail else ''))
+                if name in LIGHT: state.shine(LIGHT[name])
                 return self.reply(200, b'OK')
             return self.reply(404)
     return Handler

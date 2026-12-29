@@ -158,3 +158,27 @@ test('choice between the two showcases', async () => {
   const alone = new Choice(engine, false, { storage: memory() });
   assert.equal(alone.name, 'simple'); assert.equal(await alone.change('windows', {}), false);
 });
+test('Num Lock switches the keypad, and the keys of the user win', async () => {
+  const asked = [], usual = globalThis.fetch; globalThis.fetch = async path => { if (path.includes('numpad')) asked.push(path.split('/').pop().split('?')[0]); return { ok: true }; };
+  try {
+    const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory(), Channel, numpad: true });
+    const keys = () => new Map(engine.puts.at(-1).filter(m => m.input.flag).map(m => [m.input.id, m.output.id ?? m.output.type]));
+    const press = () => engine.onAction(engine.puts.at(-1).find(m => m.input.id === 83 && !m.input.flag).output);
+    await mw.restore(); assert.deepEqual([...keys()], [[83, 'disable']]); assert.equal(engine.more.listen, true);
+    await press(); assert.deepEqual([...keys()].slice(1), [[98, 73], [89, 77], [90, 81], [91, 78], [92, 80], [93, 'disabled'], [94, 79], [95, 74], [96, 82], [97, 75], [99, 76]]);
+    await mw.save({ mappings: [letter('KEY_NUMPAD_8', 'KEY_B')] }); assert.equal(keys().get(96), 5); assert.equal(keys().get(90), 81);
+    assert.equal(engine.puts.at(-1).filter(m => m.input.id === 96).length, 2);
+    await press(); assert.deepEqual([...keys()], [[96, 5], [83, 'disable']]);
+    await Promise.all([press(), press(), press()]); assert.equal(mw.arrows, true); // Quick presses are all counted.
+    await mw.save({ mappings: [letter('KEY_NUMPAD_NUM_LOCK', 'KEY_B')] }); assert.deepEqual([...keys()], [[83, 5]]); assert.equal(mw.arrows, false);
+    assert.deepEqual(asked, ['numpad-digits', 'numpad-arrows', 'numpad-arrows', 'numpad-digits', 'numpad-arrows', 'numpad-digits', 'numpad-arrows']);
+  } finally { globalThis.fetch = usual; }
+});
+test('an engine that refuses Num Lock keeps the other keys', async () => {
+  const engine = fakeEngine(), put = engine.put; engine.put = function (d, m, more) { return more.listen ? { ok: false, reason: 'non', undone: true } : put.call(this, d, m, more); };
+  const mw = new Middleware(engine, {}, { storage: memory(), Channel, numpad: true });
+  await mw.save({ mappings: [letter('KEY_B', 'KEY_N')] });
+  assert.equal(mw.numpad, false); assert.equal(mw.list.length, 1); assert.deepEqual(engine.puts.at(-1).map(m => m.input.id), [5, 5]);
+  const broken = new Middleware(fakeEngine(false), {}, { storage: memory(), Channel, numpad: true });
+  await broken.restore(); assert.equal(broken.numpad, true);
+});

@@ -45,7 +45,7 @@ export async function guard(engine, keep = () => false, next = change) {
 const STORE = 'chromax-542-showcase';
 // Two showcases, one at a time: Razer's Windows page, or the ChromaX one. The choice is remembered.
 export class Choice {
-  constructor(engine, available, { storage = localStorage, makeMiddleware = (e, d) => new Middleware(e, d), go = () => {} } = {}) {
+  constructor(engine, available, { storage = localStorage, makeMiddleware = (e, d) => new Middleware(e, d, { numpad: true }), go = () => {} } = {}) {
     Object.assign(this, { engine, available, storage, makeMiddleware, go, middleware: null, queue: Promise.resolve() });
     this.name = available && storage.getItem(STORE) !== 'simple' ? 'windows' : 'simple';
   }

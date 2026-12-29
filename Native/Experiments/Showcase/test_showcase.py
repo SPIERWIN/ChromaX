@@ -6,7 +6,7 @@ from http.client import HTTPConnection
 from http.server import HTTPServer
 from pathlib import Path
 from unittest import mock
-import relay, showcase
+import led, relay, showcase
 ID = '0' * 8 + '-0000-4000-8000-' + '0' * 12
 class Test(unittest.TestCase):
     def setUp(self):
@@ -60,6 +60,17 @@ class Test(unittest.TestCase):
         count = len(self.lines); self.code('/status/mapping-off'); self.assertEqual(len(self.lines), count)
         self.state.stopping = True
         self.assertEqual(self.code('/status/mapping-on'), 409); self.assertFalse(self.state.mapping)
+    def test_num_lock_light(self):
+        asked, answer = [], [led.OK, 0]
+        def light(on): asked.append(on); return tuple(answer)
+        def settled(count): self.assertTrue(showcase.until(lambda: len(asked) == count, 2)); time.sleep(.05); self.assertEqual(len(asked), count)
+        with mock.patch.object(led, 'set_light', light):
+            self.code('/status/mapping-off'); settled(0)  # Never used: nothing is asked of macOS.
+            for name in ('numpad-digits', 'numpad-digits', 'numpad-arrows', 'numpad-digits', 'mapping-off'): self.code('/status/' + name)
+            settled(4); self.assertEqual(asked, [True, False, True, False])
+            answer[:] = led.NO_PERMISSION, 0
+            for _ in range(2): self.code('/status/numpad-digits')
+            settled(6); self.assertEqual(sum('Surveillance des entrées' in line for line in self.lines), 1)
     def test_finish(self):
         with mock.patch.object(showcase.runtime, 'alive', return_value=True):
             self.state.mapping = True
@@ -77,6 +88,36 @@ class Test(unittest.TestCase):
              mock.patch.object(showcase.runtime, 'alive', return_value=False), mock.patch.object(showcase.runtime, 'native_launch') as launch:
             with self.assertRaises(RuntimeError): showcase.session(1, 'simple')
             launch.assert_not_called()
+class Frameworks:
+    """Stands in for CoreFoundation and IOKit: device 1 has no Num Lock light, device 2 has one."""
+    def __init__(self, access=0, opened=0, written=0, lit=(2,)): self.access, self.opened, self.written, self.lit = access, opened, written, lit; self.sent, self.made, self.released, self.open = [], 0, 0, 0
+    def load(self): return self, self, (None, None)
+    def make(self, *_): self.made += 1; return 100 + self.made
+    CFStringCreateWithCString = CFNumberCreate = CFDictionaryCreate = IOHIDManagerCreate = IOHIDManagerCopyDevices = make
+    def CFRelease(self, _): self.released += 1
+    def CFSetGetCount(self, _): return 2
+    def CFSetGetValues(self, _, devices): devices[0], devices[1] = 1, 2
+    def IOHIDManagerSetDeviceMatching(self, *_): pass
+    def IOHIDCheckAccess(self, _): return self.access
+    def IOHIDDeviceCopyMatchingElements(self, device, *_): return self.make() if device in self.lit else None
+    def CFArrayGetCount(self, _): return 1
+    def CFArrayGetValueAtIndex(self, *_): return 7
+    def IOHIDDeviceOpen(self, *_): self.open += 1; return self.opened
+    def IOHIDDeviceClose(self, *_): self.open -= 1
+    def IOHIDValueCreateWithIntegerValue(self, _a, _b, _c, value): self.value = value; return self.make()
+    def IOHIDDeviceSetValue(self, device, *_): self.sent.append((device, self.value)); return self.written
+class Light(unittest.TestCase):
+    def test_answers(self):
+        signed = lambda code: code - (1 << 32)
+        for options, on, expected, sent in (({}, True, led.OK, [(2, 1)]), ({}, False, led.OK, [(2, 0)]), ({'access': led.DENIED}, True, led.NO_PERMISSION, []),
+                ({'opened': signed(led.SHARED)}, True, led.OK, [(2, 1)]), ({'opened': signed(led.NOT_PERMITTED)}, True, led.NO_PERMISSION, []),
+                ({'opened': -5}, True, led.FAILED, []), ({'written': -5}, True, led.FAILED, [(2, 1)]), ({'lit': ()}, True, led.NO_LIGHT, []), ({'lit': (), 'access': 2}, True, led.NO_PERMISSION, [])):
+            fake = Frameworks(**options)
+            with self.subTest(options): self.assertEqual((led.set_light(on, fake.load)[0], fake.sent, fake.made - fake.released), (expected, sent, 0))
+            self.assertEqual(fake.open, 1 if fake.opened in (signed(led.NOT_PERMITTED), -5) else 0)
+    def test_never_raises(self):
+        def missing(): raise OSError
+        self.assertEqual(led.set_light(True, missing)[0], led.FAILED)
 class Relay(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)

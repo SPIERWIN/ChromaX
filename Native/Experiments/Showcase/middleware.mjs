@@ -2,6 +2,7 @@
 // Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
+import { withNumpad, NUM_LOCK } from './numpad.mjs';
 import { report } from './helper.mjs';
 const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros';
 export const CHANNEL = side => `usb_5426_542__${side}`;
@@ -31,7 +32,8 @@ const cleanMacro = m => {
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
 export class Middleware {
-  constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel } = {}) {
+  constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel, numpad = false } = {}) {
+    this.numpad = numpad; this.arrows = false; // The keypad always starts with digits.
     this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
     this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
     this.load();
@@ -100,6 +102,7 @@ export class Middleware {
   }
   // A key of the keyboard asked for another profile.
   act(action) {
+    if (action?.type === 'switchProfile' && action.guid === NUM_LOCK) return this.toggleNumpad();
     const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
     const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
       : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
@@ -108,6 +111,18 @@ export class Middleware {
     this.moving = true;
     return this.receive({ msgName: 'userCommand', msgData: { type: 'ON_SWITCH_PROFILE', payload: { newActiveProfileGUID: guid } } })
       .finally(() => { this.moving = false; });
+  }
+  // Num Lock was pressed.
+  toggleNumpad() {
+    const run = this.queue.then(async () => {
+      if (!this.numpad) return;
+      this.arrows = !this.arrows;
+      const result = await this.put(this.current);
+      if (!result.ok) { this.arrows = !this.arrows; return this.failed(result); }
+      this.notice(this.arrows ? 'Pavé numérique : flèches, Origine, Fin, Page haut et bas.' : 'Pavé numérique : chiffres.');
+    });
+    this.queue = run.catch(() => {});
+    return run;
   }
   handle({ type, payload }) {
     if (type === 'ON_SET_KEYMAPPING') return this.save({ mappings: payload?.mappingList });
@@ -153,8 +168,25 @@ export class Middleware {
     this.store(); this.send(...this.profile());
     this.notice(`Profil actif : ${this.current.name}.`);
   }
-  compile(profile) { return compile(profile, this.macros); }
-  put(profile, { mappings, refused, ...more } = this.compile(profile)) { return this.engine.put(this.device, mappings, more); }
+  // own: how many entries come from the user, Num Lock aside.
+  compile(profile) {
+    const made = compile(profile, this.macros);
+    return { ...(this.numpad ? withNumpad(made, this.arrows) : made), own: made.mappings.length };
+  }
+  async put(profile, { mappings, refused, own, numpad, ...more } = this.compile(profile)) {
+    const result = await this.engine.put(this.device, mappings, more);
+    if (result.ok) {
+      if (numpad) await report(this.arrows ? 'numpad-arrows' : 'numpad-digits'); // The helper sets the light.
+      else this.arrows = false;
+      return result;
+    }
+    if (!numpad) return result;
+    // The user's own keys must not suffer from Num Lock: once more without it.
+    this.numpad = false;
+    const plain = await this.put(profile);
+    if (plain.ok) await report('numpad-refused', result.reason); else this.numpad = true;
+    return plain;
+  }
   // The page is waiting for a key: the keys write their own letter until it has one.
   async record(on) {
     clearTimeout(this.timer);
@@ -180,7 +212,7 @@ export class Middleware {
     const layer = next.mappings.some(m => m.isHyperShift), hyper = next.mappings.some(m => m.outputType === 'hyperShiftGroup');
     this.notice(more.gaming ? `Mode Gaming ${next.gaming.state ? 'activé' : 'désactivé'}.` : more.snap ? `Snap Tap ${next.snap.isEnabled ? 'activé' : 'désactivé'}.`
       : layer && !hyper ? 'Enregistré. Choisis aussi une touche Hypershift : clique sur une touche, puis « Razer Hypershift ».'
-      : made.mappings.length ? 'Touches enregistrées. Essaie-les sur le clavier.' : 'Toutes les touches sont revenues à la normale.');
+      : made.own ? 'Touches enregistrées. Essaie-les sur le clavier.' : 'Toutes les touches sont revenues à la normale.');
   }
   // What was saved is kept: only the keyboard went back to normal.
   failed(result) {
@@ -188,6 +220,12 @@ export class Middleware {
     this.notice(`Le moteur a refusé (${result.reason}). ${result.undone ? 'Les touches du clavier sont revenues à la normale.' : 'Quitte Synapse pour remettre le clavier en état.'}`, false);
   }
   // Puts back the keys saved last time.
-  async restore() { if (this.compile(this.current).mappings.length) await this.save({}); }
+  async restore() {
+    const made = this.compile(this.current);
+    if (made.own) return void await this.save({});
+    if (!made.mappings.length) return;
+    const result = await this.put(this.current, made);
+    if (!result.ok) this.failed(result);
+  }
   close() { this.engine.onAction = null; clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
 }
