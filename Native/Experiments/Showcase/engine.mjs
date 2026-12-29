@@ -73,27 +73,47 @@ export class Engine {
   }
   apply(device, source, target, swap = false) { return this.put(device, mappingsFor(source, target, swap)); }
   // Replaces everything that was mapped before.
-  put(device, mappings, { turbos = [], gamemode = false } = {}) {
+  put(device, mappings, { turbos = [], macros = [], gamemode = false, listen = false } = {}) {
     return this.serial(async () => {
       if (!mappings.length) { const { ok, reason } = await this.clear(device); return { ok, step: 'undo', reason, undone: ok }; }
       // Written down first, so a page that dies midway is still cleaned up.
       if (await this.report('mapping-on') !== true) return { ok: false, step: 'helper', reason: 'le Helper ne répond pas', undone: true };
       let step = 'keyboard', result = await this.call('addUsbDevice', { usbDevice: device });
       // The whole list of the engine, shared by all keyboards, is replaced: only sent when a key needs it.
-      if (result.ok && turbos.length) { step = 'mapping'; result = await this.call('localStorageSetItem', { key: 'synapseTurbos', value: JSON.stringify(turbos) }); }
+      for (const [key, list] of [['synapseTurbos', turbos], ['synapseMacros', macros]])
+        if (result.ok && list.length) { step = 'mapping'; result = await this.call('localStorageSetItem', { key, value: JSON.stringify(list) }); }
+      this.repeating ||= !!(turbos.length || macros.length);
+      if (result.ok && listen) result = await this.hear(device);
       if (result.ok) { step = 'mapping'; result = await this.write(device, mappings, gamemode); }
       if (result.ok) { await this.report('mapping-accepted'); return { ok: true }; }
       await this.report(`${step}-refused`, result.reason);
       return { ok: false, step, reason: result.reason, undone: (await this.clear(device)).ok };
     });
   }
+  // Asks for the actions that the engine leaves to the page, such as changing profile. Set onAction to get them.
+  async hear(device) {
+    if (typeof this.api.response !== 'function') return { ok: false, reason: 'le moteur ne transmet pas ces touches' };
+    if (!this.heard) {
+      this.heard = true;
+      this.api.response('unsupportedmapping', e => {
+        if (e?.productId !== PRODUCT) return;
+        try { this.onAction?.(typeof e.output === 'string' ? JSON.parse(e.output) : e.output); } catch {}
+      });
+    }
+    await this.call('registerDeviceEvent');
+    const result = await this.call('registerUnsupportedMapping', { usbDevice: device });
+    this.listening = result.ok;
+    return result;
+  }
   // Empties the list for a moment; the helper still knows that a change is under way.
   pause(device) { return this.serial(() => this.write(device, [])); }
   undo(device) { return this.serial(() => this.clear(device)); }
   async clear(device) {
+    if (this.repeating) { await this.call('stopRunningTurbosAndMacros', { usbDevice: device }); this.repeating = false; }
     // An empty list neutralises the mapping even if the deletion is refused, and the reverse.
     const emptied = await this.write(device, []);
     const removed = await this.call('localStorageDeleteItem', { key: storageKey(device.deviceContainerId) });
+    if (this.listening) { await this.call('unregisterUnsupportedMapping', { usbDevice: device }); this.listening = false; }
     await this.call('removeUsbDevice', { usbDevice: device });
     const ok = emptied.ok || removed.ok;
     await this.report(ok ? 'mapping-off' : 'undo-refused', ok ? undefined : emptied.reason);

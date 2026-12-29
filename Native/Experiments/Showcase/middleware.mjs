@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
-import { compile } from './convert.mjs';
+import { compile, HID } from './convert.mjs';
 import { report } from './helper.mjs';
-const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings';
+const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros';
 export const CHANNEL = side => `usb_5426_542__${side}`;
 const FRENCH = 4, MOST = 50;
 const isGuid = g => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g);
@@ -14,6 +14,20 @@ const cleanGaming = g => ({ state: g?.state ? 1 : 0, enableInGame: false, ...Obj
 const cleanSnap = s => ({ isEnabled: !!s?.isEnabled, keyList: (Array.isArray(s?.keyList) ? s.keyList : [{ key1: 'KEY_A', key2: 'KEY_D', id: 1, mode: 'LAST_INPUT' }])
   .slice(0, 10).map(({ key1, key2, id, mode } = {}) => ({ key1, key2, id, mode })) });
 const settings = p => ({ mappings: p?.mappings ?? [], gaming: cleanGaming(p?.gaming), snap: cleanSnap(p?.snap) });
+// Every key pressed in a macro is released at the end, whatever was recorded.
+const cleanMacro = m => {
+  if (!isGuid(m?.guid) || !cleanName(m.name) || !Array.isArray(m.events)) return null;
+  const down = new Map(), events = [];
+  for (const e of m.events.slice(0, 1000)) {
+    if (Number.isFinite(e?.ms)) { events.push({ ms: Math.min(60000, Math.max(1, Math.round(e.ms))) }); continue; }
+    if (!HID.has(e?.key) || !!e.down === down.has(e.key)) continue;
+    const one = { key: e.key, down: !!e.down, label: String(e.label ?? '').slice(0, 14) };
+    if (one.down) down.set(e.key, one); else down.delete(e.key);
+    events.push(one);
+  }
+  for (const one of [...down.values()].reverse()) events.push({ ms: 10 }, { ...one, down: false });
+  return events.some(e => e.key) ? { guid: m.guid, name: cleanName(m.name), events } : null;
+};
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
 export class Middleware {
@@ -21,10 +35,13 @@ export class Middleware {
     this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
     this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
     this.load();
+    engine.onAction = action => this.act(action);
     this.inbox.onmessage = ({ data }) => this.receive(data);
     this.hello(); // A page may already be waiting.
   }
   load() {
+    const macros = parse(this.storage.getItem(MACROS));
+    this.macros = (Array.isArray(macros) ? macros : []).map(cleanMacro).filter(Boolean);
     const saved = parse(this.storage.getItem(STORE));
     this.profiles = (Array.isArray(saved?.profiles) ? saved.profiles : [])
       .filter(p => isGuid(p?.guid) && cleanName(p.name) && Array.isArray(p.mappings)).map(p => ({ guid: p.guid, name: p.name, ...settings(p) }));
@@ -42,7 +59,8 @@ export class Middleware {
     return [['MW_SET_PROFILE_TO_UI', { selectedProfileGuid: this.selected, profiles: this.profiles.map(p => ({
       guid: p.guid, name: p.name, mappings: p.mappings, snapTap: p.snap, switchOffLighting: { isDisplayOn: false, isIdleEnabled: false, idleMinutes: 1 },
       brightness: { isEnabled: true, value: 100 }, quickEffects: { selectedEffectId: 3 }, gamingMode: p.gaming, macro: {},
-    })) }], ['MW_SET_MAPPING_TO_UI', this.list], ['MW_INIT_SNAP_TAP', this.current.snap], ['GAME_MODE_INFO', { gamingMode: this.current.gaming }]];
+    })) }], ['MW_SET_MAPPING_TO_UI', this.list], ['MW_INIT_SNAP_TAP', this.current.snap], ['GAME_MODE_INFO', { gamingMode: this.current.gaming }],
+      ['MACRO_LIST', this.macros.map(({ guid, name }) => ({ guid, name, appEngine: { events: [], hash: '' }, macroEvents: [], deviceList: [] }))]];
   }
   notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
   hello() {
@@ -51,6 +69,11 @@ export class Middleware {
   }
   receive(message) {
     if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
+    if (message?.chromaxMacros) {
+      const run = this.queue.then(() => message.chromaxMacros === 'list' ? this.showMacros() : this.saveMacros(message.chromaxMacros));
+      this.queue = run.catch(() => {});
+      return run;
+    }
     if (message?.msgName === 'uiRequest' && message.msgData === 'runtimeData') this.hello();
     const command = message?.msgName === 'userCommand' && message.msgData;
     if (!command) return;
@@ -58,6 +81,33 @@ export class Middleware {
     const run = this.queue.then(() => this.handle(command));
     this.queue = run.catch(() => {});
     return run;
+  }
+  showMacros() { this.outbox.postMessage({ chromaxMacros: this.macros }); }
+  async saveMacros(list) {
+    if (!Array.isArray(list)) return;
+    const before = { profiles: this.profiles, macros: this.macros };
+    this.macros = list.slice(0, 100).map(cleanMacro).filter(Boolean);
+    // A key whose macro is gone goes back to normal.
+    const known = new Set(this.macros.map(m => m.guid));
+    this.profiles = this.profiles.map(p => ({ ...p, mappings: p.mappings.filter(m => m.outputType !== 'macroGroup' || known.has(m.macroGroup?.guid)) }));
+    if (before.profiles.some(p => p.guid === this.selected && p.mappings.some(m => m.outputType === 'macroGroup'))) {
+      const result = await this.put(this.current);
+      if (!result.ok) { Object.assign(this, before); this.showMacros(); return this.failed(result); }
+    }
+    this.storage.setItem(MACROS, JSON.stringify(this.macros)); this.store();
+    this.send(...this.profile()); this.showMacros();
+    this.notice('Macros enregistrées. Choisis une touche, puis « Macro », pour en utiliser une.');
+  }
+  // A key of the keyboard asked for another profile.
+  act(action) {
+    const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
+    const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
+      : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
+    const guid = this.profiles[to]?.guid;
+    if (!guid || guid === this.selected || this.moving) return;
+    this.moving = true;
+    return this.receive({ msgName: 'userCommand', msgData: { type: 'ON_SWITCH_PROFILE', payload: { newActiveProfileGUID: guid } } })
+      .finally(() => { this.moving = false; });
   }
   handle({ type, payload }) {
     if (type === 'ON_SET_KEYMAPPING') return this.save({ mappings: payload?.mappingList });
@@ -103,11 +153,12 @@ export class Middleware {
     this.store(); this.send(...this.profile());
     this.notice(`Profil actif : ${this.current.name}.`);
   }
-  put(profile, made = compile(profile)) { return this.engine.put(this.device, made.mappings, { turbos: made.turbos, gamemode: made.gamemode }); }
+  compile(profile) { return compile(profile, this.macros); }
+  put(profile, { mappings, refused, ...more } = this.compile(profile)) { return this.engine.put(this.device, mappings, more); }
   // The page is waiting for a key: the keys write their own letter until it has one.
   async record(on) {
     clearTimeout(this.timer);
-    if (!compile(this.current).mappings.length) return;
+    if (!this.compile(this.current).mappings.length) return;
     if (!on) return void await this.put(this.current);
     // In case the page goes away without a word.
     this.timer = setTimeout(() => this.record(false), 60000);
@@ -115,11 +166,11 @@ export class Middleware {
   }
   // Tries the active profile with this change, and keeps it only if the engine takes it.
   async save(more) {
-    const next = { ...this.current, ...more }, made = compile(next);
+    const next = { ...this.current, ...more }, made = this.compile(next);
     if (made.refused.length) {
       await report('mapping-unsupported', made.refused.map(x => x?.inputID).join(' '));
       this.send(...this.profile());
-      return this.notice(made.refused.some(x => x?.launchGroup?.url) ? "Cette adresse n'est pas acceptée. Elle doit commencer par https:// et ne pas contenir de &."
+      return this.notice(made.refused.some(x => x?.launchGroup?.url) ? "Cette adresse n'est pas acceptée. Elle doit commencer par https:// et ne contenir ni espace ni accent."
         : "Cette fonction n'existe pas encore sur Mac. Rien n'a changé sur le clavier.", false);
     }
     const result = await this.put(next, made);
@@ -137,6 +188,6 @@ export class Middleware {
     this.notice(`Le moteur a refusé (${result.reason}). ${result.undone ? 'Les touches du clavier sont revenues à la normale.' : 'Quitte Synapse pour remettre le clavier en état.'}`, false);
   }
   // Puts back the keys saved last time.
-  async restore() { if (compile(this.current).mappings.length) await this.save({}); }
-  close() { clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
+  async restore() { if (this.compile(this.current).mappings.length) await this.save({}); }
+  close() { this.engine.onAction = null; clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
 }

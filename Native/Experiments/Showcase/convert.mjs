@@ -26,8 +26,10 @@ const SHORTCUT = {
   Calculator: 'open -a Calculator', Notepad: 'open -a TextEdit', Mail: 'open -a Mail', File_Explorer: 'open -a Finder',
   LaunchTaskManager: 'open -b com.apple.ActivityMonitor', PowerUserMenu: 'open -b com.apple.systempreferences',
 };
-// The engine may hand this to a shell: nothing that a shell could read as a command.
-const WEB = /^https?:\/\/[\w.~:/?#@%+,=-]{1,500}$/i;
+// The engine may hand these to a shell: nothing that could end the quotes or run a command inside them.
+const WEB = /^https?:\/\/[\w.~:/?#@%+,=&-]{1,500}$/i, APP = /^\/(?:System\/)?(?:Users\/[^/"`$\\]+\/)?Applications\/[^"`$\\\n]{1,300}\.app$/;
+const PLAYBACK = { Once: [0, 1], NTimes: [0], ContinuousHeld: [0], ContinuousToggle: [2], Queue: [4] };
+const MOVES = ['NextProfile', 'PreviousProfile', 'CycleUp', 'CycleDown'];
 const NONE = { type: 'disabled' };
 const press = ids => ids.map(id => key(7, id, 1)), release = ids => [...ids].reverse().map(id => key(7, id, 0));
 const chord = ids => ids.length === 1 ? [key(7, ids[0], 1), key(7, ids[0], 0)] : [{ type: 'multi', outputs: press(ids) }, { type: 'multi', outputs: release(ids) }];
@@ -41,7 +43,7 @@ function turbo(events, mode, turbos) {
   turbos.set(guid, { name: 'ChromaX ' + h.slice(0, 6), guid, appEngine: { events, hash: md5(stable({ events })) } });
   return [{ type: 'turbo', guid, flag: 0, delay: Math.round(1000 / rate) }, { type: 'turbo', guid, flag: 1 }];
 }
-function output(item, turbos) {
+function output(item, turbos, macros, used) {
   switch (item.outputType) {
     case 'disableGroup': return [NONE, NONE];
     case 'hyperShiftGroup': return [{ type: 'hypershift', flag: 0 }, { type: 'hypershift', flag: 1 }];
@@ -49,13 +51,28 @@ function output(item, turbos) {
       const id = MEDIA[item.multimediaGroup?.multimediaAssignment];
       return id && [key(12, id, 1), key(12, id, 0)];
     }
+    // The engine does not know profiles: it hands these back, and the middleware changes the profile.
+    case 'profileNavigationGroup': {
+      const { profileNavigationAssignment: name, guid } = item.profileNavigationGroup ?? {};
+      if (name === 'Specific') return typeof guid === 'string' ? [{ type: 'disable' }, { type: 'switchProfile', guid }] : undefined;
+      return MOVES.includes(name) ? [{ type: 'disable' }, { type: 'navigateProfile', name }] : undefined;
+    }
+    case 'macroGroup': {
+      const { guid, macroPlaybackOption: how, repeatCount } = item.macroGroup ?? {}, macro = macros.find(m => m.guid === guid);
+      const [flag, once] = (Object.hasOwn(PLAYBACK, how) && PLAYBACK[how]) || [], repeat = how === 'NTimes' ? Number(repeatCount) : once;
+      if (!macro || flag === undefined || (how === 'NTimes' && !(repeat >= 1 && repeat <= 999))) return;
+      used.add(macro);
+      return [{ type: 'macro', guid, flag, ...(repeat && { repeat }), toggle: flag }, how === 'ContinuousHeld' ? { type: 'macro', guid, flag: 1 } : NONE];
+    }
     case 'textBlockGroup': {
       const text = item.textBlockGroup?.text;
       return typeof text === 'string' && text && text.length <= 250 ? [{ type: 'clipboard', id: 'text', text }, NONE] : undefined;
     }
     case 'launchGroup': {
       const { url, path } = item.launchGroup ?? {};
-      return !path && WEB.test(url) ? [{ type: 'launch', path: 'open ' + url }, NONE] : undefined;
+      if (path) return APP.test(path) && !path.includes('/../') ? [{ type: 'launch', path: `open "${path}"`, pathToCheck: path }, NONE] : undefined;
+      const address = typeof url === 'string' && (/^\w+:/.test(url) ? url : 'https://' + url);
+      return WEB.test(address) ? [{ type: 'launch', path: `open "${address}"` }, NONE] : undefined;
     }
     case 'win8ShortcutsGroup': {
       const name = item.win8ShortcutsGroup?.windowsShortcutAssignment, to = Object.hasOwn(SHORTCUT, name) && SHORTCUT[name];
@@ -76,18 +93,23 @@ function output(item, turbos) {
     }
   }
 }
-// Returns the engine entries, their turbo sequences, and the assignments that this version cannot carry out.
-export function convert(list) {
-  const mappings = [], refused = [], seen = new Set(), turbos = new Map();
+// A macro as the engine wants it. Events: { key, down } or { ms }.
+const engineMacro = ({ guid, name, events }) => {
+  const list = events.map(e => 'ms' in e ? { type: 'delay', ms: e.ms } : key(7, HID.get(e.key), e.down ? 1 : 0));
+  return { guid, name, appEngine: { events: list, hash: md5(stable({ events: list })) } };
+};
+// Returns the engine entries, their turbo sequences and macros, and the assignments that this version cannot carry out.
+export function convert(list, macros = []) {
+  const mappings = [], refused = [], seen = new Set(), turbos = new Map(), used = new Set();
   for (const item of Array.isArray(list) ? list : []) {
     const id = HID.get(item?.inputID), hypershift = !!item?.isHyperShift, slot = `${id} ${hypershift}`;
-    const out = id && !seen.has(slot) && output(item, turbos);
+    const out = id && !seen.has(slot) && output(item, turbos, macros, used);
     if (!out) { refused.push(item); continue; }
     seen.add(slot);
     if (!hypershift && out[0].type === 'keyboard' && out[0].page === 7 && out[0].id === id) continue; // Unchanged key.
     out.forEach((o, i) => mappings.push({ input: { type: 'keyboard', page: 7, id, hypershift, flag: 1 - i, modifiers: 0 }, output: o }));
   }
-  return { mappings, refused, turbos: [...turbos.values()] };
+  return { mappings, refused, turbos: [...turbos.values()], macros: [...used].map(engineMacro) };
 }
 const is = (id, flag) => m => m.input.id === id && !m.input.hypershift && !m.input.gamemode && (flag === undefined || m.input.flag === flag);
 const plain = (id, flag, more) => ({ input: { type: 'keyboard', page: 7, id, hypershift: false, flag, modifiers: 0, ...more }, output: key(7, id, flag) });
@@ -126,8 +148,9 @@ function gamingMode(mappings, mode) {
   return true;
 }
 // Everything a profile asks of the engine.
-export function compile({ mappings: list, gaming, snap } = {}) {
-  const { mappings, refused, turbos } = convert(list);
+export function compile({ mappings: list, gaming, snap } = {}, known = []) {
+  const { mappings, refused, turbos, macros } = convert(list, known);
   snapTap(mappings, snap);
-  return { mappings, refused, turbos, gamemode: gamingMode(mappings, gaming) };
+  const listen = mappings.some(m => ['switchProfile', 'navigateProfile'].includes(m.output.type));
+  return { mappings, refused, turbos, macros, listen, gamemode: gamingMode(mappings, gaming) };
 }

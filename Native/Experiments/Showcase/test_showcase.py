@@ -31,6 +31,12 @@ class Test(unittest.TestCase):
         self.assertEqual(self.code('/showcase.html', **{'Sec-Fetch-Site': 'cross-site'}), 200)
         for path in ('/showcase.py', '/../SameRuntime/runtime.py', '/status/other', '/status/'): self.assertEqual(self.code(path), 404, path)
         self.assertFalse(self.state.mapping)
+    def test_applications(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ('zed.app', 'Alpha.app', 'notes.txt'): (Path(d)/name).mkdir()
+            with mock.patch.object(showcase, 'APPS', (d, d + '/none')): found = json.loads(self.get('/apps')[1])
+        self.assertEqual([Path(p).name for p in found], ['Alpha.app', 'zed.app'])
+        self.assertEqual(self.code('/apps', **{'Sec-Fetch-Site': 'cross-site'}), 403)
     def test_single_page(self):
         other = ID[:-1] + '1'
         self.assertEqual(self.code('/page/open?id=' + ID), 200)
