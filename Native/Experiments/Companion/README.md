@@ -2,7 +2,10 @@
 
 ChromaX s'ouvre en onglet de Synapse, à la demande d'Erwin. Si l'onglet est refusé, il s'ouvre dans sa propre fenêtre, comme Chroma. L'écran montre l'état de la connexion, les claviers branchés, le choix de vitrine et la compatibilité des claviers Razer sur Mac.
 
-**État au 29/12/2026 :** sur le Mac d'essai (AppEngine 4.4.25.194), ChromaX s'est ouvert dans sa propre fenêtre à côté de Synapse et a tenu plus de 5 minutes. L'Ornata y est reconnue et « Ouvrir la vitrine » a ouvert le portage en onglet. Erwin a confirmé la bascule entre les deux vitrines. **L'ouverture en onglet n'a pas encore été essayée sur le Mac.**
+**État au 29/12/2026 :** sur le Mac d'essai (AppEngine 4.4.25.194), ChromaX s'ouvre en onglet de Synapse, avec son titre et son icône. Couleurs, vitrines et ChromaX marchent dans un seul Helper. Erwin a confirmé la bascule entre les deux vitrines.
+
+- **En arrière-plan**, Razer met l'onglet en veille après 2 minutes, malgré `canHibernate=0`. Il se recharge au clic. La fenêtre de service cachée n'est pas concernée.
+- **Info-bulle des onglets :** Razer l'ajoute dans la page (`#tooltip-id`) avec un style en ligne. `companion.html` doit autoriser ce style, sinon l'info-bulle s'étale et repousse l'écran.
 
 ## Comment Chroma s'ouvre
 
