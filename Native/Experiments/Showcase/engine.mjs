@@ -19,7 +19,7 @@ export function mappingsFor(source, target, swap = false) {
     output: { type: 'keyboard', page: 7, id: target, flag },
   }));
 }
-export function record(mappings, stamp) {
+export function record(mappings, stamp, gamemode = false) {
   const guid = 'c4a0a542-0000-4000-8000-000000000542';
   // The engine drops the whole record, without telling the caller, when the hash does not match the content.
   const engine = list => ({ mappings: list, hash: md5(stable({ mappings: list })) });
@@ -27,7 +27,7 @@ export function record(mappings, stamp) {
     version: stamp, vendorId: VENDOR, productId: PRODUCT, category: 'KEYBOARD',
     reportIDs: { 4: 'razerKeyReportID', 5: 'hardwareEventReportID' },
     activeProfile: guid, defaultMappings: { appEngine: engine([]) },
-    profiles: [{ guid, name: 'ChromaX', appEngine: engine(mappings) }],
+    profiles: [{ guid, name: 'ChromaX', appEngine: { ...engine(mappings), ...(gamemode && { gamemode }) } }],
   };
 }
 
@@ -67,19 +67,21 @@ export class Engine {
     }
     return missing;
   }
-  write(device, mappings) {
+  write(device, mappings, gamemode) {
     this.stamp = Math.max(this.now(), this.stamp + 1);
-    return this.call('localStorageSetItem', { key: storageKey(device.deviceContainerId), value: JSON.stringify(record(mappings, this.stamp)) });
+    return this.call('localStorageSetItem', { key: storageKey(device.deviceContainerId), value: JSON.stringify(record(mappings, this.stamp, gamemode)) });
   }
   apply(device, source, target, swap = false) { return this.put(device, mappingsFor(source, target, swap)); }
   // Replaces everything that was mapped before.
-  put(device, mappings) {
+  put(device, mappings, { turbos = [], gamemode = false } = {}) {
     return this.serial(async () => {
       if (!mappings.length) { const { ok, reason } = await this.clear(device); return { ok, step: 'undo', reason, undone: ok }; }
       // Written down first, so a page that dies midway is still cleaned up.
       if (await this.report('mapping-on') !== true) return { ok: false, step: 'helper', reason: 'le Helper ne répond pas', undone: true };
       let step = 'keyboard', result = await this.call('addUsbDevice', { usbDevice: device });
-      if (result.ok) { step = 'mapping'; result = await this.write(device, mappings); }
+      // The whole list of the engine, shared by all keyboards, is replaced: only sent when a key needs it.
+      if (result.ok && turbos.length) { step = 'mapping'; result = await this.call('localStorageSetItem', { key: 'synapseTurbos', value: JSON.stringify(turbos) }); }
+      if (result.ok) { step = 'mapping'; result = await this.write(device, mappings, gamemode); }
       if (result.ok) { await this.report('mapping-accepted'); return { ok: true }; }
       await this.report(`${step}-refused`, result.reason);
       return { ok: false, step, reason: result.reason, undone: (await this.clear(device)).ok };

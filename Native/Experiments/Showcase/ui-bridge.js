@@ -41,7 +41,7 @@
   const middleware = new BroadcastChannel('usb_5426_542__mw');
   let recording = false, end;
   const record = on => { clearTimeout(end); if (on !== recording) { recording = on; middleware.postMessage({ chromaxRecording: on }); } };
-  addEventListener('pointerdown', e => record(!!e.target.closest?.('.keyboard_listen')), true);
+  addEventListener('pointerdown', e => record(!!e.target.closest?.('.keyboard_listen,.key-record-item')), true);
   addEventListener('keyup', () => { clearTimeout(end); if (recording) end = setTimeout(() => record(false), 800); }, true);
   addEventListener('blur', () => record(false));
   addEventListener('pagehide', () => record(false));
@@ -56,6 +56,33 @@
     const other = document.createElement('button'); other.id = 'chromax-other'; other.textContent = 'Passer à la vitrine ChromaX';
     other.addEventListener('click', () => helper.postMessage({ choose: 'simple' }));
     document.body.append(other);
+    // What has another name on a Mac, and what does not exist there (null: hidden).
+    const names = {
+      'RACCOURCIS WINDOWS': 'RACCOURCIS MAC', 'Désactiver la touche Windows': 'Désactiver la touche Cmd', 'Désactiver Alt + Tab': 'Désactiver Cmd + Tab', 'Désactiver Alt + F4': 'Désactiver Cmd + Q',
+      'Lancer le bloc-notes': 'Lancer TextEdit', 'Lancer l’outil Capture d’écran': "Capture d'écran", 'Lancer le gestionnaire des tâches': "Lancer le Moniteur d'activité", 'Ouvrir le menu Paramètres de l’utilitaire système': 'Ouvrir les Réglages Système',
+      'Ouvrez l’Explorateur de fichiers': 'Ouvrir le Finder', 'Zoom Avant Windows': 'Zoom avant', 'Zoom Arrière Windows': 'Zoom arrière', 'Appliquer en jeu uniquement': null, 'Programme': null, 'Lancer MSPaint': null, 'Lancez Windows Copilot.': null,
+      'Lancer le répertoire de l’utilisateur': null, 'Changer d’application': null, 'Ce PC': null, 'Augmenter la luminosité de l’écran': null, 'Diminuer la luminosité de l’écran': null, 'Zoom Avant Office': null, 'Zoom Arrière Office': null,
+    };
+    const rename = () => {
+      for (const area of document.querySelectorAll('.body-widgets,.keymap-component')) {
+        const walk = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+          const name = n.data.trim();
+          if (!Object.hasOwn(names, name)) continue;
+          if (names[name]) n.data = names[name];
+          else n.parentElement.closest('.check-item,.radio-item,.option')?.classList.add('chromax-off');
+        }
+      }
+      // The field of the hidden "Programme" choice.
+      for (const e of document.querySelectorAll('.launch-input.has-icon')) e.parentElement.classList.add('chromax-off');
+    };
+    let planned;
+    new MutationObserver(() => { planned ??= requestAnimationFrame(() => { planned = undefined; rename(); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    // Synapse only shows the icon of a tab when the page holds it, as Razer's own Mac pages do.
+    const icon = document.querySelector('link[rel~="icon"]');
+    if (icon) fetch(icon.href).then(r => r.ok ? r.blob() : Promise.reject()).then(blob => {
+      const reader = new FileReader(); reader.onload = () => { icon.href = reader.result; }; reader.readAsDataURL(blob);
+    }).catch(() => {});
     let lost = 0;
     const watch = setInterval(async () => {
       if (document.title !== 'Ornata Chroma') document.title = 'Ornata Chroma';
