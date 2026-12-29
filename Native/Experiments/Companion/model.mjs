@@ -23,13 +23,14 @@ export function health(helper, devices, catalog) {
   const colors = { ready: ['ok', 'Actives'], starting: ['wait', 'Démarrage en cours'], paused: ['unknown', 'En pause pendant cet essai'], failed: ['bad', 'Démarrage échoué'] }[helper?.colors] ?? ['unknown', 'Non vérifiées'];
   const chain = [
     ['Moteur Razer', ...(engine ? ['ok', 'Connecté'] : ['bad', 'Injoignable'])],
-    ['Helper ChromaX', ...(helper ? ['ok', 'En service'] : ['bad', 'Ne répond pas'])],
+    ['Helper ChromaX', ...(!helper ? ['bad', 'Ne répond pas'] : helper.helper ? ['ok', 'En service'] : ['wait', 'Redémarrage en cours'])],
     ['Ornata Chroma', ...(!engine ? ['unknown', 'Non vérifiée'] : ornata ? ['ok', 'Reconnue'] : ['bad', 'Non trouvée'])],
     ['Couleurs', ...colors],
   ].map(([name, state, text]) => ({ name, state, text }));
   let title = 'Ton Ornata est connectée', advice = '';
   if (!engine) [title, advice] = ['Synapse ne répond pas', 'Quitte complètement Razer, puis ouvre Synapse en premier.'];
   else if (!helper) [title, advice] = ["Le Helper ChromaX ne répond pas", 'Relance le Helper, puis vérifie à nouveau.'];
+  else if (!helper.helper) [title, advice] = ['Connexion en cours', 'Le Helper ChromaX rouvre sa liaison avec le clavier.'];
   else if (!ornata) [title, advice] = ["L'Ornata n'est pas détectée", 'Vérifie son câble USB, puis vérifie à nouveau.'];
   else if (helper.colors === 'failed') [title, advice] = ["Les couleurs n'ont pas démarré", 'Quitte complètement Razer, puis ouvre Synapse en premier.'];
   else if (helper.colors === 'starting') [title, advice] = ['Connexion en cours', 'Le démarrage peut prendre une minute.'];

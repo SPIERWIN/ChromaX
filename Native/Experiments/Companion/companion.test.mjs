@@ -21,29 +21,25 @@ test('plugged keyboards', () => {
   assert.deepEqual(plugged(null, catalog), []);
 });
 test('health never claims what was not checked', () => {
-  assert.deepEqual(states(health({ colors: 'ready' }, [ornata], catalog)), ['ok', 'ok', 'ok', 'ok']);
-  assert.deepEqual(states(health({}, [ornata], catalog)), ['ok', 'ok', 'ok', 'unknown']);
+  assert.deepEqual(states(health({ helper: true, colors: 'ready' }, [ornata], catalog)), ['ok', 'ok', 'ok', 'ok']);
+  assert.deepEqual(states(health({ helper: true }, [ornata], catalog)), ['ok', 'ok', 'ok', 'unknown']);
+  assert.deepEqual(states(health({ helper: false }, [ornata], catalog)), ['ok', 'wait', 'ok', 'unknown']);
   assert.deepEqual(states(health(null, null, catalog)), ['bad', 'bad', 'unknown', 'unknown']);
-  assert.match(health({ colors: 'ready' }, [], catalog).title, /pas détectée/);
-  assert.match(health({ colors: 'failed' }, [ornata], catalog).title, /couleurs/);
+  assert.match(health({ helper: true, colors: 'ready' }, [], catalog).title, /pas détectée/);
+  assert.match(health({ helper: true, colors: 'failed' }, [ornata], catalog).title, /couleurs/);
 });
 test('showcase choice follows the showcase helper', () => {
   const both = showcases({ mode: 'windows' }), one = showcases({ mode: 'simple' });
   assert.deepEqual([chosen(both, null), chosen(both, 'simple'), chosen(one, 'windows'), chosen(showcases({}), 'simple'), chosen(showcases(null), null)], ['windows', 'simple', 'simple', null, null]);
 });
-test('first page: opens the companion, then only it changes the showcase', async () => {
-  const run = async ({ state = 'ready', answers = true, seconds = .2 } = {}) => {
-    const said = [], opened = [], changed = [], channel = { postMessage() {} };
-    let stop; const watching = new Promise(r => { stop = r; });
-    class Choice { name = 'windows'; async enter(d) { changed.push(['enter', d]); } change(n, d) { changed.push([n, d]); stop(); } }
-    const running = start({ engine: { keyboard: async () => ({ state, device: state === 'ready' ? 'ornata' : undefined }) }, channel, Choice, guard: () => watching,
-      open: (...a) => { opened.push(a); if (answers) channel.onmessage({ data: { companion: 'ready' } }); },
-      report: async n => said.push(n), state: async () => ({ mode: 'windows' }), pause: () => new Promise(r => setTimeout(r, 1)), text() {}, seconds });
-    if (state !== 'no-api') { await new Promise(r => setTimeout(r, 40)); channel.onmessage({ data: { go: '/x' } }); channel.onmessage({ data: { choose: 'simple' } }); }
-    await running;
-    return { said, opened, changed };
+test('first page: lasting helper first, then the companion', async () => {
+  const run = async ({ api = { doMappingEngineAction() {} }, helper = true, answers = true } = {}) => {
+    const said = [], opened = [], channel = {};
+    await start({ api, channel, openHelper: q => opened.push(q), report: async n => said.push(n), state: async () => ({ helper }), text() {}, seconds: .03,
+      pause: () => new Promise(r => setTimeout(r, 1)), open: (...a) => { opened.push(a); if (answers) channel.onmessage({ data: { companion: 'ready' } }); } });
+    return { said, opened };
   };
-  assert.deepEqual(await run(), { said: ['host-ready', 'companion-opened', 'keyboard-found'], opened: [['/companion.html', 'chromax', WINDOW]], changed: [['enter', 'ornata'], ['simple', 'ornata']] });
-  assert.equal((await run({ answers: false })).said[1], 'companion-refused');
-  assert.deepEqual(await run({ state: 'no-api' }), { said: ['no-api'], opened: [], changed: [] });
+  assert.deepEqual(await run(), { said: ['host-ready', 'helper-open', 'companion-opened'], opened: ['?attach', ['/companion.html', 'chromax', WINDOW]] });
+  assert.deepEqual((await run({ helper: false, answers: false })).said, ['host-ready', 'helper-refused', 'companion-refused']);
+  assert.deepEqual(await run({ api: {} }), { said: ['no-api'], opened: [] });
 });

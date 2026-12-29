@@ -1,32 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// First page loaded by the Razer engine. Opens ChromaX the way Synapse opens Chroma (own window, own app_name),
-// then stays as the showcase helper: it alone changes the showcase and puts the keys back to normal.
-export const WINDOW = 'policy=5,tab_visible=0,app_name=chromax,width=1280,height=720,minimum_width=600,minimum_height=500,title=ChromaX,shouldFocus=1';
-export async function start({ engine, channel, open, report, state, pause, Choice, guard, text, seconds = 15 }) {
-  if ((await engine.keyboard()).state === 'no-api') { await report('no-api'); text('Cette page doit être ouverte par le Helper ChromaX, dans le moteur de Razer.'); return; }
+// First page loaded by the Razer engine, which destroys it after two minutes. It opens the lasting helper window of
+// the showcase, without a showcase, then ChromaX the way Synapse opens Chroma: own window, own app_name.
+export const WINDOW = 'policy=5,tab_visible=0,app_name=chromax,width=1280,height=720,minimum_width=600,minimum_height=500,title=ChromaX,shouldFocus=1,canHibernate=0';
+export async function start({ api, channel, open, openHelper, report, state, pause, text, seconds = 15 }) {
+  if (typeof api?.doMappingEngineAction !== 'function') { await report('no-api'); return text('Cette page doit être ouverte par le Helper ChromaX, dans le moteur de Razer.'); }
   await report('host-ready');
-  const choice = new Choice(engine, (await state())?.mode === 'windows', { go: page => channel.postMessage({ go: page }) });
-  // Watching starts before a showcase can change anything.
-  const watching = guard(engine, () => choice.name === 'windows');
-  let opened = false, device = null;
-  channel.onmessage = ({ data }) => {
-    if (data?.companion === 'ready') opened = true;
-    if (data?.choose && device) choice.change(data.choose, device);
-  };
+  const until = async check => { for (const end = Date.now() + seconds * 1000; Date.now() < end; await pause(200)) if (await check()) return true; return false; };
+  openHelper('?attach');
+  await report(await until(async () => (await state())?.helper) ? 'helper-open' : 'helper-refused');
+  let opened = false;
+  channel.onmessage = ({ data }) => { if (data?.companion === 'ready') opened = true; };
   open('/companion.html', 'chromax', WINDOW);
-  for (let left = seconds * 10; left > 0 && !opened; left--) await pause(100);
+  await until(() => opened);
   await report(opened ? 'companion-opened' : 'companion-refused');
-  text(opened ? 'ChromaX est ouvert. Garde cette fenêtre ouverte : elle relie la vitrine au clavier.' : "ChromaX n'a pas pu s'ouvrir. Le Terminal indique l'étape en cause.");
-  let stopped = false;
-  watching.then(() => { stopped = true; });
-  // ChromaX itself says that the keyboard is missing; here it is only awaited.
-  while (!stopped && !(device = (await engine.keyboard()).device ?? null)) await pause(2000);
-  if (device) { await report('keyboard-found'); await choice.enter(device); }
-  await watching;
-  text('ChromaX est arrêté. Tu peux fermer cette fenêtre.');
+  text(opened ? 'ChromaX est ouvert. Tu peux fermer cette fenêtre.' : "ChromaX n'a pas pu s'ouvrir. Le Terminal indique l'étape en cause.");
 }
-if (typeof window !== 'undefined') {
-  const [{ Engine }, { Choice, guard }, helper] = await Promise.all([import('/engine.mjs'), import('/landing.mjs'), import('/helper.mjs')]);
-  await start({ ...helper, Choice, guard, engine: new Engine(window.apiElectron, helper.report), channel: new BroadcastChannel('chromax-542'),
+if (typeof window !== 'undefined')
+  await start({ ...await import('/helper.mjs'), api: window.apiElectron, channel: new BroadcastChannel('chromax-542'),
     open: window.open.bind(window), text: message => { document.querySelector('p').textContent = message; } });
-}

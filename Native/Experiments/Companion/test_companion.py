@@ -22,8 +22,8 @@ class Test(unittest.TestCase):
         return r.status, body, kind
     def test_companion_and_showcase_together(self):
         for route in showcase.FILES: self.assertEqual(self.get(route)[0], 200, route)
-        self.assertIn(b'data-companion', self.get('/')[1])
-        self.assertIn(b'class Choice', self.get('/landing.mjs')[1])
+        self.assertIn(b'companion-landing.mjs', self.get('/')[1])
+        self.assertEqual(self.get('/helper')[1], (showcase.BASE/'landing.html').read_bytes())
         self.assertEqual(self.get('/catalog.json')[2], 'application/json')
     def test_refusals(self):
         self.assertEqual(self.get('/companion.html', Host='evil.example')[0], 403)

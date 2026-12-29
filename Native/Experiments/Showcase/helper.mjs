@@ -9,4 +9,15 @@ export const page = async (action, id, extra) => {
 };
 // null when the helper is gone.
 export const state = async () => { try { const r = await get('/state'); return r.ok ? await r.json() : null; } catch { return null; } };
+// Answers at the next change, or after 15 s. Unlike timers, this is not slowed down in a hidden window.
+export const change = async () => { try { const r = await get('/state/next'); return r.ok ? await r.json() : null; } catch { return null; } };
+// Razer destroys a hidden window after two minutes, unless its name ends with _mw and it asks to stay.
+const SERVICE = 'policy=7,tab_visible=0,browser_visible=0,canHibernate=0';
+export const openHelper = (extra = '') => window.open(location.origin + '/helper' + extra, 'chromax_542_mw', SERVICE);
+// Called by the showcase: reopens the helper window if it is gone.
+let asked = 0;
+export const revive = s => {
+  if (!s || s.stopping || s.helper || Date.now() - asked < 30000) return false;
+  asked = Date.now(); openHelper('?attach'); return true;
+};
 export const pause = ms => new Promise(r => setTimeout(r, ms));

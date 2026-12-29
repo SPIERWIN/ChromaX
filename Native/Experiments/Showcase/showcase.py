@@ -11,10 +11,12 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
+    'helper-open': 'fenêtre de service du Helper ouverte, sans mise en veille',
+    'helper-refused': 'ATTENTION: fenêtre de service refusée; le Helper sera coupé par Razer après 2 min',
     'no-api': 'ECHEC: la page est ouverte hors du moteur Razer',
     'tab-opened': "ONGLET: la vitrine est ouverte, onglet demandé dans Synapse, encore ouvert après 8 s",
     'tab-lost': "ECHEC: l'onglet s'est refermé tout de suite; voir le journal de Razer",
@@ -36,9 +38,16 @@ STOP = False
 
 class State:
     def __init__(self, files, mode='simple'):
-        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False
+        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
         self.seen = set(); self.lock = threading.Lock()
 
+    def public(self):
+        with self.lock:
+            return {'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
+                    'helper': time.monotonic() - self.helper < HELPER_SILENCE}
+
+# The helper page always has a request waiting, renewed every 15 s.
+WAIT, HELPER_SILENCE = 15, 20
 def load():
     return {route: (BASE/name).read_bytes() for route, name in FILES.items()}
 
@@ -67,8 +76,12 @@ def handler(state):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
             if path == '/state':
-                with state.lock: body = {'page': state.page is not None, 'openings': state.openings, 'mapping': state.mapping, 'stopping': state.stopping, 'mode': state.mode}
-                return self.reply(200, json.dumps(body).encode(), 'application/json')
+                return self.reply(200, json.dumps(state.public()).encode(), 'application/json')
+            if path == '/state/next':
+                state.helper = time.monotonic(); before = state.public()
+                until(lambda: state.public() != before or state.stopping, WAIT)
+                state.helper = time.monotonic()
+                return self.reply(200, json.dumps(state.public()).encode(), 'application/json')
             if path in ('/page/open', '/page/close'):
                 page = query.get('id', [''])[0]
                 if not re.fullmatch(r'[0-9a-f-]{36}', page): return self.reply(400)

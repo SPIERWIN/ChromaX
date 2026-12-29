@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { revive } from './helper.mjs';
 import { CHANNEL, GROUPS, PAGES, STORE, chosen, health, plugged, search, showcases } from './model.mjs';
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
@@ -8,7 +9,7 @@ const pair = (tag, strong, span, cls) => { const e = node(tag, '', cls); e.appen
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(Error('délai dépassé')), ms))]);
 
 async function helperState() {
-  if (demo) return { colors: 'ready', mode: 'windows' };
+  if (demo) return { colors: 'ready', mode: 'windows', helper: true };
   try { const r = await get('/state'); return r.ok ? await r.json() : null; } catch { return null; }
 }
 async function engineDevices() {
@@ -51,6 +52,7 @@ async function check() {
   // Redrawn only when something changed, so that a regular check disturbs neither reading nor the keyboard focus.
   const now = JSON.stringify([h, list, showcases(helper), stored()]);
   current = helper;
+  if (!demo && devices) revive(helper);
   if (now === shown) return;
   shown = now;
   $('health-title').textContent = h.title; $('advice').textContent = h.advice;
@@ -81,12 +83,12 @@ $('showcase').addEventListener('change', async e => {
     channel.close(); changing = false;
   }
   showShowcase();
-  if (chosen(showcases(current), stored()) !== name) $('open-note').textContent = "La vitrine n'a pas changé. Vérifie que la fenêtre du Helper est ouverte.";
+  if (chosen(showcases(current), stored()) !== name) $('open-note').textContent = "La vitrine n'a pas changé. Réessaie dans quelques secondes.";
 });
 $('open').addEventListener('click', () => {
   if (demo) { $('open-note').textContent = "Dans Synapse, la vitrine s'ouvrirait ici en onglet."; return; }
   // Same options as the tab confirmed in Synapse on 2026-12-29 (Wiki/14).
-  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1');
+  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1,canHibernate=0');
 });
 await check();
 if (!demo) {

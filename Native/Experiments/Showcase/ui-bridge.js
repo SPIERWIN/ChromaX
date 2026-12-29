@@ -60,6 +60,7 @@
     const watch = setInterval(async () => {
       if (document.title !== 'Ornata Chroma') document.title = 'Ornata Chroma';
       const state = await fetch('/state').then(r => r.json()).catch(() => null);
+      import('/helper.mjs').then(h => h.revive(state));
       lost = state && !state.stopping ? 0 : lost + 1;
       if (lost >= 3) { clearInterval(watch); show('Le Helper ChromaX est arrêté. Les touches ne peuvent plus être changées ici.', false, true); }
     }, 1500);

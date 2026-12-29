@@ -21,7 +21,7 @@ python3 companion.py --check   # vérifie le moteur, n'ouvre rien
 python3 companion.py           # puis ouvrir Synapse
 ```
 
-`COMPAGNON` dans le Terminal dit que la page est chargée ; la fenêtre séparée se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause. « Ouvrir la vitrine » ouvre la vitrine choisie en onglet de Synapse. La petite fenêtre « Helper ChromaX » doit rester ouverte : elle relie la vitrine au clavier et remet les touches en état.
+`COMPAGNON` dans le Terminal dit que la page est chargée ; la fenêtre séparée se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause. « Ouvrir la vitrine » ouvre la vitrine choisie en onglet de Synapse. La liaison avec le clavier passe par la fenêtre de service cachée de la vitrine, que l'écran rouvre si elle disparaît.
 
 Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `companion.html?demo`.
 
@@ -29,7 +29,8 @@ Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `com
 
 `companion.py` est le serveur de la vitrine (`Native/Experiments/Showcase`), avec une autre première page et l'écran ChromaX en plus. L'écran relit l'état toutes les 5 secondes :
 
-- `mode` dans `GET /state` : `windows` = les deux vitrines sont disponibles, `simple` = seulement la vitrine maison, absent = aucune.
+- `helper` dans `GET /state` : la fenêtre de service répond.
+- `mode` : `windows` = les deux vitrines sont disponibles, `simple` = seulement la vitrine maison, absent = aucune.
 - Le choix est lu dans `localStorage`, clé `chromax-542-showcase`. Pour en changer, l'écran envoie `{choose: 'windows'}` ou `{choose: 'simple'}` sur le `BroadcastChannel` `chromax-542` et attend que la fenêtre du Helper l'enregistre : elle remet d'abord les touches en état. L'écran n'écrit jamais ce choix lui-même.
 - Adresses : `/synapse/products/542/ui/` (Portage) et `/showcase.html` (Fait maison).
 
