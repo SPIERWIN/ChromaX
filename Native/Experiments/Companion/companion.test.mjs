@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { start, WINDOW } from './landing.mjs';
+import { start, TAB, WINDOW } from './landing.mjs';
 import { GROUPS, chosen, health, plugged, search, showcases } from './model.mjs';
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url))).keyboards;
 const ornata = { vendorId: 5426, productId: 542, deviceContainerId: 'a' };
@@ -33,13 +33,15 @@ test('showcase choice follows the showcase helper', () => {
   assert.deepEqual([chosen(both, null), chosen(both, 'simple'), chosen(one, 'windows'), chosen(showcases({}), 'simple'), chosen(showcases(null), null)], ['windows', 'simple', 'simple', null, null]);
 });
 test('first page: lasting helper first, then the companion', async () => {
-  const run = async ({ api = { doMappingEngineAction() {} }, helper = true, answers = true } = {}) => {
+  const run = async ({ api = { doMappingEngineAction() {} }, helper = true, answers = 'chromax' } = {}) => {
     const said = [], opened = [], channel = {};
     await start({ api, channel, openHelper: q => opened.push(q), report: async n => said.push(n), state: async () => ({ helper }), text() {}, seconds: .03,
-      pause: () => new Promise(r => setTimeout(r, 1)), open: (...a) => { opened.push(a); if (answers) channel.onmessage({ data: { companion: 'ready' } }); } });
+      pause: () => new Promise(r => setTimeout(r, 1)), open: (...a) => { opened.push(a); if (a[1] === answers) channel.onmessage({ data: { companion: 'ready' } }); } });
     return { said, opened };
   };
-  assert.deepEqual(await run(), { said: ['host-ready', 'helper-open', 'companion-opened'], opened: ['?attach', ['/companion.html', 'chromax', WINDOW]] });
-  assert.deepEqual((await run({ helper: false, answers: false })).said, ['host-ready', 'helper-refused', 'companion-refused']);
+  assert.deepEqual(await run(), { said: ['host-ready', 'helper-open', 'companion-tab'], opened: ['?attach', ['/companion.html', 'chromax', TAB]] });
+  const refused = await run({ answers: 'chromax_window' });
+  assert.deepEqual([refused.said.slice(2), refused.opened[2]], [['companion-tab-refused', 'companion-opened'], ['/companion.html', 'chromax_window', WINDOW]]);
+  assert.deepEqual((await run({ helper: false, answers: null })).said, ['host-ready', 'helper-refused', 'companion-tab-refused', 'companion-refused']);
   assert.deepEqual(await run({ api: {} }), { said: ['no-api'], opened: [] });
 });

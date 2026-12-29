@@ -1,12 +1,12 @@
 # ChromaX, compagnon de Synapse (essai)
 
-Une fenêtre ChromaX séparée, ouverte dans le moteur Razer comme l'est Chroma. Elle montre l'état de la connexion, les claviers branchés, le choix de vitrine et la compatibilité des claviers Razer sur Mac.
+ChromaX s'ouvre en onglet de Synapse, à la demande d'Erwin. Si l'onglet est refusé, il s'ouvre dans sa propre fenêtre, comme Chroma. L'écran montre l'état de la connexion, les claviers branchés, le choix de vitrine et la compatibilité des claviers Razer sur Mac.
 
-**État au 29/12/2026 :** sur le Mac d'essai (AppEngine 4.4.25.194), ChromaX s'est ouvert dans sa propre fenêtre à côté de Synapse et a tenu plus de 5 minutes. L'Ornata y est reconnue et « Ouvrir la vitrine » a ouvert le portage en onglet. L'écran est validé par Erwin sur aperçu.
+**État au 29/12/2026 :** sur le Mac d'essai (AppEngine 4.4.25.194), ChromaX s'est ouvert dans sa propre fenêtre à côté de Synapse et a tenu plus de 5 minutes. L'Ornata y est reconnue et « Ouvrir la vitrine » a ouvert le portage en onglet. Erwin a confirmé la bascule entre les deux vitrines. **L'ouverture en onglet n'a pas encore été essayée sur le Mac.**
 
 ## Comment Chroma s'ouvre
 
-Lu dans les pages publiques de Synapse pour Mac. Synapse et Chroma tournent dans le même moteur. Synapse ouvre Chroma avec `window.open` et les options `policy=5,app_name=chroma-app`, une taille et un titre. ChromaX fait la même demande avec `app_name=chromax` (`landing.mjs`).
+Lu dans les pages publiques de Synapse pour Mac. Synapse et Chroma tournent dans le même moteur. Synapse ouvre Chroma avec `window.open` et les options `policy=5,app_name=chroma-app`, une taille et un titre. ChromaX fait la même demande avec `app_name=chromax` pour sa fenêtre de secours. Pour son onglet, il reprend la demande de la vitrine (`attachToWindow=synapse`) (`landing.mjs`).
 
 - **Le lanceur de Synapse** a une liste d'applications écrite dans le code de Razer (Chroma, Synapse, Streamer Companion, Virtual Ring Light). ChromaX n'y apparaîtra pas sans modifier les pages de Razer, ce que ce projet ne fait pas. C'est le Helper qui l'ouvre.
 - **Le Dock** garde une seule entrée « Razer » pour toutes les fenêtres : `SetWindowAppId`, qui les sépare, n'est pas pris en charge sur Mac.
@@ -21,7 +21,7 @@ python3 companion.py --check   # vérifie le moteur, n'ouvre rien
 python3 companion.py           # puis ouvrir Synapse
 ```
 
-`COMPAGNON` dans le Terminal dit que la page est chargée ; la fenêtre séparée se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause. « Ouvrir la vitrine » ouvre la vitrine choisie en onglet de Synapse. La liaison avec le clavier passe par la fenêtre de service cachée de la vitrine, que l'écran rouvre si elle disparaît.
+`COMPAGNON` dans le Terminal dit que la page est chargée ; son emplacement se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause. « Ouvrir la vitrine » ouvre la vitrine choisie en onglet de Synapse. La liaison avec le clavier passe par la fenêtre de service cachée de la vitrine, que l'écran rouvre si elle disparaît.
 
 Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `companion.html?demo`.
 

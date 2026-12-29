@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--bg:#0e0f0e;--panel:#181a18;--raised:#232623;--line:#343834;--text:#edf0ec;--dim:#a1a89f;--on:#44d62c;--warn:#f2b33d;--bad:#ff7a66}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+html{height:100%}
+body{margin:0;height:100%;min-height:640px;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 h1,h2,p,ul,ol,fieldset{margin:0;padding:0;border:0}ul,ol{list-style:none}
 .hidden{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 [hidden]{display:none!important}
@@ -13,7 +13,7 @@ button,input[type=search]{font:inherit;color:inherit;background:var(--raised);bo
 button{cursor:pointer}button:hover:enabled{border-color:var(--dim)}button:disabled{opacity:.5;cursor:default}
 .main:enabled{background:var(--on);border-color:var(--on);color:#071004;font-weight:600}
 :focus-visible{outline:2px solid var(--text);outline-offset:2px}
-main{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(320px,5fr) 7fr;gap:12px;padding:12px 24px}
+main{flex:1;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(290px,5fr) 7fr;gap:12px;padding:12px 24px}
 section{background:var(--panel);border-radius:6px;padding:14px 18px}
 #health{grid-column:1/-1}
 #health h2{font-size:22px}
@@ -45,8 +45,8 @@ section{background:var(--panel);border-radius:6px;padding:14px 18px}
 #keyboards li{display:flex;gap:12px;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--line)}
 #keyboards span{color:var(--dim);text-align:right}#keyboards .here{color:var(--on)}
 footer{padding:0 24px 8px;color:var(--dim);font-size:12px}
-@media(max-width:860px){
-  html,body{height:auto}
+@media(max-width:700px){
+  body{height:auto}
   main{display:block}main>*{margin-bottom:16px}
   #chain{grid-template-columns:1fr 1fr;row-gap:16px}#chain li:nth-child(2)::after{display:none}
   #keyboards{max-height:420px}
