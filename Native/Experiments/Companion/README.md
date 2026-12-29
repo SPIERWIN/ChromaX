@@ -2,14 +2,14 @@
 
 Une fenêtre ChromaX séparée, ouverte dans le moteur Razer comme l'est Chroma. Elle montre l'état de la connexion, les claviers branchés, le choix de vitrine et la compatibilité des claviers Razer sur Mac.
 
-**État au 29/12/2026 :** l'écran est validé par Erwin sur aperçu. La page, le serveur et la bascule entre les deux vitrines sont testés sans matériel. **La fenêtre n'a pas encore été ouverte sur un vrai Mac.**
+**État au 29/12/2026 :** sur le Mac d'essai (AppEngine 4.4.25.194), ChromaX s'est ouvert dans sa propre fenêtre à côté de Synapse et a tenu plus de 5 minutes. L'Ornata y est reconnue et « Ouvrir la vitrine » a ouvert le portage en onglet. L'écran est validé par Erwin sur aperçu.
 
 ## Comment Chroma s'ouvre
 
 Lu dans les pages publiques de Synapse pour Mac. Synapse et Chroma tournent dans le même moteur. Synapse ouvre Chroma avec `window.open` et les options `policy=5,app_name=chroma-app`, une taille et un titre. ChromaX fait la même demande avec `app_name=chromax` (`landing.mjs`).
 
 - **Le lanceur de Synapse** a une liste d'applications écrite dans le code de Razer (Chroma, Synapse, Streamer Companion, Virtual Ring Light). ChromaX n'y apparaîtra pas sans modifier les pages de Razer, ce que ce projet ne fait pas. C'est le Helper qui l'ouvre.
-- **À vérifier sur le Mac :** que le moteur accepte un `app_name` inconnu, et ce que montrent le Dock et l'icône.
+- **Le Dock** garde une seule entrée « Razer » pour toutes les fenêtres : `SetWindowAppId`, qui les sépare, n'est pas pris en charge sur Mac.
 
 ## Essai sur le Mac
 

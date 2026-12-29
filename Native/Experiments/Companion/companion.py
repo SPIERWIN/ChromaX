@@ -8,8 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent/'Showcase'))
 import showcase
 # Same server, same safeguards as the showcase: only the first page changes, and the companion is added.
 showcase.FILES.update({'/': '../Companion/landing.html', '/companion-landing.mjs': '../Companion/landing.mjs',
-                       **{'/' + n: '../Companion/' + n for n in ('companion.html', 'companion.css', 'companion.mjs', 'model.mjs', 'catalog.json')}})
-showcase.KINDS['.json'] = 'application/json'
+                       **{'/' + n: '../Companion/' + n for n in ('companion.html', 'companion.css', 'companion.mjs', 'model.mjs', 'catalog.json', 'icon.svg')}})
+showcase.KINDS.update({'.json': 'application/json', '.svg': 'image/svg+xml'})
 showcase.STATUS.update({
     'companion-opened': "COMPAGNON: la page ChromaX est chargée; la fenêtre séparée se vérifie à l'œil",
     'companion-refused': "ECHEC: la fenêtre ChromaX ne s'est pas ouverte",

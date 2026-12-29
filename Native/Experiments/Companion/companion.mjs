@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { revive } from './helper.mjs';
 import { CHANNEL, GROUPS, PAGES, STORE, chosen, health, plugged, search, showcases } from './model.mjs';
+document.title = 'ChromaX'; // The Razer window only shows a title that changes after loading.
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
 const get = path => fetch(path, { credentials: 'omit', cache: 'no-store', redirect: 'error' });
