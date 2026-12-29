@@ -10,9 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-enum { VENDOR = 5426, PRODUCT = 542, REPORT = 90, MOST = 16, TRANSACTION = 0x3F, NORMAL = 0, DRIVER = 3 };
+enum { VENDOR = 5426, PRODUCT = 542, REPORT = 90, MOST = 16, NORMAL = 0, DRIVER = 3 };
 static IOHIDDeviceRef devices[MOST], control;
 static CFIndex count;
+static int details;
 static volatile sig_atomic_t stopped;
 static CFAbsoluteTime began;
 
@@ -24,18 +25,26 @@ static int number(IOHIDDeviceRef device, CFStringRef name) {
 }
 static uint8_t check(const uint8_t *data) { uint8_t sum = 0; for (int i = 2; i < 88; i++) sum ^= data[i]; return sum; }
 // Class 0, two arguments. answer: filled when the keyboard confirms this very command. Razer talks to it too, hence the tries.
+static const uint8_t TRANSACTIONS[] = { 0x3F, 0xFF, 0x02 };
 static int ask(uint8_t command, uint8_t argument, uint8_t answer[2]) {
-  for (int i = 0; i < 8; i++) {
-    uint8_t data[REPORT] = { 0, TRANSACTION, 0, 0, 0, 2, 0, command, argument };
+  for (int i = 0; i < 12; i++) {
+    uint8_t transaction = TRANSACTIONS[i % 3], data[REPORT] = { 0, transaction, 0, 0, 0, 2, 0, command, argument };
     data[88] = check(data);
-    if (IOHIDDeviceSetReport(control, kIOHIDReportTypeFeature, 0, data, REPORT) == kIOReturnSuccess) {
-      usleep(30000);
-      uint8_t back[REPORT + 1] = { 0 }; CFIndex size = sizeof back;
-      if (IOHIDDeviceGetReport(control, kIOHIDReportTypeFeature, 0, back, &size) == kIOReturnSuccess && size >= REPORT
-          && back[0] == 2 && back[1] == TRANSACTION && back[6] == 0 && back[7] == command && back[88] == check(back)) {
-        answer[0] = back[8]; answer[1] = back[9];
-        return 1;
-      }
+    IOReturn sent = IOHIDDeviceSetReport(control, kIOHIDReportTypeFeature, 0, data, REPORT), got = kIOReturnSuccess;
+    usleep(30000);
+    uint8_t whole[REPORT + 2] = { 0 }; CFIndex size = REPORT + 1;
+    if (sent == kIOReturnSuccess) got = IOHIDDeviceGetReport(control, kIOHIDReportTypeFeature, 0, whole, &size);
+    // The number of the report, 0, may come first.
+    for (int shift = 0; shift < 2 && sent == kIOReturnSuccess && got == kIOReturnSuccess; shift++) {
+      const uint8_t *back = whole + shift;
+      if (back[0] != 2 || back[1] != transaction || back[6] || back[7] != command || back[88] != check(back)) continue;
+      answer[0] = back[8]; answer[1] = back[9];
+      return 1;
+    }
+    if (details) {
+      printf("  essai %d, transaction %02x : envoi 0x%08x, lecture 0x%08x, taille %ld :", i + 1, transaction, (unsigned)sent, (unsigned)got, (long)size);
+      for (int j = 0; j < 10; j++) printf(" %02x", whole[j]);
+      puts("");
     }
     usleep(70000);
   }
@@ -87,6 +96,7 @@ int main(int argc, char **argv) {
   int watch = argc == 3 && !strcmp(argv[1], "watch") ? atoi(argv[2]) : 0;
   if (!(watch >= 1 && watch <= 180) && !(argc == 2 && (!strcmp(argv[1], "read") || !strcmp(argv[1], "normal")))) return fputs("fn-trial read | watch 1-180 | normal\n", stderr), 2;
   if (!find()) return fputs("Ornata introuvable\n", stderr), 11;
+  details = !strcmp(argv[1], "read");
   int before = mode();
   printf("mode actuel : %d\n", before);
   if (!strcmp(argv[1], "read")) return before < 0 ? 12 : 0;
