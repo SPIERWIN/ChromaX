@@ -29,6 +29,21 @@ Les couleurs démarrent d'abord. Après leur « PRET », ChromaX ouvre son ongle
 
 Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `companion.html?demo`.
 
+## Installer
+
+`install.py` installe ChromaX comme service de la session macOS : il attend Synapse, sans le lancer. Il remplace le service des couleurs seules (`SameRuntime`), qui doit déjà être installé.
+
+```sh
+python3 install.py install             # affiche le plan, n'écrit rien
+python3 install.py install --confirm   # quitter Razer avant
+python3 install.py undo --confirm      # remet le service des couleurs
+```
+
+- Fichiers et journal : `~/Library/Application Support/OrnataChroma/ChromaX`, service `local.chromax.helper`.
+- L'ancien service reste dans `SameRuntime`, sa déclaration dans `service-avant-chromax.plist`. En cas d'échec, il est remis automatiquement.
+- Relancer la commande met à jour ChromaX et garde la version précédente dans `ChromaX.ancien-<date>`.
+- Tant que ChromaX est installé, ne pas utiliser `SameRuntime/install_helper.py` : les deux services se gêneraient.
+
 ## Lien avec les vitrines et les couleurs
 
 `companion.py` est `Showcase/combined.py` avec l'écran ChromaX en plus. L'écran relit l'état toutes les 5 secondes :
@@ -58,4 +73,5 @@ Les noms viennent de la liste Mac de Razer ou des identifiants d'OpenRazer. Aucu
 ```sh
 node --test companion.test.mjs
 python3 -B test_companion.py
+python3 -B test_install.py
 ```
