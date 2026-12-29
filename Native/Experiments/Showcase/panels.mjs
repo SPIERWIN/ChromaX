@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Two panels shown over the official page: choosing an application, and recording macros.
+// Panels shown over the official page: choosing an application and recording macros.
 const make = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
 function panel(title) {
   const box = make('dialog', { className: 'chromax-panel' }, make('h2', { textContent: title }));

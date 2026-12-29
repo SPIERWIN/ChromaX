@@ -68,10 +68,15 @@
       if (typeof data?.chromaxOwnMacros === 'boolean') { ours = data.chromaxOwnMacros; rename(); }
     });
     const helper = new BroadcastChannel('chromax-542');
-    helper.onmessage = async ({ data }) => { if (data?.go) { await tell('close'); location.replace(data.go + '?place=tab'); } };
-    const other = document.createElement('button'); other.id = 'chromax-other'; other.textContent = 'Passer à la vitrine ChromaX';
+    helper.onmessage = async ({ data }) => { if (data?.panel === 'lights') return void card.then(c => c.show());
+      if (data?.go) { await tell('close'); location.replace(data.go + '?place=tab'); } };
+    const other = document.createElement('button'); other.textContent = 'Passer à la vitrine ChromaX';
     other.addEventListener('click', () => helper.postMessage({ choose: 'simple' }));
-    document.body.append(other);
+    // The frame of the lights at the top of the keyboard.
+    let lights;
+    const card = import('/lights-card.mjs').then(c => { lights = c; c.place(); return c; });
+    if (new URLSearchParams(location.search).get('panel') === 'lights') card.then(c => c.show()); // Asked by ChromaX.
+    const tools = document.createElement('div'); tools.id = 'chromax-tools'; tools.append(other); document.body.append(tools);
     // What has another name on a Mac, and what does not exist there (null: hidden).
     const names = {
       'RACCOURCIS WINDOWS': 'RACCOURCIS MAC', 'Désactiver la touche Windows': 'Désactiver la touche Cmd', 'Désactiver Alt + Tab': 'Désactiver Cmd + Tab', 'Désactiver Alt + F4': 'Désactiver Cmd + Q',
@@ -101,7 +106,7 @@
       }
     };
     let planned;
-    new MutationObserver(() => { planned ??= requestAnimationFrame(() => { planned = undefined; rename(); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(() => { planned ??= requestAnimationFrame(() => { planned = undefined; rename(); lights?.place(); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
     // Synapse only shows the icon of a tab when the page holds it, as Razer's own Mac pages do.
     const icon = document.querySelector('link[rel~="icon"]');
     if (icon) fetch(icon.href).then(r => r.ok ? r.blob() : Promise.reject()).then(blob => {

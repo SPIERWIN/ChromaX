@@ -13,6 +13,8 @@ EXEC=RAZER/'Contents/MacOS/Razer'
 ASAR=RAZER/'Contents/Resources/app.asar'
 ASAR_HASH='9b07b3318a5756a6ebf45dcab0c419b2c2bab312f17a953801e2dcbbaf7a9751'
 ROOT=Path.home()/'Library/Application Support/OrnataChroma'
+# Chromium's lock: a link whose target ends with the pid of the main instance.
+INSTANCE=Path.home()/'Library/Application Support/Razer/RazerAppEngine/User Data/Default/SingletonLock'
 ORIGIN='apps-mac.razer.com'
 PREFIX='/synapse/products/542/mw/'
 PORT=3000
@@ -105,6 +107,10 @@ def engine_is(pid,alone=True):
             return good==[pid] and not (alone and others)
         pause(2)
     return False
+def main_instance():
+    """Pid of the Razer that receives the launches of the others, None when there is none yet."""
+    try:return int(os.readlink(INSTANCE).rsplit('-',1)[1])
+    except (OSError,IndexError,ValueError):return None
 def alive(pid):
     try:os.kill(pid,0);return True
     except ProcessLookupError:return False
@@ -221,6 +227,8 @@ def run_session(pid,data,open_chroma):
     try:
         # Never spawn our own application when the official process is absent.
         if not engine_is(pid):raise RuntimeError('AppEngine officiel a changé ou reste invérifiable; abandon')
+        # Launched before Synapse holds the lock, ours would become the main instance (Mac restart of 2026-12-29).
+        if main_instance()!=pid:raise Retryable('Synapse pas encore instance principale')
         child=native_launch('jstestrzdevice-tab')
         log('fenêtre locale native demandée au processus officiel')
         if not wait_launch(child,pid,session):return False
@@ -290,7 +298,7 @@ def main():
     with guard.open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if any((ROOT/n).exists() for n in ('original','runtime-state.json')):raise RuntimeError('récupération du portage local en attente')
-        seen=None;first=time.monotonic();attempted=set();warned=None
+        seen=None;first=time.monotonic();attempted=set();warned=waiting=None
         log('attente du vrai Synapse officiel; ne lance aucun Razer')
         while not STOP:
             snapshot=processes()
@@ -303,7 +311,12 @@ def main():
             good,other=snapshot
             if len(good)==1 and not other and good[0] not in attempted:
                 pid=good[0]
-                if not seen or seen[0]!=pid:seen=(pid,time.monotonic())
+                if main_instance()!=pid:
+                    # Synapse opens slowly after a Mac restart: its 7 s only start once it is the main instance.
+                    seen=None
+                    if waiting is None or waiting[0]!=pid:waiting=(pid,time.monotonic(),False);log('Synapse démarre; attente qu’il devienne l’instance principale')
+                    elif not waiting[2] and time.monotonic()-waiting[1]>300:waiting=(pid,waiting[1],True);log('ATTENTION: Synapse n’est toujours pas l’instance principale après 5 min; quitter complètement Razer, puis ouvrir Synapse')
+                elif not seen or seen[0]!=pid:seen=(pid,time.monotonic())
                 elif time.monotonic()-seen[1]>=7:
                     attempted.add(pid)
                     try:ok=initialise(pid,data,args.open_chroma_after_ready)

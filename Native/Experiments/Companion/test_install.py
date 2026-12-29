@@ -17,10 +17,13 @@ class Test(unittest.TestCase):
         (p.old_directory/'node_modules').mkdir()
         (p.old_directory/base.MARKER).write_text(json.dumps({'schema': 1, 'files': {n: base.digest(p.old_directory/n) for n in base.ITEMS}, 'python': '/usr/bin/python3', 'node': '/usr/bin/node'}))
         p.old_plist.write_bytes(base.plist_bytes(p.old_directory, Path('/usr/bin/python3'), False))
-        self.old = p.old_plist.read_bytes(); self.services = {base.LABEL}; self.fail = None; self.checked = []
+        self.old = p.old_plist.read_bytes(); self.services = {base.LABEL}; self.fail = None; self.checked = []; self.built = []; self.no_lights = False
         def cmd(args, **_):
             args = [str(a) for a in args]
             if args[-1] == '--check': return self.checked.append(args)
+            if args[-1] == '--build':
+                if self.no_lights: raise subprocess.CalledProcessError(1, args)
+                return self.built.append(args)
             if args[1] == 'bootout': return self.services.discard(args[2].split('/')[-1])
             label = plistlib.loads(Path(args[3]).read_bytes())['Label']
             if label == self.fail: self.fail = None; raise RuntimeError('refus de launchd')
@@ -44,6 +47,11 @@ class Test(unittest.TestCase):
         out = subprocess.run([sys.executable, '-B', '-c', code], cwd=self.places.directory/'Companion', capture_output=True, text=True, check=True, env={'PATH': '/usr/bin'}).stdout
         self.assertTrue(out.startswith('True ' + str(self.places.directory)), out)
         self.assertFalse(list(self.places.directory.rglob('*test*')))
+    def test_lights_are_optional(self):
+        self.no_lights = True
+        with contextlib.redirect_stderr(io.StringIO()) as said: chromax.install(self.places)
+        self.assertEqual(self.services, {chromax.LABEL}); self.assertIn('LED', said.getvalue()); self.assertEqual(self.built, [])
+        self.no_lights = False; chromax.install(self.places); self.assertTrue(self.built[0][-2].endswith('Showcase/led.py'))
     def test_failed_service_brings_the_old_one_back(self):
         self.fail = chromax.LABEL
         with self.assertRaisesRegex(RuntimeError, 'launchd'): chromax.install(self.places)

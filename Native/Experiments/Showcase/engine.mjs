@@ -108,7 +108,9 @@ export class Engine {
   // Empties the list for a moment; the helper still knows that a change is under way.
   pause(device) { return this.serial(() => this.write(device, [])); }
   undo(device) { return this.serial(() => this.clear(device)); }
+  // onClear: what must also end when the keys go back to normal.
   async clear(device) {
+    try { await this.onClear?.(); } catch {}
     if (this.repeating) { await this.call('stopRunningTurbosAndMacros', { usbDevice: device }); this.repeating = false; }
     // An empty list neutralises the mapping even if the deletion is refused, and the reverse.
     const emptied = await this.write(device, []);

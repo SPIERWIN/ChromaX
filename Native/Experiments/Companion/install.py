@@ -11,7 +11,7 @@ sys.path.insert(0, str(SOURCE/'SameRuntime'))
 import install_helper as base
 from install_helper import abort, digest, regular
 LABEL = 'local.chromax.helper'
-KINDS = {'.py', '.mjs', '.js', '.css', '.html', '.json', '.svg'}
+KINDS = {'.c', '.py', '.mjs', '.js', '.css', '.html', '.json', '.svg'}
 MARKER = 'installed.json'
 
 def wanted(source):
@@ -21,6 +21,9 @@ def wanted(source):
         names += [f'{folder}/{p.name}' for p in sorted((source/folder).iterdir())
                   if p.suffix in KINDS and '.test.' not in p.name and not p.name.startswith('test_') and p.name != 'install.py']
     return names
+
+def version(source):
+    return json.loads((source/'Companion/version.json').read_text())['version']
 
 class Places:
     def __init__(self, home):
@@ -89,6 +92,11 @@ def stage(places, source, python, open_chroma):
     except BaseException:
         shutil.rmtree(work); raise
 
+def build_lights(work, python):
+    """« ChromaX LED », apart from the versions: allowed once, it stays allowed. Without it, only the lights are missing."""
+    try: base.cmd([python, '-B', work/'Showcase/led.py', '--build'])
+    except (OSError, subprocess.SubprocessError) as e: print('ATTENTION : ChromaX LED non construit, les voyants (LED) du haut resteront éteints (' + type(e).__name__ + ').', file=sys.stderr)
+
 def install(places, source=SOURCE):
     base.private_dir(places.root); base.launch_dir(places.plist.parent)
     with base.lock_file(places.root/'same-runtime-install.lock'):
@@ -104,6 +112,7 @@ def install(places, source=SOURCE):
         work, record = stage(places, source, python, open_chroma)
         previous = None
         try:
+            build_lights(work, python)
             unload(LABEL if update else base.LABEL)
             # Taken by any running helper, also one started by hand.
             with base.lock_file(places.root/'runtime.lock'):
@@ -122,7 +131,7 @@ def install(places, source=SOURCE):
             raise
         finally:
             if work.exists(): shutil.rmtree(work)
-    print('ChromaX installé. Il attend Synapse, ouvert comme d’habitude.')
+    print(f'ChromaX {version(source)} installé. Il attend Synapse, ouvert comme d’habitude.')
 
 def restore(places, previous, update):
     """Back to the service that ran before this installation."""
@@ -159,7 +168,7 @@ def main(argv=None):
     p.add_argument('action', choices=('install', 'undo')); p.add_argument('--confirm', action='store_true', help='sans cette option, rien n’est écrit')
     args = p.parse_args(argv); places = Places(Path.home().resolve())
     if not args.confirm:
-        print(f'Plan (aucune écriture) : {args.action}\nDossier : {places.directory}\nService : {LABEL}, à la place de {base.LABEL} (gardé)\nFichiers : {len(wanted(SOURCE))}')
+        print(f'Plan (aucune écriture) : {args.action}\nVersion : {version(SOURCE)}\nDossier : {places.directory}\nService : {LABEL}, à la place de {base.LABEL} (gardé)\nFichiers : {len(wanted(SOURCE))}')
         return
     (install if args.action == 'install' else undo)(places)
 

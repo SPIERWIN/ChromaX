@@ -45,7 +45,7 @@ export async function guard(engine, keep = () => false, next = change) {
 const STORE = 'chromax-542-showcase';
 // Two showcases, one at a time: Razer's Windows page, or the ChromaX one. The choice is remembered.
 export class Choice {
-  constructor(engine, available, { storage = localStorage, makeMiddleware = (e, d) => new Middleware(e, d), go = () => {} } = {}) {
+  constructor(engine, available, { storage = localStorage, makeMiddleware = (e, d) => new Middleware(e, d, { locks: true }), go = () => {} } = {}) {
     Object.assign(this, { engine, available, storage, makeMiddleware, go, middleware: null, queue: Promise.resolve() });
     this.name = available && storage.getItem(STORE) !== 'simple' ? 'windows' : 'simple';
   }
@@ -70,15 +70,24 @@ export class Choice {
     return run;
   }
 }
+// Resolves when this page may drive the keyboard, null when ChromaX stops. Never gives up for another reason.
+export async function turn({ state, change, pause, text = () => {} }) {
+  for (let lost = 0; lost < 30;) {
+    let s = await state();
+    // Only one helper at a time: this one takes over if the other goes away.
+    if (s?.helper) { lost = 0; text('Un autre Helper ChromaX est déjà en marche.'); await pause(3000); continue; }
+    // Started with the colours: they always go first.
+    for (; s?.colors && !s.stopping && s.colors !== 'ready'; s = await change()) text('Démarrage des couleurs…');
+    if (s) return s.stopping ? null : s;
+    lost++; await pause(1000);
+  }
+  return null;
+}
 async function main(attach = false) {
   const engine = new Engine(window.apiElectron, report);
   if ((await engine.keyboard()).state === 'no-api') { await report('no-api'); return text("Cette page doit être ouverte par le Helper ChromaX, dans le moteur de Razer."); }
-  // Only one helper at a time.
-  let s = await state();
-  if (s?.helper) return;
-  // Started with the colours: they always go first.
-  for (; s?.colors && s.colors !== 'ready'; s = await change()) text('Démarrage des couleurs…');
-  if (!s || s.stopping) return;
+  const s = await turn({ state, change, pause, text });
+  if (!s) return text('ChromaX est arrêté.');
   const beside = !!s.colors;
   const tab = new BroadcastChannel('chromax-542');
   const choice = new Choice(engine, (await state())?.mode === 'windows', { go: page => tab.postMessage({ go: page }) });
@@ -88,6 +97,7 @@ async function main(attach = false) {
   const next = async () => {
     const now = await change();
     if (now?.macros && now.macros !== macros && choice.middleware) { macros = now.macros; choice.middleware.follow(); }
+    if (now) choice.middleware?.saw(now);
     return now;
   };
   const watching = guard(engine, () => choice.name === 'windows', next);
@@ -128,5 +138,6 @@ async function start() {
   await report('helper-refused');
   return main();
 }
-if (typeof window !== 'undefined' && location.pathname === '/') start();
-if (typeof window !== 'undefined' && location.pathname === '/helper') main(location.search === '?attach');
+const failed = e => report('helper-failed', e?.message ?? e);
+if (typeof window !== 'undefined' && location.pathname === '/') start().catch(failed);
+if (typeof window !== 'undefined' && location.pathname === '/helper') main(location.search === '?attach').catch(failed);

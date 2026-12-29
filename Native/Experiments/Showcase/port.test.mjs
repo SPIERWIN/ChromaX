@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { convert, compile, HID } from './convert.mjs';
 import { Middleware } from './middleware.mjs';
-import { Choice } from './landing.mjs';
+import { trouble } from './lights-card.mjs';
+import { Choice, turn } from './landing.mjs';
 const item = (inputID, outputType, more = {}) => ({ inputType: 'KeyInput', isHyperShift: false, inputID, outputType, ...more });
 const letter = (from, to, more = {}) => item(from, 'keyboardGroup', { keyboardGroup: { keyGroup: 0, key: to, modifiers: [], ...more } });
 globalThis.fetch = async () => ({ ok: true });
@@ -190,3 +191,185 @@ test('choice between the two showcases', async () => {
   const alone = new Choice(engine, false, { storage: memory() });
   assert.equal(alone.name, 'simple'); assert.equal(await alone.change('windows', {}), false);
 });
+const lamps = async run => {
+  const seen = [], usual = globalThis.fetch;
+  globalThis.fetch = async path => { if (path.startsWith('/lights')) seen.push(path.slice(path.indexOf('=') + 1)); return { ok: true, json: async () => null }; };
+  try { await run(seen); } finally { globalThis.fetch = usual; }
+};
+test('Num Lock switches the keypad and its light, and the keys of the user win', () => lamps(async seen => {
+  const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory({ 'chromax-542-lights': '{"key":"none"}' }), Channel, locks: true });
+  const keys = () => new Map(engine.puts.at(-1).filter(m => m.input.flag && m.input.id && !m.input.hypershift).map(m => [m.input.id, m.output.id ?? m.output.type]));
+  const press = () => engine.onAction(engine.puts.at(-1).find(m => m.input.id === 83 && !m.input.flag).output);
+  await mw.restore(); assert.deepEqual([...keys()], [[83, 'disable']]); assert.equal(engine.more.listen, true); assert.equal(seen.at(-1), '1');
+  await press(); assert.deepEqual([...keys()].slice(1), [[98, 73], [89, 77], [90, 81], [91, 78], [92, 80], [93, 'disabled'], [94, 79], [95, 74], [96, 82], [97, 75], [99, 76]]);
+  assert.equal(seen.at(-1), '');
+  await mw.save({ mappings: [letter('KEY_NUMPAD_8', 'KEY_B')] }); assert.equal(keys().get(96), 5); assert.equal(keys().get(90), 81);
+  assert.equal(engine.puts.at(-1).filter(m => m.input.id === 96).length, 2);
+  await press(); assert.deepEqual([...keys()], [[96, 5], [83, 'disable']]); assert.equal(seen.at(-1), '1');
+  await Promise.all([press(), press(), press()]); assert.equal(mw.arrows, true); // Quick presses are all counted.
+  await mw.save({ mappings: [letter('KEY_NUMPAD_NUM_LOCK', 'KEY_B')] }); assert.deepEqual([...keys()], [[83, 5]]); assert.equal(mw.arrows, false); assert.equal(seen.at(-1), '1');
+}));
+test('the lights follow gaming mode, recording and Scroll Lock, with roles of their own', () => lamps(async seen => {
+  const storage = memory(), engine = fakeEngine(), mw = new Middleware(engine, {}, { storage, Channel, locks: true });
+  const scroll = () => engine.onAction(engine.puts.at(-1).find(m => m.input.id === 71 && !m.input.flag).output);
+  await mw.restore(); assert.equal(seen.at(-1), '1');
+  await scroll(); assert.equal(seen.at(-1), '1S'); await scroll(); assert.equal(seen.at(-1), '1');
+  await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SET_GAME_MODE', payload: { gamingMode: { state: 1 } } } }); assert.equal(seen.at(-1), '1G');
+  await mw.receive({ chromaxRecording: true }); assert.equal(seen.at(-1), '1MG'); await mw.receive({ chromaxRecording: false }); assert.equal(seen.at(-1), '1G');
+  const tell = more => mw.receive({ chromaxLights: { guid: mw.selected, own: false, ...more } });
+  await tell({ roles: { 1: 'off', S: 'profile', M: 'on', G: 'constructor' }, key: 'gaming' });
+  assert.deepEqual(mw.lights, { roles: { 1: 'digits', S: 'profile', M: 'on', G: 'gaming' }, key: 'gaming' }); assert.equal(seen.at(-1), '1MG');
+  await scroll(); assert.equal(mw.current.gaming.state, 0); assert.equal(seen.at(-1), '1M');
+  await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_ADD_PROFILE', payload: { newProfile: { guid: '00000000-0000-4000-8000-000000000001', name: 'Jeu' } } } }); assert.equal(seen.at(-1), '1SM');
+  assert.deepEqual(new Middleware(engine, {}, { storage, Channel, locks: true }).lights, mw.lights);
+  // Roles of one profile only: the others keep the shared ones, also after a restart.
+  const shared = mw.lights, first = mw.profiles[0].guid, second = mw.selected, go = guid => mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SWITCH_PROFILE', payload: { newActiveProfileGUID: guid } } });
+  await tell({ own: true, roles: { S: 'off', M: 'off', G: 'on' }, key: 'none' }); assert.equal(seen.at(-1), '1G'); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), false);
+  assert.deepEqual(Channel.sent.findLast(m => m.chromaxLights).chromaxLights, { ...mw.lights, own: true, profile: { guid: second, name: 'Jeu' }, lit: ['1', 'G'], caps: null, ready: true });
+  await mw.receive({ chromaxLights: { guid: first, own: false, roles: {}, key: 'none' } }); assert.deepEqual(mw.common, shared); // Another profile was on screen.
+  await go(first); assert.deepEqual(mw.lights, shared); assert.equal(seen.at(-1), '1M'); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), true);
+  await go(second); assert.equal(seen.at(-1), '1G');
+  assert.equal(new Middleware(engine, {}, { storage, Channel, locks: true }).lights.roles.G, 'on');
+  await tell({}); assert.deepEqual(mw.lights, shared); assert.equal(mw.current.lights, undefined); assert.equal(seen.at(-1), '1SM');
+}));
+test('Hypershift + F10, Caps Lock and a macro of Razer', () => lamps(async seen => {
+  const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true }), f10 = () => engine.puts.at(-1).filter(m => m.input.id === 67 && m.input.hypershift);
+  const told = () => Channel.sent.findLast(m => m.chromaxLights).chromaxLights;
+  await mw.restore(); assert.deepEqual(f10().map(m => m.output.type), ['disable', 'switchProfile']);
+  await engine.onAction(f10()[1].output); assert.equal(mw.current.gaming.state, 1); assert.equal(seen.at(-1), '1G');
+  await engine.onAction(f10()[1].output); assert.equal(mw.current.gaming.state, 0); assert.equal(seen.at(-1), '1');
+  const count = seen.length; await mw.saw({ caps: true }); assert.equal(told().caps, true); assert.equal(seen.length, count); // macOS drives this light.
+  await mw.saw({ caps: true, recording: true }); assert.equal(seen.at(-1), '1M'); await mw.saw({ caps: false, recording: false }); assert.equal(seen.at(-1), '1'); assert.equal(told().caps, false);
+  await mw.save({ mappings: [letter('KEY_F10', 'KEY_B', {})].map(m => ({ ...m, isHyperShift: true })) }); assert.deepEqual(f10().map(m => m.output.id), [5, 5]); // The key of the user wins.
+}));
+test('the frame says why it is not usable', () => {
+  const good = { helper: true, colors: 'ready', lightsAccess: 'granted' }, lights = { ready: true };
+  assert.equal(trouble(good, lights), null); assert.equal(trouble({ ...good, colors: undefined }, lights), null);
+  assert.equal(trouble({ ...good, lightsAccess: 'denied' }, lights).ask, true); assert.equal(trouble({ ...good, lights: 'no-permission' }, lights).ask, true);
+  for (const [state, said] of [[null, lights], [{ ...good, helper: false }, lights], [{ ...good, colors: 'starting' }, lights], [{ ...good, lights: 'no-light' }, lights], [{ ...good, lightsAccess: 'missing' }, lights], [good, null], [good, { ready: false }]]) {
+    const wrong = trouble(state, said); assert.ok(wrong.text); assert.equal(!!wrong.ask, false);
+  }
+});
+test('an engine that refuses Num Lock keeps the other keys', async () => {
+  const engine = fakeEngine(), put = engine.put; engine.put = function (d, m, more) { return more.listen ? { ok: false, reason: 'non', undone: true } : put.call(this, d, m, more); };
+  const mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true });
+  await mw.save({ mappings: [letter('KEY_B', 'KEY_N')] });
+  assert.equal(mw.locks, false); assert.equal(mw.list.length, 1); assert.deepEqual(engine.puts.at(-1).map(m => m.input.id), [5, 5]);
+  const broken = new Middleware(fakeEngine(false), {}, { storage: memory(), Channel, locks: true });
+  await broken.restore(); assert.equal(broken.locks, true);
+});
+
+test('the helper takes its turn and never gives up silently', async () => {
+  const run = (states, next = []) => turn({ state: async () => states.length > 1 ? states.shift() : states[0], change: async () => next.shift() ?? null, pause: async () => {} });
+  const ready = { colors: 'ready' };
+  assert.equal(await run([ready]), ready);
+  assert.equal(await run([{ helper: true }, { helper: true }, ready]), ready); // Another one leaves.
+  assert.equal(await run([null, null, ready]), ready); // Requests that fail.
+  assert.equal(await run([{ colors: 'starting' }, ready], [{ colors: 'starting' }, null]), ready);
+  assert.equal(await run([{ colors: 'starting' }], [{ colors: 'starting', stopping: true }]), null);
+  assert.equal(await run([null]), null);
+});
+
+test('Fn is the Hypershift key, with what is printed on the keys', async () => {
+  const { withLocks } = await import('./numpad.mjs');
+  const made = withLocks(convert([{ ...letter('KEY_F2', 'KEY_B'), isHyperShift: true }]));
+  const fn = made.mappings.filter(m => m.input.type === 'razerKey');
+  assert.deepEqual(fn.map(m => [m.input.key, m.input.hypershift, m.input.flag, m.output.type, m.output.flag]),
+    [[1, false, 1, 'hypershift', 1], [1, false, 0, 'hypershift', 0], [1, true, 1, 'hypershift', 1], [1, true, 0, 'hypershift', 0]]);
+  const on = id => made.mappings.filter(m => m.input.hypershift && m.input.id === id).map(m => [m.output.page, m.output.id, m.output.flag]);
+  assert.deepEqual(on(60), [[12, 233, 1], [12, 233, 0]]);
+  assert.deepEqual(on(59), [[7, 5, 1], [7, 5, 0]]); // The user's own choice wins.
+});
+
+test('gaming mode by the keyboard blocks the Windows key, as the button of the page does', async () => {
+  const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true });
+  const blocked = () => engine.puts.at(-1).some(m => m.input.gamemode && m.input.id === 227 && m.output.type === 'disabled');
+  await mw.restore();
+  // The page leaves the Windows key free when it turns the mode off.
+  await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SET_GAME_MODE', payload: { gamingMode: { state: 0, isWindowsKeyDisabled: false } } } });
+  await mw.toggleGaming(); assert.equal(mw.current.gaming.state, 1); assert.equal(blocked(), true);
+  await mw.toggleGaming(); assert.equal(mw.current.gaming.state, 0); assert.equal(blocked(), false);
+});
+
+test('Hypershift + F11 and F12 change the brightness of the whole keyboard', async () => {
+  const { Brightness, reportFor } = await import('./brightness.mjs');
+  let light = 255, sent, locked = 0; const seen = [];
+  const api = { async doRzDeviceAction({ action, payload }) {
+    seen.push(action);
+    if (action === 'hid.sendFeatureReportMutex') { locked++; sent = payload.dataSend; if (sent[7] === 4) light = sent[10]; return 91; }
+    if (action === 'hid.releaseMutex') { locked--; return true; }
+    const back = [...sent]; back[0] = 2; back[10] = light; back[88] = back.slice(2, 88).reduce((a, b) => a ^ b, 0); return back;
+  } };
+  const b = new Brightness(api, { deviceContainerId: 'c' }, async () => {});
+  assert.deepEqual(reportFor(4, 5, 127).slice(5, 11), [3, 15, 4, 1, 5, 127]);
+  assert.deepEqual([await b.move(true), await b.move(false), light, await b.move(false), light], [100, 90, 229, 80, 204]);
+  light = 0; assert.equal(await b.move(false), 0); assert.equal(await b.move(true), 10);
+  assert.equal(locked, 0); assert.ok(!seen.some(a => /open|remove/.test(a)));
+  const silent = new Brightness({ doRzDeviceAction: async () => undefined }, { deviceContainerId: 'c' }, async () => {});
+  assert.equal(await silent.move(true), null);
+});
+
+const recording = (more = {}) => {
+  const engine = Object.assign(fakeEngine(), { calls: [], heard: {}, mode: null }, more);
+  engine.call = async (action, payload) => { engine.calls.push(action);
+    if (action === 'startMacroRecording') { if (engine.refuse) return { ok: false, reason: 'non' }; engine.mode = payload.mode; }
+    if (action === 'stopMacroRecording') { engine.mode = null; engine.heard.macrorecordingstopped?.({}); } return { ok: true, reason: '' }; };
+  engine.api = { response: (name, f) => { engine.heard[name] = f; }, doMappingEngineAction: async ({ action }) => action === 'hasMacroRecordingStarted' ? { result: !!engine.mode } : { result: !!engine.mode, mode: engine.mode } };
+  engine.type = (...items) => engine.heard.macroitem({ macroItem: JSON.stringify(items.map(([action, keycode, time]) => ({ action, keycode, time }))) });
+  return engine;
+};
+const FLY = { type: 'switchProfile', guid: 'c4a0a542-0000-4000-8000-000000000066' }, pick = id => ({ type: 'switchProfile', guid: 'c4a0a542-0000-4000-8000-0000000001' + id.toString(16).padStart(2, '0') });
+test('steps of a recorded macro', async () => {
+  const { steps, USB } = await import('./recorder.mjs');
+  assert.deepEqual([USB.get(0), USB.get(29), USB.get(42), USB.get(41), USB.get(126), USB.get(65), USB.get(54)], [4, 39, 49, 51, 82, 99, 231]);
+  assert.equal(USB.size, 105);
+  assert.deepEqual(steps([['keyup', 36, 0], ['keydown', 11, 900000], ['keydown', 11, 400000], ['mousemove', undefined, 50000], ['keyup', 11, 50400], ['keydown', 999, 2000], ['keydown', 45, 3000]].map(([action, keycode, time]) => ({ action, keycode, time }))),
+    [{ key: 'KEY_B', down: true }, { ms: 500 }, { key: 'KEY_B', down: false }, { ms: 5 }, { key: 'KEY_N', down: true }]);
+});
+test('Hypershift + F9 records a macro, then gives it to the next key', () => lamps(async seen => {
+  const engine = recording(), storage = memory(), mw = new Middleware(engine, {}, { storage, Channel, locks: true });
+  await mw.save({ mappings: [letter('KEY_B', 'KEY_N')] });
+  await engine.onAction(FLY); assert.equal(engine.mode, 'kOTFM'); assert.equal(seen.at(-1), '1M');
+  const last = () => engine.puts.at(-1), of = (id, h = false) => last().filter(m => m.input.id === id && m.input.hypershift === h);
+  assert.deepEqual([of(5).length, of(66, true).length], [0, 2]); // Its own letter, and the way to stop.
+  engine.type(['keydown', 11, 0], ['keyup', 11, 80000]);
+  await engine.onAction(FLY); assert.equal(engine.mode, null); assert.equal(seen.at(-1), '1&blink=M');
+  assert.deepEqual(of(4).map(m => m.output.type), ['switchProfile', 'switchProfile']); assert.equal(of(225).length, 0);
+  await engine.onAction(pick(5)); assert.equal(seen.at(-1), '1');
+  assert.deepEqual(mw.macros[0].events.map(e => e.ms ?? [e.key, e.down, e.label]), [['KEY_B', true, 'B'], 80, ['KEY_B', false, 'B']]);
+  assert.deepEqual(of(5).map(m => m.output.type), ['macro', 'disabled']); assert.equal(of(4).length, 0); assert.equal(mw.list.length, 1);
+  assert.equal(new Middleware(engine, {}, { storage, Channel, locks: true }).macros.length, 1); mw.close();
+}));
+test('a macro on the fly given up leaves the keys as they were', () => lamps(async seen => {
+  const engine = recording(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true }), keys = () => engine.puts.at(-1);
+  await mw.restore(); const usual = keys();
+  const same = () => { assert.deepEqual(keys(), usual); assert.deepEqual([engine.mode, mw.fly, mw.macros.length, seen.at(-1)], [null, null, 0, '1']); };
+  await engine.onAction(FLY); await engine.onAction(FLY); same(); // Nothing typed.
+  for (const end of [pick(41), FLY]) { await engine.onAction(FLY); engine.type(['keydown', 11, 0]); await engine.onAction(FLY); await engine.onAction(end); same(); }
+  await engine.onAction(FLY); engine.mode = null; engine.heard.macrorecordingstopped({}); await mw.queue; same(); // By the MACRO tab.
+  await engine.onAction(FLY); await engine.onClear(); assert.equal(engine.mode, null); await mw.ground('x'); same(); // ChromaX stops.
+  await engine.onAction(FLY); await mw.record(true); assert.equal(engine.mode, null); await mw.record(false); same();
+  engine.refuse = true; await engine.onAction(FLY); same(); engine.refuse = false;
+  engine.calls = []; engine.mode = 'kSoftware'; await engine.onAction(FLY); assert.equal(engine.mode, 'kSoftware'); assert.deepEqual(engine.calls, []); engine.mode = null; same();
+  mw.close();
+}));
+test('a recording left by a lost page is stopped by the next one, never that of the MACRO tab', async () => {
+  for (const [mode, after] of [['kOTFM', null], ['kSoftware', 'kSoftware']]) {
+    const engine = recording({ mode }), mw = new Middleware(engine, {}, { storage: memory({ 'chromax-542-recording': '1' }), Channel });
+    await mw.restore(); assert.equal(engine.mode, after); mw.close();
+  }
+});
+test('a macro on the fly for a key held with Fn', () => lamps(async () => {
+  const engine = recording(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true });
+  const back = (id, fn, flag) => engine.puts.at(-1).find(m => m.input.id === id && m.input.hypershift === fn && m.input.flag === flag && m.input.type === 'keyboard').output;
+  const fly = async () => { await engine.onAction(FLY); engine.type(['keydown', 11, 0], ['keyup', 11, 80000]); await engine.onAction(FLY); };
+  await mw.save({ mappings: [letter('KEY_F8', 'KEY_N')] });
+  await fly(); assert.deepEqual(back(66, true, 0), FLY);
+  engine.onAction(back(65, true, 1)); await engine.onAction(back(65, false, 0)); // Fn released before F8.
+  assert.deepEqual(mw.list.map(m => [m.inputID, m.isHyperShift, m.outputType]), [['KEY_F8', false, 'keyboardGroup'], ['KEY_F8', true, 'macroGroup']]);
+  assert.match(mw.macros[0].name, /touche Fn \+ F8$/); assert.equal(back(65, true, 1).type, 'macro');
+  await fly(); await engine.onAction(back(58, true, 0)); // Only the release came. What is printed on F1 gives way.
+  assert.equal(mw.list.length, 3); assert.equal(back(58, true, 1).type, 'macro'); assert.equal(back(59, true, 1).page, 12);
+  await fly(); await engine.onAction(back(65, false, 0)); assert.deepEqual(mw.list.map(m => m.isHyperShift), [true, true, false]);
+  mw.close();
+}));

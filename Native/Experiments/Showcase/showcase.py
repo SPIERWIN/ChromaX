@@ -3,20 +3,21 @@
 """Trial of the Ornata showcase as a tab of the official Synapse.
 Never starts or stops Razer, never modifies its files, only listens on 127.0.0.1:3000."""
 from __future__ import annotations
-import argparse, fcntl, json, os, re, signal, sys, threading, time
+import argparse, fcntl, json, os, queue, re, signal, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
-import razer_macros, relay, runtime
+import led, razer_macros, relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'macro-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'brightness.mjs', 'recorder.mjs', 'numpad.mjs', 'lights.mjs', 'lights-card.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'macro-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
     'helper-open': 'fenêtre de service du Helper ouverte, sans mise en veille',
     'helper-refused': 'ATTENTION: fenêtre de service refusée; le Helper sera coupé par Razer après 2 min',
+    'helper-failed': 'ECHEC: le Helper de la vitrine s\'est arrêté; quitter puis rouvrir Synapse',
     'no-api': 'ECHEC: la page est ouverte hors du moteur Razer',
     'tab-opened': "ONGLET: la vitrine est ouverte, onglet demandé dans Synapse, encore ouvert après 8 s",
     'tab-lost': "ECHEC: l'onglet s'est refermé tout de suite; voir le journal de Razer",
@@ -30,8 +31,24 @@ STATUS = {
     'mapping-refused': 'le moteur refuse le changement',
     'mapping-unsupported': 'fonction absente de cette version, clavier inchangé',
     'mapping-off': 'changement de touche annulé',
+    'numpad-refused': 'le moteur refuse les touches Ver. Num et Arrêt défil; le reste du clavier est inchangé',
+    'recording-refused': 'macro à la volée: enregistrement refusé par le moteur',
+    'brightness-refused': "luminosité: le clavier n'a pas confirmé la commande",
     'undo-refused': 'ANNULATION REFUSEE: quitter Synapse',
 }
+# What the log and the page say when a light stays off.
+LIGHT_FAILURES = {
+    led.NO_PERMISSION: "VOYANTS: macOS n'autorise pas encore ChromaX LED; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
+    led.NO_LIGHT: "VOYANTS: introuvables sur l'Ornata",
+    led.FAILED: 'VOYANTS: commande refusée par macOS',
+    led.MISSING: 'VOYANTS: programme ChromaX LED absent; relancer install.py',
+}
+RETRY = 15
+BLINK = .3
+# Seconds after the colours without the helper page, before the log says that the keys are not changed.
+SILENT = 60
+# Seconds between two looks at the permission: soon while it is missing, so that ChromaX shows the change by itself.
+LOOK, LOOK_GRANTED = 3, 60
 # Applications a key may open.
 APPS = ('/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', '~/Applications')
 def applications():
@@ -44,16 +61,69 @@ STOP = False
 
 class State:
     def __init__(self, files, mode='simple'):
-        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
+        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9; self.alone = None
+        self.lit = {}; self.dark = None; self.queue = None; self.access = None; self.look = 0  # Lights that ChromaX changed, and why they stay off.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
         self.razer = razer_macros.RazerMacros(log=log) if mode == 'windows' else None
+        self.recording = razer_macros.Recording() if mode == 'windows' else None
         self.seen = set(); self.lock = threading.Lock()
 
+    def shine(self, on, blink=''):
+        """Lights these ones, makes the others blink, and puts out those that ChromaX had lit."""
+        # In order, on its own thread: macOS may show its permission request meanwhile.
+        with self.lock:
+            if not self.queue:
+                self.queue = queue.SimpleQueue()
+                threading.Thread(target=self.shine_all, args=(self.queue, ), daemon=True).start()
+        self.queue.put((frozenset(on), frozenset(blink)))
+
+    def shine_all(self, wishes):
+        on = blink = now = frozenset()
+        while True:
+            # Once allowed in the settings of macOS, the lights come on by themselves.
+            try: on, blink = wishes.get(timeout=RETRY if self.dark == led.NO_PERMISSION else BLINK if blink else None); now = on | blink
+            except queue.Empty: now = on if now & blink else on | blink
+            self.shine_one(now)
+
+    def shine_one(self, on):
+        # A light never used is never touched, and macOS asks for nothing.
+        wanted = {name: name in on for name in led.LIGHTS if (name in on) != self.lit.get(name, False)}
+        if not wanted: return
+        result = led.set_lights(wanted)
+        if result == led.OK: self.lit.update(wanted)
+        elif result != self.dark: log(LIGHT_FAILURES[result])
+        self.dark = None if result == led.OK else result
+        if result in (led.NO_PERMISSION, led.MISSING): self.look = 0
+
+    def look_access(self):
+        """Has the permission read again when it is time, without waiting for the answer."""
+        now = time.monotonic()
+        if now < self.look: return
+        self.look = now + 60  # One at a time.
+        def read():
+            self.access = led.access(); self.look = time.monotonic() + (LOOK_GRANTED if self.access == led.GRANTED else LOOK)
+        threading.Thread(target=read, daemon=True).start()
+
+    def watch(self, colors):
+        """Says once in the log that the showcase helper is missing, and when it is back."""
+        now = time.monotonic()
+        if self.stopping or colors != 'ready': return
+        if now - self.helper < HELPER_SILENCE:
+            if self.alone == 0: log('Helper de la vitrine revenu')
+            self.alone = None
+        elif self.alone is None: self.alone = now
+        elif self.alone and now - self.alone > SILENT:
+            self.alone = 0; log('ATTENTION: le Helper de la vitrine ne répond pas; les touches réattribuées sont inactives')
+
     def public(self):
+        if not self.stopping: self.look_access()
         with self.lock:
             colors = {'colors': self.colors()} if self.colors else {}
+            if colors: self.watch(colors['colors'])
             macros = {'macros': self.razer.poll()} if self.razer else {}
-            return {**colors, **macros, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
+            recording = {'recording': self.recording.poll()} if self.recording else {}
+            lights = {'lights': self.dark} if self.dark else {}
+            return {**colors, **macros, **recording, **lights, 'lightsAccess': self.access, 'caps': led.caps_lock(), 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
                     'helper': time.monotonic() - self.helper < HELPER_SILENCE}
 
 # The helper page always has a request waiting, renewed every 15 s.
@@ -85,6 +155,12 @@ def handler(state):
             if state.mode == 'windows' and relay.allowed(path):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
+            if path == '/lights':
+                on, blink = (query.get(name, [''])[0] for name in ('on', 'blink'))
+                if not set(on + blink) <= set(led.LIGHTS): return self.reply(400)
+                if not state.stopping: state.shine(on, blink)
+                return self.reply(200, b'OK')
+            if path == '/lights/settings': return self.reply(200 if led.open_settings() else 500)
             if path == '/apps': return self.reply(200, json.dumps(applications()).encode(), 'application/json')
             if path == '/razer-macros':
                 with state.lock: found = {'stamp': state.razer.poll(), 'macros': state.razer.macros} if state.razer else {'stamp': None, 'macros': []}
@@ -117,6 +193,7 @@ def handler(state):
                     state.seen.add(name)
                 detail = re.sub(r"[^\w .,:;()'-]", '?', query.get('detail', [''])[0])[:120]
                 if not repeated: log(STATUS[name] + (' (' + detail + ')' if detail else ''))
+                if name == 'mapping-off': state.shine(())
                 return self.reply(200, b'OK')
             return self.reply(404)
     return Handler
@@ -137,6 +214,7 @@ def until(condition, seconds):
 def finish(state, pid, seconds=10):
     """Ask the pages to undo the mapping, then say whether they did."""
     with state.lock: state.stopping = True
+    if state.queue: state.shine(())
     if not runtime.alive(pid): return True
     if state.mapping: log('annulation du changement de touche demandée')
     if until(lambda: not state.mapping or not runtime.alive(pid), seconds): return True
