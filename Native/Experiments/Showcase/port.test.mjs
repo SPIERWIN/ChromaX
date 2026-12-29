@@ -49,8 +49,33 @@ test('middleware saves, restores, and goes back when refused', async () => {
   const again = fakeEngine(), two = new Middleware(again, {}, { storage, Channel });
   await two.restore(); assert.equal(again.puts[0].length, 2);
   const broken = new Middleware(fakeEngine(false), {}, { storage, Channel });
-  await broken.save(list); assert.deepEqual(broken.list, []);
+  await broken.save([letter('KEY_C', 'KEY_V')]); assert.deepEqual(broken.list, list);
   assert.deepEqual(new Middleware(engine, {}, { storage: memory({ 'chromax-542-mappings': '{oops' }), Channel }).list, []);
+});
+test('profiles', async () => {
+  const storage = memory({ 'chromax-542-mappings': JSON.stringify([letter('KEY_B', 'KEY_N')]) }), engine = fakeEngine();
+  const mw = new Middleware(engine, {}, { storage, Channel }), first = mw.selected, g = n => `00000000-0000-4000-8000-00000000000${n}`;
+  const ask = (type, payload) => mw.receive({ msgName: 'userCommand', msgData: { type, payload } }), names = () => mw.profiles.map(p => p.name);
+  assert.equal(mw.list.length, 1); // Taken over from the version without profiles.
+  await ask('ON_ADD_PROFILE', { newProfile: { guid: g(1), name: 'Jeu' } });
+  assert.deepEqual([names(), mw.selected, mw.list], [['ChromaX', 'Jeu'], g(1), []]); assert.equal(engine.puts.at(-1).length, 0);
+  await ask('ON_SWITCH_PROFILE', { newActiveProfileGUID: first }); assert.equal(engine.puts.at(-1).length, 2);
+  await ask('ON_DUPLICATE_PROFILE', { newProfile: { guid: g(2), name: 'Copie' }, sourceProfileGuid: first });
+  await ask('ON_SET_KEYMAPPING', { mappingList: [] });
+  assert.deepEqual(mw.profiles.map(p => p.mappings.length), [1, 0, 0]);
+  await ask('ON_RENAME_PROFILE', { newName: ' Bureau ', renameProfileGUID: g(2) });
+  assert.deepEqual(new Middleware(engine, {}, { storage, Channel }).current, { guid: g(2), name: 'Bureau', mappings: [] });
+  await ask('ON_DELETE_PROFILE', { deletedGUID: g(2), newSelectedProfileGUID: first });
+  assert.equal(mw.selected, first); assert.equal(engine.puts.at(-1).length, 2);
+  await ask('ON_RESET_PROFILE', { profileGuid: first }); assert.deepEqual(mw.list, []);
+  await ask('ON_DELETE_PROFILE', { deletedGUID: g(1) }); await ask('ON_DELETE_PROFILE', { deletedGUID: first });
+  await ask('ON_ADD_PROFILE', { newProfile: { guid: 'x', name: 'y' } }); await ask('constructor', {});
+  assert.deepEqual(names(), ['ChromaX']);
+});
+test('a refused profile change leaves the profiles alone', async () => {
+  const storage = memory({ 'chromax-542-mappings': JSON.stringify([letter('KEY_B', 'KEY_N')]) }), mw = new Middleware(fakeEngine(false), {}, { storage, Channel });
+  await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_ADD_PROFILE', payload: { newProfile: { guid: '00000000-0000-4000-8000-000000000001', name: 'Jeu' } } } });
+  assert.deepEqual(mw.profiles.map(p => p.name), ['ChromaX']);
 });
 test('choice between the two showcases', async () => {
   const storage = memory(), engine = fakeEngine(), gone = [], made = [];
