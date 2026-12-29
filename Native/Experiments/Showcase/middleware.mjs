@@ -25,11 +25,21 @@ export class Middleware {
   }
   notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
   receive(message) {
+    if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
     if (message?.msgName === 'uiRequest' && message.msgData === 'runtimeData')
       this.send(['device/editionLayoutId', { editionId: 0, layoutId: FRENCH }], ['device/productName', { en: 'Razer Ornata Chroma' }],
         ...this.profile(), ['deviceSetup/setupStatus', 'ready']);
     const command = message?.msgName === 'userCommand' && message.msgData;
     if (command?.type === 'ON_SET_KEYMAPPING') return this.save(command.payload?.mappingList);
+  }
+  // The page is waiting for a key: the keys write their own letter until it has one.
+  async record(on) {
+    clearTimeout(this.timer);
+    if (!this.list.length) return;
+    if (!on) return void await this.engine.put(this.device, convert(this.list).mappings);
+    // In case the page goes away without a word.
+    this.timer = setTimeout(() => this.record(false), 60000);
+    await this.engine.pause(this.device);
   }
   async save(list) {
     const { mappings, refused } = convert(list);
@@ -48,5 +58,5 @@ export class Middleware {
   }
   // Puts back the keys saved last time.
   async restore() { if (this.list.length) await this.save(this.list); }
-  close() { this.inbox.close(); this.outbox.close(); }
+  close() { clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
 }

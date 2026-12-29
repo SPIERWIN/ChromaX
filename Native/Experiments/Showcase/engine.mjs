@@ -85,6 +85,8 @@ export class Engine {
       return { ok: false, step, reason: result.reason, undone: (await this.clear(device)).ok };
     });
   }
+  // Empties the list for a moment; the helper still knows that a change is under way.
+  pause(device) { return this.serial(() => this.write(device, [])); }
   undo(device) { return this.serial(() => this.clear(device)); }
   async clear(device) {
     // An empty list neutralises the mapping even if the deletion is refused, and the reverse.
