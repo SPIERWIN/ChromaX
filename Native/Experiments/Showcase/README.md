@@ -1,6 +1,6 @@
 # Vitrine Ornata Chroma dans Synapse (essai)
 
-Une page ChromaX montre l'Ornata AZERTY et permet de changer **une seule touche**, puis d'annuler. Le Helper demande au moteur Razer de l'ouvrir en onglet dans Synapse ; si l'onglet ne s'ouvre pas en 15 s, la même page s'ouvre dans une fenêtre.
+Une page ChromaX montre l'Ornata AZERTY et permet de changer **une seule touche** ou d'**inverser deux touches**, puis d'annuler. Le Helper demande au moteur Razer de l'ouvrir en onglet dans Synapse ; si l'onglet ne s'ouvre pas en 15 s, la même page s'ouvre dans une fenêtre.
 
 **État au 29/12/2026 :** sur le Mac d'essai, la vitrine s'ouvre bien en onglet dans Synapse et l'Ornata est acceptée par le moteur. Le premier changement de touche a été rejeté à cause d'une empreinte mal calculée ; elle est corrigée ici, mais la réattribution n'a pas encore été vérifiée sur le vrai clavier.
 
@@ -19,9 +19,9 @@ python3 showcase.py
 Ouvrir Synapse normalement, puis noter :
 
 1. **Onglet :** « Ornata Chroma » apparaît-il parmi les onglets de Synapse ? Le Terminal affiche `ONGLET` ou `FENETRE`, mais `ONGLET` dit seulement que la page demandée en onglet s'est chargée : l'emplacement se vérifie à l'œil.
-2. **Touche :** choisir F9, « Elle écrira B », Appliquer, puis appuyer sur F9 dans la zone d'essai. `TOUCHE` dans le Terminal signifie que le moteur a reçu la demande, pas que la frappe a changé : il répond `1` même quand il rejette ensuite les données.
-3. **Annulation :** cliquer sur « Annuler le changement », puis réessayer F9.
-4. **Fermeture :** appliquer à nouveau, fermer l'onglet, vérifier que F9 est redevenue normale. Même essai avec Ctrl-C dans le Terminal.
+2. **Touche :** choisir B, « Elle écrira N », cocher « Inverser les deux touches », Appliquer, puis taper `bn` dans la zone d'essai : il doit s'écrire `nb`. `TOUCHE` dans le Terminal signifie que le moteur a reçu la demande, pas que la frappe a changé : il répond `1` même quand il rejette ensuite les données.
+3. **Annulation :** cliquer sur « Annuler le changement », puis retaper `bn` : il doit s'écrire `bn`.
+4. **Fermeture :** appliquer à nouveau, fermer l'onglet, vérifier que B et N sont redevenues normales. Même essai avec Ctrl-C dans le Terminal.
 
 Si l'annulation n'est pas confirmée, le Terminal affiche `ATTENTION` : quitter Synapse. La disparition du changement à la fermeture de Synapse est attendue, mais pas encore vérifiée.
 

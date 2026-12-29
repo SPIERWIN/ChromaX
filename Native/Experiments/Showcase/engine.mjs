@@ -10,8 +10,9 @@ const wait = (promise, ms = 8000) => {
 };
 export const storageKey = container => `synapse_${PRODUCT}_${container}`;
 
-export function mappingsFor(source, target) {
+export function mappingsFor(source, target, swap = false) {
   if (!SOURCES.has(source) || !TARGETS.has(target) || source === target) throw Error('Choix de touches refusé');
+  if (swap) return [...mappingsFor(source, target), ...mappingsFor(target, source)];
   // One entry for the press (flag 1), one for the release (flag 0).
   return [1, 0].map(flag => ({
     input: { type: 'keyboard', page: 7, id: source, hypershift: false, flag, modifiers: 0 },
@@ -70,9 +71,9 @@ export class Engine {
     this.stamp = Math.max(this.now(), this.stamp + 1);
     return this.call('localStorageSetItem', { key: storageKey(device.deviceContainerId), value: JSON.stringify(record(mappings, this.stamp)) });
   }
-  apply(device, source, target) {
+  apply(device, source, target, swap = false) {
     return this.serial(async () => {
-      const mappings = mappingsFor(source, target);
+      const mappings = mappingsFor(source, target, swap);
       // Written down first, so a page that dies midway is still cleaned up.
       if (await this.report('mapping-on') !== true) return { ok: false, step: 'helper', reason: 'le Helper ne répond pas', undone: true };
       let step = 'keyboard', result = await this.call('addUsbDevice', { usbDevice: device });

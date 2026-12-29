@@ -15,11 +15,12 @@
   <section aria-label="Réattribution">
     <p id="choice">Clique sur la touche à changer.</p>
     <label>Elle écrira <select id="target" disabled></select></label>
+    <label><input id="swap" type="checkbox" disabled> Inverser les deux touches</label>
     <button id="apply" disabled>Appliquer</button>
     <button id="undo" disabled>Annuler le changement</button>
   </section>
-  <label class="try">Essaie ici <input id="try" autocomplete="off" spellcheck="false" placeholder="Appuie sur la touche changée"></label>
-  <p class="note">Première version : une seule touche à la fois. Le changement disparaît quand tu fermes la vitrine. Page du projet ChromaX, sans lien avec Razer.</p>
+  <label class="try">Essaie ici <input id="try" autocomplete="off" spellcheck="false" placeholder="Tape ici pour vérifier"></label>
+  <p class="note">Première version : une seule touche, ou deux touches inversées. Le changement disparaît quand tu fermes la vitrine. Page du projet ChromaX, sans lien avec Razer.</p>
 </main>
 <script type="module" src="/showcase.mjs"></script>
 </html>

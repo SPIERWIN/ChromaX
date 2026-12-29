@@ -51,6 +51,15 @@ test('engine answers: 1 and true are accepted, the rest is refused', async () =>
   for (const yes of [1, true]) assert.equal((await fake({ yes }).engine.apply(usb, 20, 5)).ok, true);
   for (const yes of [0, false, null, -1, '1']) assert.equal((await fake({ yes }).engine.apply(usb, 20, 5)).ok, false);
 });
+test('swap: both keys, both ways, and undone together', async () => {
+  assert.deepEqual(mappingsFor(5, 17, true).map(m => [m.input.id, m.input.flag, m.output.id, m.output.flag]),
+    [[5, 1, 17, 1], [5, 0, 17, 0], [17, 1, 5, 1], [17, 0, 5, 0]]);
+  assert.throws(() => mappingsFor(5, 40, true)); // Enter may be a target, never a source.
+  const f = fake();
+  assert.equal((await f.engine.apply(usb, 5, 17, true)).ok, true);
+  assert.equal(f.store.get(storageKey('box')).profiles[0].appEngine.mappings.length, 4);
+  await f.engine.undo(usb); assert.equal(f.store.size, 0);
+});
 test('apply then undo leaves nothing behind', async () => {
   const f = fake();
   assert.deepEqual(await f.engine.apply(usb, 20, 5), { ok: true });

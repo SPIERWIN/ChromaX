@@ -34,12 +34,15 @@ function refresh() {
   for (const g of document.querySelectorAll('.key.free')) {
     const usage = Number(g.dataset.usage);
     g.classList.toggle('chosen', usage === source);
-    g.classList.toggle('changed', usage === active?.source);
+    g.classList.toggle('changed', usage === active?.source || (active?.swap && usage === active.target));
     g.setAttribute('aria-pressed', usage === source);
   }
   const usable = device && !busy && !closed;
   $('choice').textContent = source === null ? 'Clique sur la touche à changer.' : `Touche choisie : ${name(source)}`;
   $('target').disabled = !usable || source === null;
+  const swappable = SOURCES.has(Number($('target').value));
+  $('swap').disabled = !usable || source === null || !swappable;
+  if (!swappable) $('swap').checked = false;
   $('apply').disabled = !usable || source === null || Number($('target').value) === source;
   $('undo').disabled = !usable || !active;
 }
@@ -48,12 +51,12 @@ async function act(job) {
   try { await job(); } catch (e) { say('Erreur inattendue : ' + e.message, 'bad'); } finally { busy = false; refresh(); }
 }
 const apply = () => act(async () => {
-  const target = Number($('target').value), chosen = source;
+  const target = Number($('target').value), chosen = source, swap = $('swap').checked;
   say('Application en cours…');
-  const result = await engine.apply(device, chosen, target);
+  const result = await engine.apply(device, chosen, target, swap);
   if (result.ok) {
-    active = { source: chosen, target };
-    say(`Changement envoyé : ${name(chosen)} doit écrire ${name(target)}. Vérifie dans la zone d'essai.`, 'ok');
+    active = { source: chosen, target, swap };
+    say(`Changement envoyé : ${name(chosen)} doit écrire ${name(target)}${swap ? `, et ${name(target)} doit écrire ${name(chosen)}` : ''}. Vérifie dans la zone d'essai.`, 'ok');
     $('try').value = ''; $('try').focus();
     return;
   }
