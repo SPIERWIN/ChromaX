@@ -217,7 +217,8 @@ export class Middleware {
   }
   async turnGaming() {
     const { gaming } = this.current;
-    await this.save({ gaming: cleanGaming({ ...gaming, state: !gaming.state }) });
+    // As the button of the page does: the Windows key follows the mode.
+    await this.save({ gaming: cleanGaming({ ...gaming, state: !gaming.state, isWindowsKeyDisabled: !gaming.state }) });
     this.send(...this.profile());
   }
   handle({ type, payload }) {

@@ -272,3 +272,13 @@ test('Fn is the Hypershift key, with what is printed on the keys', async () => {
   assert.deepEqual(on(60), [[12, 233, 1], [12, 233, 0]]);
   assert.deepEqual(on(59), [[7, 5, 1], [7, 5, 0]]); // The user's own choice wins.
 });
+
+test('gaming mode by the keyboard blocks the Windows key, as the button of the page does', async () => {
+  const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true });
+  const blocked = () => engine.puts.at(-1).some(m => m.input.gamemode && m.input.id === 227 && m.output.type === 'disabled');
+  await mw.restore();
+  // The page leaves the Windows key free when it turns the mode off.
+  await mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SET_GAME_MODE', payload: { gamingMode: { state: 0, isWindowsKeyDisabled: false } } } });
+  await mw.toggleGaming(); assert.equal(mw.current.gaming.state, 1); assert.equal(blocked(), true);
+  await mw.toggleGaming(); assert.equal(mw.current.gaming.state, 0); assert.equal(blocked(), false);
+});
