@@ -57,6 +57,14 @@ python3 install.py undo --confirm      # remet le service des couleurs
 
 `colors` dans `GET /state` vaut `starting` ou `ready`. Absent, l'écran affiche « Non vérifiées ».
 
+Les noms des deux sortes de lumières sont dans `NAMES` (`model.mjs`) : « LED Chroma » pour les couleurs, « Voyants d'état » pour Ver. Num, S, M et G. L'étape des voyants vient de la PR 24 et n'apparaît que si le Helper donne ces informations :
+
+- `lightsAccess` : réponse de macOS pour « ChromaX LED » (`granted`, `denied`, `unknown`, `missing`). `lights` : cause du dernier échec, absent si tout va bien.
+- `GET /lights/settings` ouvre « Surveillance des entrées » dans Réglages Système.
+- « Choisir leur rôle » ouvre la vitrine Portage avec `?panel=lights`.
+
+Aperçu : `companion.html?demo=voyants`.
+
 ## Le catalogue
 
 `catalog.json` a été relevé le 29/12/2026 ; `id` est le numéro de produit Razer (le PID USB pour les modèles connus d'OpenRazer). Il couvre les claviers externes et pavés de jeu, pas les ordinateurs portables ni les souris.

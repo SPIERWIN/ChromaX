@@ -5,11 +5,12 @@ import { CHANNEL, GROUPS, PAGES, STORE, chosen, health, plugged, search, showcas
 document.title = 'ChromaX'; // The Razer window only shows a title that changes after loading.
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
+let allowed = new URLSearchParams(location.search).get('demo') !== 'voyants'; // Demo only.
 const get = path => fetch(path, { credentials: 'omit', cache: 'no-store', redirect: 'error' });
 const node = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const pair = (tag, strong, span, cls) => { const e = node(tag, '', cls); e.append(node('strong', strong), node('span', span)); return e; };
 // A tick when all is well, a question mark when something needs attention or is not known.
-const MARKS = { ok: 'ok', wait: 'wait', bad: 'ask', unknown: 'ask' };
+const MARKS = { ok: 'ok', wait: 'wait', todo: 'ask', bad: 'ask', unknown: 'ask' };
 const mark = state => {
   const [svg, use] = ['svg', 'use'].map(t => document.createElementNS('http://www.w3.org/2000/svg', t));
   svg.setAttribute('class', 'mark'); svg.setAttribute('aria-hidden', 'true'); use.setAttribute('href', '#mark-' + MARKS[state]);
@@ -18,7 +19,7 @@ const mark = state => {
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(Error('délai dépassé')), ms))]);
 
 async function helperState() {
-  if (demo) return { colors: 'ready', mode: 'windows', helper: true };
+  if (demo) return { colors: 'ready', mode: 'windows', helper: true, lightsAccess: allowed ? 'granted' : 'denied' };
   try { const r = await get('/state'); return r.ok ? await r.json() : null; } catch { return null; }
 }
 async function engineDevices() {
@@ -68,6 +69,9 @@ async function check() {
   shown = now;
   $('health-title').textContent = h.title; $('advice').textContent = h.advice;
   $('chain').replaceChildren(...h.chain.map(c => { const li = pair('li', c.name, c.text, c.state); li.prepend(mark(c.state)); return li; }));
+  // The panel that sets their role is in the Portage showcase only.
+  if (h.roles && chosen(showcases(helper), stored()) === 'windows') { const b = node('button', 'Choisir leur rôle'); b.dataset.roles = ''; $('chain').lastElementChild.append(b); }
+  $('guide').hidden = !h.allow; $('setting-note').textContent = '';
   $('plugged').replaceChildren(...(list.length ? list.map(k => pair('li', k.name, k.group ? GROUPS[k.group].row : 'Reconnu par Razer, absent de la liste ChromaX'))
     : [node('li', devices ? 'Aucun appareil Razer branché.' : 'Liste indisponible tant que Synapse ne répond pas.')]));
   const ids = new Set(list.map(k => k.id));
@@ -96,14 +100,22 @@ $('showcase').addEventListener('change', async e => {
   showShowcase();
   if (chosen(showcases(current), stored()) !== name) $('open-note').textContent = "La vitrine n'a pas changé. Réessaie dans quelques secondes.";
 });
-$('open').addEventListener('click', async () => {
+async function openShowcase(extra = '') {
   if (demo) { $('open-note').textContent = "Dans Synapse, la vitrine s'ouvrirait ici en onglet."; return; }
   $('open').disabled = true;
   // Takes the place of the "403 Forbidden" tab that Synapse opens for the Ornata, when there is one.
   const ornata = (await engineDevices())?.find(d => d.vendorId === 5426 && d.productId === 542);
   const name = ornata?.deviceContainerId ? await new RazerTab(window.apiElectron, ornata).free() : PLAIN;
-  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', name, TAB + ',shouldFocus=1');
+  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab' + extra, name, TAB + ',shouldFocus=1');
   $('open').disabled = false;
+}
+$('open').addEventListener('click', () => openShowcase());
+$('chain').addEventListener('click', e => { if ('roles' in e.target.dataset) openShowcase('&panel=lights'); });
+$('setting').addEventListener('click', async () => {
+  if (demo) { allowed = true; return check(); }
+  const opened = await get('/lights/settings').then(r => r.ok, () => false);
+  $('setting-note').textContent = opened ? "Réglages Système est ouvert. Si « ChromaX LED » n'est pas dans la liste, attends quelques secondes."
+    : 'Ouvre Réglages Système, Confidentialité et sécurité, puis Surveillance des entrées.';
 });
 await check();
 if (!demo) {
