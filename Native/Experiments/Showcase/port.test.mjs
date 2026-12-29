@@ -77,6 +77,29 @@ test('applications and profile keys', async () => {
   await engine.onAction({ type: 'switchProfile', guid: g }); assert.equal(mw.selected, g);
   await engine.onAction({ type: 'switchProfile', guid: 'x' }); assert.equal(mw.selected, g);
 });
+test("Razer's macros are offered, and sent along with ours", async () => {
+  const one = '22222222-2222-4222-8222-222222222222', ours = '33333333-3333-4333-8333-333333333333', none = '44444444-4444-4444-8444-444444444444';
+  const razer = (guid, ...events) => ({ guid, name: 'Macro 1', appEngine: { mouseMoveType: 'none', events, hash: 'h' }, mmt: 0 });
+  const click = { type: 'mouse', id: 1 }, storage = memory(), engine = fakeEngine(), mw = new Middleware(engine, {}, { storage, Channel }), before = globalThis.fetch;
+  let sent = { stamp: '1', macros: [razer(one, click), razer(none)] };
+  globalThis.fetch = async path => ({ ok: true, json: async () => path === '/razer-macros' ? sent : {} });
+  try {
+    await mw.follow(); assert.equal(engine.puts.length, 0); // No key needs a macro.
+    assert.deepEqual(Channel.sent.at(-1).msgData[0].payload.map(m => m.name), ['Macro 1 (Razer)']);
+    const use = (key, guid) => item(key, 'macroGroup', { macroGroup: { guid, macroPlaybackOption: 'Once' } });
+    await mw.receive({ chromaxMacros: [{ guid: ours, name: 'A', events: [{ key: 'KEY_B', down: true }] }] });
+    await mw.save({ mappings: [use('KEY_N', one), use('KEY_B', ours)] });
+    assert.deepEqual(engine.more.macros.map(m => m.guid).sort(), [one, ours, none].sort());
+    assert.deepEqual(engine.more.macros.find(m => m.guid === one), sent.macros[0]); // Untouched.
+    const count = engine.puts.length;
+    await mw.follow(); assert.equal(engine.puts.length, count); // Nothing new.
+    await mw.record(true); sent = { stamp: '2', macros: [] }; await mw.follow(); assert.equal(engine.puts.length, count);
+    await mw.record(false); assert.deepEqual([engine.puts.at(-1).length, engine.more.macros.map(m => m.guid)], [2, [ours]]);
+    assert.equal(mw.list.length, 2); // The key waits for its macro.
+    sent = { stamp: '3', macros: [razer(one, click)] }; await mw.follow(); assert.equal(engine.puts.at(-1).length, 4);
+    const again = new Middleware(engine, {}, { storage, Channel }); sent = null; await again.restore(); assert.equal(engine.puts.at(-1).length, 4);
+  } finally { globalThis.fetch = before; }
+});
 test('macros are cleaned, sent, kept, and removed with their keys', async () => {
   const storage = memory(), engine = fakeEngine(), mw = new Middleware(engine, {}, { storage, Channel }), guid = '00000000-0000-4000-8000-000000000009';
   await mw.receive({ chromaxMacros: [{ guid, name: 'Salut', events: [{ key: 'KEY_LEFT_SHIFT', down: true }, { ms: 12.4 }, { key: 'KEY_B', down: true }, { key: 'KEY_B', down: false }, { key: 'KEY_X', down: false }, { key: 'nope', down: true }] }, { guid: 'x' }] });

@@ -103,7 +103,7 @@ export function editMacros() {
     for (const type of ['keydown', 'keyup']) window.removeEventListener(type, typed, true);
     send.close(); hear.close();
   });
-  box.append(make('div', { className: 'row' }, pick, add, remove), make('div', { className: 'row' }, name), make('div', { className: 'row' }, start, fast), steps,
+  box.append(make('p', { textContent: "Les macros de l'onglet MACRO de Synapse se modifient là-bas. Elles apparaissent ici, dans la liste de la touche, au bout d'une dizaine de secondes." }), make('div', { className: 'row' }, pick, add, remove), make('div', { className: 'row' }, name), make('div', { className: 'row' }, start, fast), steps,
     make('div', { className: 'row' }, save, button('Fermer', () => box.close())));
   box.showModal();
   send.postMessage({ chromaxMacros: 'list' });

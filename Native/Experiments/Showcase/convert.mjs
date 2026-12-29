@@ -93,8 +93,10 @@ function output(item, turbos, macros, used) {
     }
   }
 }
-// A macro as the engine wants it. Events: { key, down } or { ms }.
-const engineMacro = ({ guid, name, events }) => {
+// A macro as the engine wants it. Events: { key, down } or { ms }. Razer's own macros are already in that form.
+const engineMacro = m => {
+  if (m.appEngine) return m;
+  const { guid, name, events } = m;
   const list = events.map(e => 'ms' in e ? { type: 'delay', ms: e.ms } : key(7, HID.get(e.key), e.down ? 1 : 0));
   return { guid, name, appEngine: { events: list, hash: md5(stable({ events: list })) } };
 };
@@ -109,7 +111,9 @@ export function convert(list, macros = []) {
     if (!hypershift && out[0].type === 'keyboard' && out[0].page === 7 && out[0].id === id) continue; // Unchanged key.
     out.forEach((o, i) => mappings.push({ input: { type: 'keyboard', page: 7, id, hypershift, flag: 1 - i, modifiers: 0 }, output: o }));
   }
-  return { mappings, refused, turbos: [...turbos.values()], macros: [...used].map(engineMacro) };
+  return { mappings, refused, turbos: [...turbos.values()], 
+    // The engine replaces its whole list: Razer's macros always go along.
+    macros: used.size ? macros.filter(m => m.appEngine || used.has(m)).map(engineMacro) : [] };
 }
 const is = (id, flag) => m => m.input.id === id && !m.input.hypershift && !m.input.gamemode && (flag === undefined || m.input.flag === flag);
 const plain = (id, flag, more) => ({ input: { type: 'keyboard', page: 7, id, hypershift: false, flag, modifiers: 0, ...more }, output: key(7, id, flag) });

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
-import led, relay, runtime
+import led, razer_macros, relay, runtime
 from runtime import log
 FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'numpad.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
@@ -57,6 +57,7 @@ class State:
         self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
         self.light = None; self.light_failure = None; self.lights = None  # Unknown until Num Lock is first used.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
+        self.razer = razer_macros.RazerMacros(log=log) if mode == 'windows' else None
         self.seen = set(); self.lock = threading.Lock()
 
     def shine(self, on):
@@ -81,7 +82,8 @@ class State:
     def public(self):
         with self.lock:
             colors = {'colors': self.colors()} if self.colors else {}
-            return {**colors, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
+            macros = {'macros': self.razer.poll()} if self.razer else {}
+            return {**colors, **macros, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
                     'helper': time.monotonic() - self.helper < HELPER_SILENCE}
 
 # The helper page always has a request waiting, renewed every 15 s.
@@ -114,6 +116,9 @@ def handler(state):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
             if path == '/apps': return self.reply(200, json.dumps(applications()).encode(), 'application/json')
+            if path == '/razer-macros':
+                with state.lock: found = {'stamp': state.razer.poll(), 'macros': state.razer.macros} if state.razer else {'stamp': None, 'macros': []}
+                return self.reply(200, json.dumps(found).encode(), 'application/json')
             if path == '/state':
                 return self.reply(200, json.dumps(state.public()).encode(), 'application/json')
             if path == '/state/next':

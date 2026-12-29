@@ -22,12 +22,14 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
 | Ver. Num et sa LED | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
-| Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Celui de Razer est sur un autre site. Pas de souris dans les macros. |
+| Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
 | Éclairage | Dans Chroma Studio |
 
-Le Turbo et les macros remplacent chacun une liste du moteur, commune à tous les périphériques Razer : un Turbo ou une macro réglés sur un autre périphérique peuvent cesser de marcher jusqu'à la réouverture de sa page. Ces listes ne sont envoyées que si une touche s'en sert.
+Le Turbo et les macros remplacent chacun une liste du moteur, commune à tous les périphériques Razer. Ces listes ne sont envoyées que si une touche s'en sert. Un Turbo réglé sur un autre périphérique peut cesser de marcher jusqu'à la réouverture de sa page.
+
+Pour les macros, `razer_macros.py` relit la liste de Razer dans les journaux que Synapse écrit sur ce Mac (`macro*.log` et `background-manager*.log`), sans rien y changer. La vitrine envoie toujours les deux listes ensemble, et recommence quand Razer vient de renvoyer la sienne. Limites : Razer écrit ces journaux toutes les 10 s environ, donc une macro ChromaX peut rester muette pendant ce temps ; les macros ChromaX n'apparaissent pas dans l'onglet de Razer ; un changement de format du journal couperait ce lien sans toucher au reste. Ces journaux gardent les touches en clair : ne pas mettre de mot de passe dans une macro. Pas encore essayé sur le Mac.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 
