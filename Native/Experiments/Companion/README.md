@@ -6,35 +6,35 @@ ChromaX s'ouvre en onglet de Synapse, à la demande d'Erwin. Si l'onglet est ref
 
 ## Comment Chroma s'ouvre
 
-Lu dans les pages publiques de Synapse pour Mac. Synapse et Chroma tournent dans le même moteur. Synapse ouvre Chroma avec `window.open` et les options `policy=5,app_name=chroma-app`, une taille et un titre. ChromaX fait la même demande avec `app_name=chromax` pour sa fenêtre de secours. Pour son onglet, il reprend la demande de la vitrine (`attachToWindow=synapse`) (`landing.mjs`).
+Lu dans les pages publiques de Synapse pour Mac. Synapse et Chroma tournent dans le même moteur. Synapse ouvre Chroma avec `window.open` et les options `policy=5,app_name=chroma-app`, une taille et un titre. ChromaX fait la même demande avec `app_name=chromax` pour sa fenêtre de secours. Pour son onglet, il reprend la demande de la vitrine (`attachToWindow=synapse`), voir `open.mjs`.
 
 - **Le lanceur de Synapse** a une liste d'applications écrite dans le code de Razer (Chroma, Synapse, Streamer Companion, Virtual Ring Light). ChromaX n'y apparaîtra pas sans modifier les pages de Razer, ce que ce projet ne fait pas. C'est le Helper qui l'ouvre.
 - **Le Dock** garde une seule entrée « Razer » pour toutes les fenêtres : `SetWindowAppId`, qui les sépare, n'est pas pris en charge sur Mac.
 
 ## Essai sur le Mac
 
-Le port 3000 est partagé : arrêter d'abord le Helper des couleurs et la vitrine. Ensuite :
+`companion.py` remplace `Showcase/combined.py`, avec les mêmes options : couleurs, vitrines et ChromaX dans un seul Helper. Arrêter d'abord tout autre Helper, puis :
 
 ```sh
 cd Native/Experiments/Companion
-python3 companion.py --check   # vérifie le moteur, n'ouvre rien
+python3 companion.py --check   # vérifie, n'ouvre rien
 python3 companion.py           # puis ouvrir Synapse
 ```
 
-`COMPAGNON` dans le Terminal dit que la page est chargée ; son emplacement se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause. « Ouvrir la vitrine » ouvre la vitrine choisie en onglet de Synapse. La liaison avec le clavier passe par la fenêtre de service cachée de la vitrine, que l'écran rouvre si elle disparaît.
+Les couleurs démarrent d'abord. Après leur « PRET », ChromaX ouvre son onglet sans prendre le focus ; `COMPAGNON` dans le Terminal dit que la page est chargée, son emplacement se vérifie à l'œil. La vitrine ne s'ouvre plus seule : c'est le bouton « Ouvrir la vitrine ». Les touches enregistrées restent appliquées, grâce à la fenêtre de service cachée de la vitrine.
 
 Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `companion.html?demo`.
 
 ## Lien avec les vitrines et les couleurs
 
-`companion.py` est le serveur de la vitrine (`Native/Experiments/Showcase`), avec une autre première page et l'écran ChromaX en plus. L'écran relit l'état toutes les 5 secondes :
+`companion.py` est `Showcase/combined.py` avec l'écran ChromaX en plus. L'écran relit l'état toutes les 5 secondes :
 
 - `helper` dans `GET /state` : la fenêtre de service répond.
 - `mode` : `windows` = les deux vitrines sont disponibles, `simple` = seulement la vitrine maison, absent = aucune.
 - Le choix est lu dans `localStorage`, clé `chromax-542-showcase`. Pour en changer, l'écran envoie `{choose: 'windows'}` ou `{choose: 'simple'}` sur le `BroadcastChannel` `chromax-542` et attend que la fenêtre du Helper l'enregistre : elle remet d'abord les touches en état. L'écran n'écrit jamais ce choix lui-même.
 - Adresses : `/synapse/products/542/ui/` (Portage) et `/showcase.html` (Fait maison).
 
-`colors` dans `GET /state` (`ready`, `starting`, `paused` ou `failed`) reste à fournir par un Helper commun. Absent, l'écran affiche « Non vérifiées ».
+`colors` dans `GET /state` vaut `starting` ou `ready`. Absent, l'écran affiche « Non vérifiées ».
 
 ## Le catalogue
 
