@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import led, razer_macros, relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'numpad.mjs', 'lights.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'numpad.mjs', 'lights.mjs', 'lights-card.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'macro-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
@@ -59,6 +59,7 @@ class State:
         self.lit = {}; self.dark = None; self.queue = None; self.access = None; self.look = 0  # Lights that ChromaX changed, and why they stay off.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
         self.razer = razer_macros.RazerMacros(log=log) if mode == 'windows' else None
+        self.recording = razer_macros.Recording() if mode == 'windows' else None
         self.seen = set(); self.lock = threading.Lock()
 
     def shine(self, on):
@@ -102,8 +103,9 @@ class State:
         with self.lock:
             colors = {'colors': self.colors()} if self.colors else {}
             macros = {'macros': self.razer.poll()} if self.razer else {}
+            recording = {'recording': self.recording.poll()} if self.recording else {}
             lights = {'lights': self.dark} if self.dark else {}
-            return {**colors, **macros, **lights, 'lightsAccess': self.access, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
+            return {**colors, **macros, **recording, **lights, 'lightsAccess': self.access, 'caps': led.caps_lock(), 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
                     'helper': time.monotonic() - self.helper < HELPER_SILENCE}
 
 # The helper page always has a request waiting, renewed every 15 s.

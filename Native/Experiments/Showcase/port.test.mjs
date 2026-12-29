@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { convert, compile, HID } from './convert.mjs';
 import { Middleware } from './middleware.mjs';
+import { trouble } from './lights-card.mjs';
 import { Choice } from './landing.mjs';
 const item = (inputID, outputType, more = {}) => ({ inputType: 'KeyInput', isHyperShift: false, inputID, outputType, ...more });
 const letter = (from, to, more = {}) => item(from, 'keyboardGroup', { keyboardGroup: { keyGroup: 0, key: to, modifiers: [], ...more } });
@@ -85,7 +86,8 @@ test("Razer's macros are offered, and sent along with ours", async () => {
   globalThis.fetch = async path => ({ ok: true, json: async () => path === '/razer-macros' ? sent : {} });
   try {
     await mw.follow(); assert.equal(engine.puts.length, 0); // No key needs a macro.
-    assert.deepEqual(Channel.sent.at(-1).msgData[0].payload.map(m => m.name), ['Macro 1 (Razer)']);
+    assert.match(Channel.sent.at(-1).chromax.text, /onglet MACRO/);
+    assert.deepEqual(Channel.sent.at(-2).msgData[0].payload.map(m => m.name), ['Macro 1 (Razer)']);
     const use = (key, guid) => item(key, 'macroGroup', { macroGroup: { guid, macroPlaybackOption: 'Once' } });
     await mw.receive({ chromaxMacros: [{ guid: ours, name: 'A', events: [{ key: 'KEY_B', down: true }] }] });
     await mw.save({ mappings: [use('KEY_N', one), use('KEY_B', ours)] });
@@ -188,7 +190,7 @@ const lamps = async run => {
 };
 test('Num Lock switches the keypad and its light, and the keys of the user win', () => lamps(async seen => {
   const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory({ 'chromax-542-lights': '{"key":"none"}' }), Channel, locks: true });
-  const keys = () => new Map(engine.puts.at(-1).filter(m => m.input.flag).map(m => [m.input.id, m.output.id ?? m.output.type]));
+  const keys = () => new Map(engine.puts.at(-1).filter(m => m.input.flag && !m.input.hypershift).map(m => [m.input.id, m.output.id ?? m.output.type]));
   const press = () => engine.onAction(engine.puts.at(-1).find(m => m.input.id === 83 && !m.input.flag).output);
   await mw.restore(); assert.deepEqual([...keys()], [[83, 'disable']]); assert.equal(engine.more.listen, true); assert.equal(seen.at(-1), '1');
   await press(); assert.deepEqual([...keys()].slice(1), [[98, 73], [89, 77], [90, 81], [91, 78], [92, 80], [93, 'disabled'], [94, 79], [95, 74], [96, 82], [97, 75], [99, 76]]);
@@ -215,13 +217,31 @@ test('the lights follow gaming mode, recording and Scroll Lock, with roles of th
   // Roles of one profile only: the others keep the shared ones, also after a restart.
   const shared = mw.lights, first = mw.profiles[0].guid, second = mw.selected, go = guid => mw.receive({ msgName: 'userCommand', msgData: { type: 'ON_SWITCH_PROFILE', payload: { newActiveProfileGUID: guid } } });
   await tell({ own: true, roles: { S: 'off', M: 'off', G: 'on' }, key: 'none' }); assert.equal(seen.at(-1), '1G'); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), false);
-  assert.deepEqual(Channel.sent.findLast(m => m.chromaxLights).chromaxLights, { ...mw.lights, own: true, profile: { guid: second, name: 'Jeu' }, lit: ['1', 'G'] });
+  assert.deepEqual(Channel.sent.findLast(m => m.chromaxLights).chromaxLights, { ...mw.lights, own: true, profile: { guid: second, name: 'Jeu' }, lit: ['1', 'G'], caps: null, ready: true });
   await mw.receive({ chromaxLights: { guid: first, own: false, roles: {}, key: 'none' } }); assert.deepEqual(mw.common, shared); // Another profile was on screen.
   await go(first); assert.deepEqual(mw.lights, shared); assert.equal(seen.at(-1), '1M'); assert.equal(engine.puts.at(-1).some(m => m.input.id === 71), true);
   await go(second); assert.equal(seen.at(-1), '1G');
   assert.equal(new Middleware(engine, {}, { storage, Channel, locks: true }).lights.roles.G, 'on');
   await tell({}); assert.deepEqual(mw.lights, shared); assert.equal(mw.current.lights, undefined); assert.equal(seen.at(-1), '1SM');
 }));
+test('Hypershift + F10, Caps Lock and a macro of Razer', () => lamps(async seen => {
+  const engine = fakeEngine(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true }), f10 = () => engine.puts.at(-1).filter(m => m.input.id === 67 && m.input.hypershift);
+  const told = () => Channel.sent.findLast(m => m.chromaxLights).chromaxLights;
+  await mw.restore(); assert.deepEqual(f10().map(m => m.output.type), ['disable', 'switchProfile']);
+  await engine.onAction(f10()[1].output); assert.equal(mw.current.gaming.state, 1); assert.equal(seen.at(-1), '1G');
+  await engine.onAction(f10()[1].output); assert.equal(mw.current.gaming.state, 0); assert.equal(seen.at(-1), '1');
+  const count = seen.length; await mw.saw({ caps: true }); assert.equal(told().caps, true); assert.equal(seen.length, count); // macOS drives this light.
+  await mw.saw({ caps: true, recording: true }); assert.equal(seen.at(-1), '1M'); await mw.saw({ caps: false, recording: false }); assert.equal(seen.at(-1), '1'); assert.equal(told().caps, false);
+  await mw.save({ mappings: [letter('KEY_F10', 'KEY_B', {})].map(m => ({ ...m, isHyperShift: true })) }); assert.deepEqual(f10().map(m => m.output.id), [5, 5]); // The key of the user wins.
+}));
+test('the frame says why it is not usable', () => {
+  const good = { helper: true, colors: 'ready', lightsAccess: 'granted' }, lights = { ready: true };
+  assert.equal(trouble(good, lights), null); assert.equal(trouble({ ...good, colors: undefined }, lights), null);
+  assert.equal(trouble({ ...good, lightsAccess: 'denied' }, lights).ask, true); assert.equal(trouble({ ...good, lights: 'no-permission' }, lights).ask, true);
+  for (const [state, said] of [[null, lights], [{ ...good, helper: false }, lights], [{ ...good, colors: 'starting' }, lights], [{ ...good, lights: 'no-light' }, lights], [{ ...good, lightsAccess: 'missing' }, lights], [good, null], [good, { ready: false }]]) {
+    const wrong = trouble(state, said); assert.ok(wrong.text); assert.equal(!!wrong.ask, false);
+  }
+});
 test('an engine that refuses Num Lock keeps the other keys', async () => {
   const engine = fakeEngine(), put = engine.put; engine.put = function (d, m, more) { return more.listen ? { ok: false, reason: 'non', undone: true } : put.call(this, d, m, more); };
   const mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true });

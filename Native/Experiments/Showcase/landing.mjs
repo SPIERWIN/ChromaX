@@ -88,6 +88,7 @@ async function main(attach = false) {
   const next = async () => {
     const now = await change();
     if (now?.macros && now.macros !== macros && choice.middleware) { macros = now.macros; choice.middleware.follow(); }
+    if (now) choice.middleware?.saw(now);
     return now;
   };
   const watching = guard(engine, () => choice.name === 'windows', next);

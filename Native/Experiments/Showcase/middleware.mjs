@@ -2,7 +2,7 @@
 // Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
-import { withLocks, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
+import { withLocks, GAMING, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
 import { cleanLights, lit, WORDS } from './lights.mjs';
 import { report, razerMacros, shine } from './helper.mjs';
 const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros', LIGHTS = 'chromax-542-lights';
@@ -35,7 +35,7 @@ const parse = text => { try { return JSON.parse(text); } catch { return null; } 
 
 export class Middleware {
   constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel, locks = false } = {}) {
-    this.locks = locks; this.arrows = false; this.scroll = false; // The keypad always starts with digits.
+    this.locks = locks; this.arrows = false; this.scroll = false; this.caps = null; this.native = false; // The keypad always starts with digits.
     this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
     this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
     this.load();
@@ -75,10 +75,13 @@ export class Middleware {
     const one = (guid, name) => ({ guid, name, appEngine: { events: [], hash: '' }, macroEvents: [], deviceList: [] });
     return ['MACRO_LIST', [...this.macros.map(m => one(m.guid, m.name)), ...this.razer.macros.filter(m => m.appEngine.events.length).map(m => one(m.guid, `${m.name} (Razer)`))]];
   }
+  // Tells the page whether our editor holds macros.
+  own() { this.outbox.postMessage({ chromaxOwnMacros: this.macros.length > 0 }); }
   notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
   hello() {
     this.send(['device/editionLayoutId', { editionId: 0, layoutId: FRENCH }], ['device/productName', { en: 'Razer Ornata Chroma' }],
       ...this.profile(), ['deviceSetup/setupStatus', 'ready']);
+    this.own();
   }
   receive(message) {
     if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
@@ -103,9 +106,9 @@ export class Middleware {
   // Which lights must be on, after what is really going on.
   get lit() {
     return !this.locks ? [] : lit(this.lights, { digits: !this.arrows, arrows: this.arrows, scroll: this.scroll, gaming: !!this.current.gaming.state,
-      recording: !!this.recording, profile: this.selected !== this.profiles[0].guid });
+      recording: !!this.recording || this.native, profile: this.selected !== this.profiles[0].guid });
   }
-  showLights() { this.outbox.postMessage({ chromaxLights: { ...this.lights, own: !!this.current.lights, profile: { guid: this.selected, name: this.current.name }, lit: this.lit } }); }
+  showLights() { this.outbox.postMessage({ chromaxLights: { ...this.lights, own: !!this.current.lights, profile: { guid: this.selected, name: this.current.name }, lit: this.lit, caps: this.caps, ready: this.locks } }); }
   async saveLights(wanted) {
     // The keyboard may have changed profile since the panel was drawn.
     if (wanted.guid !== this.selected) return this.showLights();
@@ -126,6 +129,12 @@ export class Middleware {
     this.showLights();
     if (this.locks) await shine(this.lit);
   }
+  // What the helper saw on this Mac: Caps Lock, null when unknown, and a macro being recorded in Razer's own tab.
+  async saw({ caps = null, recording = false }) {
+    if (caps === this.caps && recording === this.native) return;
+    const before = String(this.lit); this.caps = caps; this.native = recording;
+    if (String(this.lit) === before) this.showLights(); else await this.shine();
+  }
   showMacros() { this.outbox.postMessage({ chromaxMacros: this.macros }); }
   async saveMacros(list) {
     if (!Array.isArray(list)) return;
@@ -139,7 +148,7 @@ export class Middleware {
       if (!result.ok) { Object.assign(this, before); this.showMacros(); return this.failed(result); }
     }
     this.storage.setItem(MACROS, JSON.stringify(this.macros)); this.store();
-    this.send(...this.profile()); this.showMacros();
+    this.send(...this.profile()); this.own(); this.showMacros();
     this.notice('Macros enregistrées. Choisis une touche, puis « Macro », pour en utiliser une.');
   }
   // Keeps the list that Razer sent. False when it is already known.
@@ -152,7 +161,12 @@ export class Middleware {
   // Razer just replaced the macros of the engine by its own: ours are sent again with them.
   follow() {
     const run = this.queue.then(async () => {
-      if (!this.take(await razerMacros()) || this.recording || !this.list.some(m => m.outputType === 'macroGroup')) return;
+      const known = JSON.stringify(this.razer.macros);
+      if (!this.take(await razerMacros())) return;
+      // The page closes its key menu when the list changes: say why.
+      if (this.razer.macros.some(m => m.appEngine.events.length) && JSON.stringify(this.razer.macros) !== known)
+        this.notice("Macros de l'onglet MACRO reçues. Clique sur une touche, puis « Macro », pour en choisir une.");
+      if (this.recording || !this.list.some(m => m.outputType === 'macroGroup')) return;
       const result = await this.put(this.current);
       if (!result.ok) this.failed(result);
     });
@@ -163,6 +177,7 @@ export class Middleware {
   act(action) {
     if (action?.type === 'switchProfile' && action.guid === NUM_LOCK) return this.toggleNumpad();
     if (action?.type === 'switchProfile' && action.guid === SCROLL_LOCK) return this.toggleScroll();
+    if (action?.type === 'switchProfile' && action.guid === GAMING) return this.toggleGaming();
     const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
     const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
       : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
@@ -189,13 +204,21 @@ export class Middleware {
   toggleScroll() {
     const run = this.queue.then(async () => {
       if (this.lights.key === 'light') { this.scroll = !this.scroll; return this.shine(); }
-      if (this.lights.key !== 'gaming') return;
-      const { gaming } = this.current;
-      await this.save({ gaming: cleanGaming({ ...gaming, state: !gaming.state }) });
-      this.send(...this.profile());
+      if (this.lights.key === 'gaming') await this.turnGaming();
     });
     this.queue = run.catch(() => {});
     return run;
+  }
+  // Hypershift + F10 was pressed.
+  toggleGaming() {
+    const run = this.queue.then(() => this.turnGaming());
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  async turnGaming() {
+    const { gaming } = this.current;
+    await this.save({ gaming: cleanGaming({ ...gaming, state: !gaming.state }) });
+    this.send(...this.profile());
   }
   handle({ type, payload }) {
     if (type === 'ON_SET_KEYMAPPING') return this.save({ mappings: payload?.mappingList });

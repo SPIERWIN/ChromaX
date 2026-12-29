@@ -22,7 +22,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
 | Ver. Num, voyants d'état | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
-| Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
+| Macros | Oui. « Configurer les macros » ouvre l'onglet MACRO de Synapse, ou l'éditeur ChromaX s'il ne s'ouvre pas (pas encore essayé sur le Mac). Les macros déjà faites avec l'éditeur ChromaX se modifient par un lien juste en dessous. Cet éditeur : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
 | Éclairage | Dans Chroma Studio |
@@ -76,19 +76,22 @@ macOS ne connaît pas Ver. Num : le [code publié par Apple](https://github.com/
 
 ## Voyants d'état
 
-Les petites LED du haut s'appellent « Voyants d'état » à l'écran, pour ne pas les confondre avec les couleurs (« LED Chroma »). Mots et rôles choisis par Erwin le 29/12/2026, après maquette. Les voyants 1, S, M et G ont été vus allumés sur le vrai clavier. Le bouton « Voyants d'état » de la vitrine Windows, ou « Choisir leur rôle » dans ChromaX (`?panel=lights`), ouvre le réglage (`lights.mjs`) :
+Les petites LED du haut s'appellent « Voyants d'état » à l'écran, pour ne pas les confondre avec les couleurs (« LED Chroma »). Mots et rôles choisis par Erwin le 29/12/2026, après maquette. Les voyants 1, S, M et G ont été vus allumés sur le vrai clavier. Un cadre de la vitrine Windows, à côté de Mode Gaming et de Snap Tap, montre leur état et leur rôle (`lights-card.mjs`, `lights.mjs`). « Choisir leur rôle » dans ChromaX (`?panel=lights`) y amène. Il affiche « Indisponible », avec la raison, tant que ChromaX n'est pas prêt ou autorisé :
 
 | Voyant | Au départ | Autres rôles au choix |
 |---|---|---|
 | 1 | pavé en chiffres | aucun : comme sous Windows, il ne parle que du pavé |
 | S | touche Arrêt défil | pavé en chiffres ou en flèches, mode Gaming, enregistrement, autre profil que le premier, toujours allumé, toujours éteint |
-| M | enregistrement de touches ou de macro dans la vitrine | les mêmes |
+| M (rouge) | enregistrement de touches ou de macro, dans la vitrine ou dans l'onglet MACRO de Synapse | les mêmes |
 | G | mode Gaming | les mêmes |
 
 - **Profils :** les rôles sont communs à tous. « Seulement pour ce profil » en donne d'autres au profil actif ; décocher lui rend les rôles communs.
 - **Touche Arrêt défil :** allume et éteint son voyant, ou active le mode Gaming, ou reste comme macOS la prévoit.
 - **Autorisation :** `/state` donne `lightsAccess` (`granted`, `denied`, `unknown` jamais demandée, `missing` programme absent, `null` non lue), relue toutes les 3 s tant qu'elle manque et chaque minute ensuite, sans jamais la demander. `/lights/settings` ouvre « Surveillance des entrées » dans les Réglages Système.
-- **Fn + F9 et Fn + F10** ne sont pas reçues : la touche Fn d'origine n'est pas prise en charge.
+- **Verr. Maj :** géré par macOS, son état est seulement montré (`led.caps_lock`, une lecture d'état, jamais une touche).
+- **Onglet MACRO de Synapse :** le moteur écrit le début et la fin d'un enregistrement dans `mapping_engine.log`. `razer_macros.Recording` ne lit que ces deux lignes.
+- **Mode Gaming au clavier :** Hypershift + F10, comme sous Windows où Fn est la touche Hypershift, ou Arrêt défil au choix. Une touche réattribuée gagne.
+- **Fn + F9 et Fn + F10** ne sont pas reçues. Piste, pas essayée : les pages de Razer déclarent Fn comme `razerKey` 1, et [OpenRazer](https://github.com/openrazer/openrazer) ne la reçoit qu'après avoir mis le clavier en « driver mode » (classe 0, commande 4). Ce mode ferait aussi passer par ChromaX les autres raccourcis Fn : volume, lecture, luminosité, veille.
 - **Commande** (`chromax-led.c`) : macOS (`IOHIDDeviceSetValue`) pour 1 et S, commandes Razer connues d'[OpenRazer](https://github.com/openrazer/openrazer) pour M et G.
 - **« ChromaX LED » :** macOS exige « Surveillance des entrées », même pour les lumières, et l'a refusée à `python3` sans rien demander. Erwin a choisi un petit programme à part, seul autorisé, plutôt que tout Python. `install.py` le compile et le signe sur le Mac, dans `OrnataChroma/ChromaX LED.app`, et ne le refait que si son code change : macOS redemande alors l'autorisation. `led.py` le lance avec `responsibility_spawnattrs_setdisclaim`, une fonction d'Apple non documentée que LLDB utilise aussi, pour que l'autorisation compte pour lui et non pour Python. Sans lui, les touches marchent, les voyants restent éteints et ChromaX le dit.
 - **Plusieurs LED allumées ensemble pendant le premier essai :** le script envoyait l'extinction de l'une et l'allumage de la suivante sans pause. OpenRazer attend entre deux commandes ; chaque commande est maintenant envoyée deux fois, avec 30 ms de pause. Cause probable, à confirmer sur le clavier.

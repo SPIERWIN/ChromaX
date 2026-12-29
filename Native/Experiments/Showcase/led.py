@@ -75,6 +75,13 @@ def access(app=None, call=call):
             return word if word in (GRANTED, DENIED, UNKNOWN) else None
     except (OSError, AttributeError): return None
 
+def caps_lock(library='/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices'):
+    """Whether capitals are locked, None when unknown. Reads one state of macOS, never a key."""
+    try: flags = ctypes.CDLL(library).CGEventSourceFlagsState
+    except (OSError, AttributeError): return None
+    flags.restype, flags.argtypes = ctypes.c_uint64, [ctypes.c_int32]
+    return bool(flags(1) & 0x10000)  # kCGEventSourceStateHIDSystemState, kCGEventFlagMaskAlphaShift.
+
 def open_settings(run=subprocess.run):
     """Opens « Surveillance des entrées » in the settings of macOS. The choice stays with the user."""
     try: return run(['/usr/bin/open', SETTINGS], timeout=10).returncode == 0

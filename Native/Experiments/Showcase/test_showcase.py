@@ -67,6 +67,17 @@ class Test(unittest.TestCase):
             self.assertEqual(json.loads(self.get('/state')[1])['macros'], '2026/12/29 11:40:00.000')
         for bad in (b'', b'[2026/12/29 11:00:00.000] info: RzMappingEngine.callMappingEngineAction() args: {"action":"localStorageSetItem","payload":{"key":"synapseMacros","value":"[1]"', b'synapseMacros'): self.assertIsNone(razer_macros.parse(bad))
         self.assertEqual(self.code('/razer-macros', **{'Sec-Fetch-Site': 'cross-site'}), 403)
+    def test_macro_recording_in_razer(self):
+        line = lambda what: '[106243:1229/174800.701707:INFO:mapping_engine_dylib.cc(3851)] macroRecorder%sCallbackEvent: callback[0x1] mode[kSoftware] event[x]\n' % what
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d)/'mapping_engine.log'; log.write_text(line('Started')); reader = razer_macros.Recording(Path(d))
+            self.assertFalse(reader.poll())  # Before our start.
+            def add(text):
+                with log.open('a') as f: f.write(text)
+            add('macro item macroRecorderStartedCallbackEvent:\n'); self.assertFalse(reader.poll())
+            add(line('Started')[:-9]); self.assertFalse(reader.poll()); add(line('Started')[-9:]); self.assertTrue(reader.poll()); self.assertTrue(reader.poll())
+            log.rename(Path(d)/'mapping_engine1.log'); log.write_text(line('Stopped')); self.assertFalse(reader.poll())
+            self.assertNotIn('recording', self.state.public()); self.state.recording = reader; self.assertIs(self.state.public()['recording'], False)
     def test_single_page(self):
         other = ID[:-1] + '1'
         self.assertEqual(self.code('/page/open?id=' + ID), 200)

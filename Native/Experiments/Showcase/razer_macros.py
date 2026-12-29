@@ -25,6 +25,32 @@ def parse(line):
             and isinstance(m.get('appEngine'), dict) and isinstance(m['appEngine'].get('events'), list) and isinstance(m['appEngine'].get('hash'), str)]
     return found[1].decode(), good
 
+# Written by the engine when a recording of the MACRO tab begins and ends. Nothing else of this log is kept: it may hold keys.
+RECORDER = re.compile(rb'^\[[^\]]{1,90}\] macroRecorder(Started|Stopped)CallbackEvent:')
+
+class Recording:
+    """Whether a macro is being recorded in the MACRO tab. Only what is written from now on counts."""
+    def __init__(self, folder=None):
+        self.folder = folder or FOLDER; self.read = {}; self.on = False; self.first = True
+    def poll(self):
+        try:
+            for path in self.folder.glob('mapping_engine*.log'): self.follow(path)
+            self.first = False
+        except OSError: pass
+        return self.on
+    def follow(self, path):
+        with path.open('rb') as f:
+            info = os.fstat(f.fileno()); start = self.read.get(info.st_ino, info.st_size if self.first else 0)
+            if info.st_size < start: start = 0
+            if info.st_size > start:
+                start = max(start, info.st_size - LARGEST); f.seek(start)
+                for line in f:
+                    if not line.endswith(b'\n'): break
+                    start += len(line)
+                    found = RECORDER.match(line)
+                    if found: self.on = found[1] == b'Started'
+            self.read[info.st_ino] = start
+
 class RazerMacros:
     def __init__(self, folder=None, log=lambda _: None, every=1):
         self.folder = folder or FOLDER; self.log = log; self.every = every
