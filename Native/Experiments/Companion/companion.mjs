@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { GROUPS, health, plugged, search } from './model.mjs';
+import { CHANNEL, GROUPS, PAGES, STORE, chosen, health, plugged, search, showcases } from './model.mjs';
 const $ = id => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
 const get = path => fetch(path, { credentials: 'omit', cache: 'no-store', redirect: 'error' });
@@ -8,7 +8,7 @@ const pair = (tag, strong, span, cls) => { const e = node(tag, '', cls); e.appen
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(Error('délai dépassé')), ms))]);
 
 async function helperState() {
-  if (demo) return { colors: 'ready', choice: 'portage', showcases: ['portage', 'maison'] };
+  if (demo) return { colors: 'ready', mode: 'windows' };
   try { const r = await get('/state'); return r.ok ? await r.json() : null; } catch { return null; }
 }
 async function engineDevices() {
@@ -16,6 +16,8 @@ async function engineDevices() {
   try { const list = await within(window.apiElectron.doRzDeviceAction({ action: 'usb.getDevices' }), 8000); return Array.isArray(list) ? list : null; } catch { return null; }
 }
 const catalog = (await (await get('/catalog.json')).json()).keyboards;
+let sample = null; // Demo only: the real choice lives in localStorage, written by the showcase helper.
+const stored = () => { try { return demo ? sample : localStorage.getItem(STORE); } catch { return null; } };
 let group = 'ported', here = new Set(), current = null;
 
 function showLibrary() {
@@ -32,16 +34,16 @@ function showLibrary() {
   $('keyboards').replaceChildren(...(rows.length ? rows : [node('li', 'Aucun clavier de ce nom dans cette liste.')]));
 }
 function showShowcase() {
-  const available = current?.showcases ?? [], choice = current?.choice;
-  for (const input of $('showcase').querySelectorAll('input')) { input.checked = input.value === choice; input.disabled = !current; }
-  $('open').disabled = !available.includes(choice);
-  $('open-note').textContent = !current ? 'Le choix revient quand le Helper répond.'
-    : available.includes(choice) ? '' : "Choix gardé. Cette vitrine n'est pas encore reliée à ChromaX.";
+  const available = showcases(current), choice = chosen(available, stored());
+  for (const input of $('showcase').querySelectorAll('input')) { input.checked = input.value === choice; input.disabled = available.length < 2; }
+  $('open').disabled = !choice;
+  $('open-note').textContent = !current ? 'Indisponible tant que le Helper ne répond pas.'
+    : !choice ? "Les vitrines ne sont pas encore reliées à ChromaX."
+    : available.length < 2 ? "La vitrine Portage n'est pas disponible pour l'instant." : '';
 }
 async function check() {
   $('refresh').disabled = true;
   const [helper, devices] = await Promise.all([helperState(), engineDevices()]);
-  if (demo && current && helper) helper.choice = current.choice;
   current = helper;
   const h = health(helper, devices, catalog), list = plugged(devices, catalog);
   $('health-title').textContent = h.title; $('advice').textContent = h.advice;
@@ -60,16 +62,22 @@ $('filters').addEventListener('click', e => {
   group = id; showLibrary(); $('filters').querySelector(`[data-group=${id}]`).focus();
 });
 $('showcase').addEventListener('change', async e => {
-  const choice = e.target.value;
-  let saved = demo;
-  if (!demo) try { saved = (await get('/choice/' + choice)).ok; } catch {}
-  if (saved) current = { ...current, choice };
+  const name = e.target.value;
+  if (demo) sample = name;
+  else {
+    // The showcase helper puts the keys back to normal before it writes the new choice, so wait for it.
+    for (const input of $('showcase').querySelectorAll('input')) input.disabled = true;
+    $('open').disabled = true; $('open-note').textContent = 'Changement de vitrine…';
+    const channel = new BroadcastChannel(CHANNEL); channel.postMessage({ choose: name });
+    for (let end = Date.now() + 20000; Date.now() < end && chosen(showcases(current), stored()) !== name;) await new Promise(r => setTimeout(r, 200));
+    channel.close();
+  }
   showShowcase();
-  if (!saved) $('open-note').textContent = "Le choix n'a pas été enregistré : le Helper ne répond pas.";
+  if (chosen(showcases(current), stored()) !== name) $('open-note').textContent = "La vitrine n'a pas changé. Vérifie que la fenêtre du Helper est ouverte.";
 });
 $('open').addEventListener('click', () => {
   if (demo) { $('open-note').textContent = "Dans Synapse, la vitrine s'ouvrirait ici en onglet."; return; }
   // Same options as the tab confirmed in Synapse on 2026-12-29 (Wiki/14).
-  window.open(`/showcase/${current.choice}`, 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1');
+  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1');
 });
 await check();

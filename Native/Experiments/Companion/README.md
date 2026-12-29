@@ -25,17 +25,15 @@ python3 companion.py           # puis ouvrir Synapse
 
 Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `companion.html?demo`.
 
-## Ce que le Helper commun devra fournir
+## Lien avec les vitrines et les couleurs
 
-`GET /state` renvoie du JSON :
+L'écran suit ce que fait déjà le Helper de la vitrine (PR 22, `Native/Experiments/Showcase`) :
 
-| Champ | Valeur |
-|---|---|
-| `colors` | `ready`, `starting`, `paused` ou `failed` ; absent = « Non vérifiées » |
-| `showcases` | vitrines servies, parmi `portage` et `maison` |
-| `choice` | vitrine choisie, enregistrée par `GET /choice/<nom>` |
+- `mode` dans `GET /state` : `windows` = les deux vitrines sont disponibles, `simple` = seulement la vitrine maison, absent = aucune.
+- Le choix est lu dans `localStorage`, clé `chromax-542-showcase`. Pour en changer, l'écran envoie `{choose: 'windows'}` ou `{choose: 'simple'}` sur le `BroadcastChannel` `chromax-542` et attend que la fenêtre du Helper l'enregistre : elle remet d'abord les touches en état. L'écran n'écrit jamais ce choix lui-même.
+- Adresses : `/synapse/products/542/ui/` (Portage) et `/showcase.html` (Fait maison).
 
-Chaque vitrine est ouverte en onglet de Synapse à l'adresse `/showcase/<nom>`.
+`colors` dans `GET /state` (`ready`, `starting`, `paused` ou `failed`) reste à fournir par un Helper commun. Absent, l'écran affiche « Non vérifiées ».
 
 ## Le catalogue
 

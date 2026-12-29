@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { start, WINDOW } from './landing.mjs';
-import { GROUPS, health, plugged, search } from './model.mjs';
+import { GROUPS, chosen, health, plugged, search, showcases } from './model.mjs';
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url))).keyboards;
 const ornata = { vendorId: 5426, productId: 542, deviceContainerId: 'a' };
 const states = h => h.chain.map(c => c.state);
@@ -26,6 +26,10 @@ test('health never claims what was not checked', () => {
   assert.deepEqual(states(health(null, null, catalog)), ['bad', 'bad', 'unknown', 'unknown']);
   assert.match(health({ colors: 'ready' }, [], catalog).title, /pas détectée/);
   assert.match(health({ colors: 'failed' }, [ornata], catalog).title, /couleurs/);
+});
+test('showcase choice follows the showcase helper', () => {
+  const both = showcases({ mode: 'windows' }), one = showcases({ mode: 'simple' });
+  assert.deepEqual([chosen(both, null), chosen(both, 'simple'), chosen(one, 'windows'), chosen(showcases({}), 'simple'), chosen(showcases(null), null)], ['windows', 'simple', 'simple', null, null]);
 });
 test('opening', async () => {
   const run = async (api, ok) => { const said = [], calls = []; await start(api, (...a) => calls.push(a), async n => said.push(n), async () => ok); return { said, calls }; };

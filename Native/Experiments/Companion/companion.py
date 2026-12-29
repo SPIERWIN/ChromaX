@@ -19,25 +19,17 @@ STATUS = {
     'window-opened': 'COMPAGNON: la page ChromaX est chargée, à vérifier à l\'œil',
     'window-refused': "ECHEC: la fenêtre ChromaX ne s'est pas ouverte",
 }
-CHOICES = ('portage', 'maison')
 # The hand-over to the running engine took about 61 s on 2026-12-26 (issue 18).
 LAUNCH_TIMEOUT = 120
 STOP = False
 
 class State:
-    def __init__(self, choice_file):
+    def __init__(self):
         self.files = {route: (BASE/name).read_bytes() for route, name in FILES.items()}
-        self.choice_file = choice_file; self.opened = False; self.seen = set()
-        try: saved = choice_file.read_text().strip()
-        except (OSError, ValueError): saved = ''
-        self.choice = saved if saved in CHOICES else CHOICES[0]
-    def choose(self, name):
-        temporary = self.choice_file.with_suffix('.tmp')
-        temporary.write_text(name + '\n'); temporary.replace(self.choice_file)
-        self.choice = name
+        self.opened = False; self.seen = set()
     def view(self):
         # The RGB helper cannot run during this trial (same port); no showcase is served yet.
-        return {'opened': self.opened, 'colors': 'paused', 'choice': self.choice, 'showcases': []}
+        return {'opened': self.opened, 'colors': 'paused'}
 
 def handler(state):
     class Handler(BaseHTTPRequestHandler):
@@ -61,11 +53,6 @@ def handler(state):
                 if path == '/companion.html': state.opened = True
                 return self.reply(200, state.files[path], KINDS[Path(FILES[path]).suffix])
             if path == '/state': return self.reply(200, json.dumps(state.view()).encode(), 'application/json')
-            if path.startswith('/choice/') and path.removeprefix('/choice/') in CHOICES:
-                try: state.choose(path.removeprefix('/choice/'))
-                except OSError: return self.reply(500)
-                log('vitrine choisie: ' + state.choice)
-                return self.reply(200, b'OK')
             name = path.removeprefix('/status/')
             if path.startswith('/status/') and name in STATUS:
                 if name not in state.seen: log(STATUS[name])
@@ -88,7 +75,7 @@ def until(condition, seconds):
     return False
 
 def session(pid):
-    state = State(runtime.ROOT/'companion-choice.txt')
+    state = State()
     try: server = HTTPServer(('127.0.0.1', runtime.PORT), handler(state))
     except OSError as e: raise RuntimeError('port 3000 déjà utilisé; arrêter d\'abord le Helper RGB ou la vitrine') from e
     threading.Thread(target=server.serve_forever, daemon=True).start()

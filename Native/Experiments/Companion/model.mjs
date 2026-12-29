@@ -36,5 +36,10 @@ export function health(helper, devices, catalog) {
   else if (helper.colors !== 'ready') advice = "L'état des couleurs n'est pas connu pour l'instant.";
   return { title, advice, chain };
 }
+// Names, addresses and storage key belong to the showcase helper (Native/Experiments/Showcase).
+export const STORE = 'chromax-542-showcase', CHANNEL = 'chromax-542';
+export const PAGES = { windows: '/synapse/products/542/ui/', simple: '/showcase.html' };
+export const showcases = helper => ({ windows: ['windows', 'simple'], simple: ['simple'] })[helper?.mode] ?? [];
+export const chosen = (available, stored) => available.includes('windows') && stored !== 'simple' ? 'windows' : available.length ? 'simple' : null;
 const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 export const search = (catalog, group, text) => catalog.filter(k => k.group === group && plain(k.name).includes(plain(text.trim())));
