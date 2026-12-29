@@ -2,6 +2,7 @@
 // First page opened by AppEngine: opens the showcase, then stays as a safety net.
 import { Engine } from './engine.mjs';
 import { Middleware } from './middleware.mjs';
+import { RazerTab, PLAIN, TAB } from './razer-tab.mjs';
 import { report, state, change, openHelper, pause } from './helper.mjs';
 const WINDOWS_PAGE = '/synapse/products/542/ui/';
 const text = message => { document.querySelector('p').textContent = message; };
@@ -10,10 +11,10 @@ const opened = async (before, seconds) => {
   for (let end = Date.now() + seconds * 1000; Date.now() < end; await pause(300)) if ((await state())?.openings > before) return true;
   return false;
 };
-export async function show(page = '/showcase.html', open = window.open.bind(window), focus = true) {
+export async function show(page = '/showcase.html', open = window.open.bind(window), focus = true, name = PLAIN) {
   const url = new URL(page, location.origin).href;
   const before = (await state())?.openings ?? 0;
-  open(url + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,canHibernate=0' + (focus ? ',shouldFocus=1' : ''));
+  open(url + '?place=tab', name, TAB + (focus ? ',shouldFocus=1' : ''));
   if (await opened(before, 15)) {
     // Synapse may replace the page a few seconds after opening it.
     await pause(8000);
@@ -100,7 +101,9 @@ async function main(attach = false) {
   tab.onmessage = ({ data }) => { if (data?.choose) choose(data.choose); };
   await choice.enter(found.device);
   // attach: the showcase is already open and only lost its helper.
-  const place = attach ? 'tab' : await show(choice.page, undefined, !beside);
+  const own = new RazerTab(window.apiElectron, found.device);
+  const place = attach ? 'tab' : await show(choice.page, undefined, !beside, await own.free());
+  own.watch(name => { window.open(new URL(choice.page, location.origin).href + '?place=tab', name, TAB); });
   refresh();
   text(place === 'none' ? "La vitrine n'a pas pu s'ouvrir. Le Terminal indique l'étape en cause."
     : 'Vitrine ouverte. Garde cette fenêtre ouverte : elle relie la vitrine au clavier.');
