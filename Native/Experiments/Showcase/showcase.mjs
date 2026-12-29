@@ -34,7 +34,7 @@ function refresh() {
   for (const g of document.querySelectorAll('.key.free')) {
     const usage = Number(g.dataset.usage);
     g.classList.toggle('chosen', usage === source);
-    g.classList.toggle('changed', usage === active?.source || (active?.swap && usage === active.target));
+    g.classList.toggle('changed', active !== null && (usage === active.source || (active.swap && usage === active.target)));
     g.setAttribute('aria-pressed', usage === source);
   }
   const usable = device && !busy && !closed;
