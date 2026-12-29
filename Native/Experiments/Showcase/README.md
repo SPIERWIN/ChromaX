@@ -21,7 +21,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Snap Tap | Oui |
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
-| Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
+| Macros | Oui. « Configurer les macros » ouvre l'onglet MACRO de Synapse, ou l'éditeur ChromaX s'il ne s'ouvre pas (pas encore essayé sur le Mac). Les macros déjà faites avec l'éditeur ChromaX se modifient par un lien juste en dessous. Cet éditeur : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
 | Éclairage | Dans Chroma Studio |

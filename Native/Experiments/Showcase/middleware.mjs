@@ -69,10 +69,13 @@ export class Middleware {
     const one = (guid, name) => ({ guid, name, appEngine: { events: [], hash: '' }, macroEvents: [], deviceList: [] });
     return ['MACRO_LIST', [...this.macros.map(m => one(m.guid, m.name)), ...this.razer.macros.filter(m => m.appEngine.events.length).map(m => one(m.guid, `${m.name} (Razer)`))]];
   }
+  // Tells the page whether our editor holds macros.
+  own() { this.outbox.postMessage({ chromaxOwnMacros: this.macros.length > 0 }); }
   notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
   hello() {
     this.send(['device/editionLayoutId', { editionId: 0, layoutId: FRENCH }], ['device/productName', { en: 'Razer Ornata Chroma' }],
       ...this.profile(), ['deviceSetup/setupStatus', 'ready']);
+    this.own();
   }
   receive(message) {
     if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
@@ -102,7 +105,7 @@ export class Middleware {
       if (!result.ok) { Object.assign(this, before); this.showMacros(); return this.failed(result); }
     }
     this.storage.setItem(MACROS, JSON.stringify(this.macros)); this.store();
-    this.send(...this.profile()); this.showMacros();
+    this.send(...this.profile()); this.own(); this.showMacros();
     this.notice('Macros enregistrées. Choisis une touche, puis « Macro », pour en utiliser une.');
   }
   // Keeps the list that Razer sent. False when it is already known.
@@ -115,7 +118,12 @@ export class Middleware {
   // Razer just replaced the macros of the engine by its own: ours are sent again with them.
   follow() {
     const run = this.queue.then(async () => {
-      if (!this.take(await razerMacros()) || this.recording || !this.list.some(m => m.outputType === 'macroGroup')) return;
+      const known = JSON.stringify(this.razer.macros);
+      if (!this.take(await razerMacros())) return;
+      // The page closes its key menu when the list changes: say why.
+      if (this.razer.macros.some(m => m.appEngine.events.length) && JSON.stringify(this.razer.macros) !== known)
+        this.notice("Macros de l'onglet MACRO reçues. Clique sur une touche, puis « Macro », pour en choisir une.");
+      if (this.recording || !this.list.some(m => m.outputType === 'macroGroup')) return;
       const result = await this.put(this.current);
       if (!result.ok) this.failed(result);
     });

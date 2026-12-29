@@ -17,10 +17,17 @@
   storage.removeItem = function (key) { if (key !== HIDDEN) removeItem.call(this, key); };
   storage.clear = () => {};
   addEventListener('storage', e => { if (e.key === HIDDEN) e.stopImmediatePropagation(); }, true);
-  // The page asks Windows for a program, and opens Razer's own macro window: both are replaced by panels of ours.
+  // The page asks Windows for a program: replaced by a panel of ours. Its macro window is the MACRO tab of Synapse, or our own editor when that tab does not open.
   const panels = () => import('/panels.mjs');
   const { open } = window;
-  window.open = (url, ...rest) => /^\/synapse\/macro\//.test(url) ? (panels().then(p => p.editMacros()), null) : open.call(window, url, ...rest);
+  let notice = () => {};
+  const macroTab = async () => {
+    const found = await import('/macro-tab.mjs').then(m => m.openMacroTab(window.apiElectron, open.bind(window))).catch(() => false);
+    if (found) return notice("Crée ta macro dans l'onglet MACRO, puis reviens ici : elle arrive dans la liste au bout d'une dizaine de secondes.", true);
+    notice("L'onglet MACRO de Synapse ne s'est pas ouvert. Voici l'éditeur ChromaX.", false);
+    (await panels()).editMacros();
+  };
+  window.open = (url, ...rest) => /^\/synapse\/macro\//.test(url) ? (macroTab(), null) : open.call(window, url, ...rest);
   const quiet = async () => undefined;
   window.chromaxElectron = new Proxy({}, {
     get: (_, name) => name === 'then' ? undefined : name === 'response' ? () => () => {} : name === 'doElectronAction' ? async a => a?.action === 'showFileOpenDialog' ? { filePaths: await (await panels()).pickApp() } : answer(a)
@@ -54,7 +61,12 @@
     const box = document.createElement('div'); box.id = 'chromax-notice'; box.setAttribute('role', 'status'); document.body.append(box);
     let timer;
     const show = (text, good, stay) => { box.textContent = text; box.className = good ? 'good' : 'bad'; clearTimeout(timer); if (!stay) timer = setTimeout(() => { box.className = ''; }, 6000); };
-    new BroadcastChannel('usb_5426_542__ui').addEventListener('message', ({ data }) => { if (data?.chromax) show(data.chromax.text, data.chromax.good); });
+    notice = show;
+    let ours = false; // Macros made with the ChromaX editor.
+    new BroadcastChannel('usb_5426_542__ui').addEventListener('message', ({ data }) => {
+      if (data?.chromax) show(data.chromax.text, data.chromax.good);
+      if (typeof data?.chromaxOwnMacros === 'boolean') { ours = data.chromaxOwnMacros; rename(); }
+    });
     const helper = new BroadcastChannel('chromax-542');
     helper.onmessage = async ({ data }) => { if (data?.go) { await tell('close'); location.replace(data.go + '?place=tab'); } };
     const other = document.createElement('button'); other.id = 'chromax-other'; other.textContent = 'Passer à la vitrine ChromaX';
@@ -67,11 +79,21 @@
       'Ouvrez l’Explorateur de fichiers': 'Ouvrir le Finder', 'Zoom Avant Windows': 'Zoom avant', 'Zoom Arrière Windows': 'Zoom arrière', 'Appliquer en jeu uniquement': null, 'Programme': 'Application', 'Lancer MSPaint': null, 'Lancez Windows Copilot.': null,
       'Lancer le répertoire de l’utilisateur': null, 'Changer d’application': null, 'Ce PC': null, 'Augmenter la luminosité de l’écran': null, 'Diminuer la luminosité de l’écran': null, 'Zoom Avant Office': null, 'Zoom Arrière Office': null,
     };
+    // The macros already made with our editor stay within reach, under Razer's link.
+    const ownMacros = text => {
+      const list = text.closest('[style*="underline"]')?.parentElement, link = list?.querySelector('.chromax-own-macros');
+      if (!list || !!link === ours) return;
+      if (link) return link.remove();
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'chromax-own-macros'; button.textContent = 'Modifier les macros ChromaX';
+      button.addEventListener('click', () => panels().then(p => p.editMacros()));
+      list.append(button);
+    };
     const rename = () => {
       for (const area of document.querySelectorAll('.body-widgets,.keymap-component')) {
         const walk = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
         for (let n; (n = walk.nextNode());) {
           const name = n.data.trim();
+          if (name === 'Configurer les macros') ownMacros(n.parentElement);
           if (!Object.hasOwn(names, name)) continue;
           if (names[name]) n.data = names[name];
           else n.parentElement.closest('.check-item,.radio-item,.option')?.classList.add('chromax-off');

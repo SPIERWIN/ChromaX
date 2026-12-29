@@ -85,7 +85,8 @@ test("Razer's macros are offered, and sent along with ours", async () => {
   globalThis.fetch = async path => ({ ok: true, json: async () => path === '/razer-macros' ? sent : {} });
   try {
     await mw.follow(); assert.equal(engine.puts.length, 0); // No key needs a macro.
-    assert.deepEqual(Channel.sent.at(-1).msgData[0].payload.map(m => m.name), ['Macro 1 (Razer)']);
+    assert.match(Channel.sent.at(-1).chromax.text, /onglet MACRO/);
+    assert.deepEqual(Channel.sent.at(-2).msgData[0].payload.map(m => m.name), ['Macro 1 (Razer)']);
     const use = (key, guid) => item(key, 'macroGroup', { macroGroup: { guid, macroPlaybackOption: 'Once' } });
     await mw.receive({ chromaxMacros: [{ guid: ours, name: 'A', events: [{ key: 'KEY_B', down: true }] }] });
     await mw.save({ mappings: [use('KEY_N', one), use('KEY_B', ours)] });
