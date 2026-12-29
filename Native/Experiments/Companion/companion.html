@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ChromaX</title>
+<link rel="stylesheet" href="/companion.css">
+<body>
+<header>
+  <h1>Chroma<b>X</b></h1>
+  <p id="demo" hidden>Aperçu avec des données d'exemple</p>
+  <button id="refresh">Vérifier à nouveau</button>
+</header>
+<main>
+  <section id="health" aria-labelledby="health-title">
+    <h2 id="health-title" role="status">Vérification de la connexion…</h2>
+    <p id="advice"></p>
+    <ol id="chain"></ol>
+  </section>
+  <div id="mine">
+    <section aria-labelledby="plugged-title">
+      <h2 id="plugged-title">Claviers branchés</h2>
+      <ul id="plugged"></ul>
+    </section>
+    <section aria-labelledby="showcase-title">
+      <h2 id="showcase-title">Vitrine de l'Ornata</h2>
+      <fieldset id="showcase">
+        <legend class="hidden">Vitrine à ouvrir</legend>
+        <label><input type="radio" name="showcase" value="portage"><span><strong>Portage</strong>La vitrine Windows de Razer, adaptée au Mac</span></label>
+        <label><input type="radio" name="showcase" value="maison"><span><strong>Fait maison</strong>La vitrine ChromaX, plus simple</span></label>
+      </fieldset>
+      <button id="open" class="main" disabled>Ouvrir la vitrine</button>
+      <p id="open-note" role="status"></p>
+    </section>
+  </div>
+  <section id="library" aria-labelledby="library-title">
+    <div id="tools">
+      <h2 id="library-title">Compatibilité des claviers</h2>
+      <input id="search" type="search" placeholder="Chercher un clavier" aria-label="Chercher un clavier" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="filters" role="group" aria-label="Type de compatibilité"></div>
+    <p id="meaning"></p>
+    <ul id="keyboards" tabindex="0" aria-label="Claviers"></ul>
+  </section>
+</main>
+<footer>Projet ChromaX, indépendant de Razer.</footer>
+<script type="module" src="/companion.mjs"></script>
+</body>
+</html>
