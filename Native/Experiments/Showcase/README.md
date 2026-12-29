@@ -2,7 +2,7 @@
 
 Une page ChromaX montre l'Ornata AZERTY et permet de changer **une seule touche** ou d'**inverser deux touches**, puis d'annuler. Le Helper demande au moteur Razer de l'ouvrir en onglet dans Synapse ; si l'onglet ne s'ouvre pas en 15 s, la même page s'ouvre dans une fenêtre.
 
-**État au 29/12/2026 :** sur le Mac d'essai, la vitrine s'ouvre bien en onglet dans Synapse et l'Ornata est acceptée par le moteur. Le premier changement de touche a été rejeté à cause d'une empreinte mal calculée ; elle est corrigée ici, mais la réattribution n'a pas encore été vérifiée sur le vrai clavier.
+**État au 29/12/2026 :** sur le Mac d'essai, la vitrine s'ouvre bien en onglet dans Synapse et l'Ornata est acceptée par le moteur. Erwin a confirmé la réattribution sur le vrai clavier, avec B et N inversés. Les macros, les profils et la marche en même temps que le Helper RGB restent à faire.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 

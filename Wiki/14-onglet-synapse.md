@@ -49,9 +49,9 @@ Le code 403 reçu pour la fiche 542 ressemblait à une interdiction. `apps-mac.r
 Le premier essai a été rejeté avec `invalid hash`. Deux points sont à respecter :
 
 - `hash` est le MD5 du contenu en JSON, **clés triées**, sans les champs `hash` et `gamemode`. Pour une liste vide : `de2ccb2014607a84df08306567cd96f0`.
-- `localStorageSetItem` répond `1` dès que la demande arrive, même si les données sont ensuite rejetées. Seule une vraie frappe prouve le changement.
+- `localStorageSetItem` répond `1` dès que la demande arrive, même si les données sont ensuite rejetées. Dans le journal `mapping_engine.log` du moteur, `json data applied` confirme le chargement et `json data error` signale un rejet. Seule une vraie frappe prouve l'effet.
 
-L'essai avec la bonne empreinte reste à confirmer sur le clavier.
+**Confirmé par Erwin sur la vraie Ornata le 29/12/2026 :** B et N inversés depuis la vitrine.
 
 ## Limites
 
