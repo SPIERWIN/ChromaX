@@ -10,6 +10,13 @@
     if (action === 'getWindowStatus') return { isVisible: true, isMinimized: false };
     return action === 'getNetworkStatus' || action.startsWith('register') || action.startsWith('set');
   };
+  // The RGB helper keeps its own profile under this name, on the same address. The page must neither show it nor touch it.
+  const HIDDEN = 'synapse_542', storage = Storage.prototype, { getItem, setItem, removeItem } = storage;
+  storage.getItem = function (key) { return key === HIDDEN ? null : getItem.call(this, key); };
+  storage.setItem = function (key, value) { if (key !== HIDDEN) setItem.call(this, key, value); };
+  storage.removeItem = function (key) { if (key !== HIDDEN) removeItem.call(this, key); };
+  storage.clear = () => {};
+  addEventListener('storage', e => { if (e.key === HIDDEN) e.stopImmediatePropagation(); }, true);
   const quiet = async () => undefined;
   window.chromaxElectron = new Proxy({}, {
     get: (_, name) => name === 'then' ? undefined : name === 'response' ? () => () => {} : name === 'doElectronAction' ? async a => answer(a)
@@ -30,6 +37,15 @@
   tell('open');
   addEventListener('pagehide', () => tell('close', { keepalive: true }));
 
+  // While the page waits for a key, every key writes its own letter again. Otherwise B and N could not be swapped.
+  const middleware = new BroadcastChannel('usb_5426_542__mw');
+  let recording = false, end;
+  const record = on => { clearTimeout(end); if (on !== recording) { recording = on; middleware.postMessage({ chromaxRecording: on }); } };
+  addEventListener('pointerdown', e => record(!!e.target.closest?.('.keyboard_listen')), true);
+  addEventListener('keyup', () => { clearTimeout(end); if (recording) end = setTimeout(() => record(false), 800); }, true);
+  addEventListener('blur', () => record(false));
+  addEventListener('pagehide', () => record(false));
+
   addEventListener('DOMContentLoaded', () => {
     const box = document.createElement('div'); box.id = 'chromax-notice'; box.setAttribute('role', 'status'); document.body.append(box);
     let timer;
@@ -42,6 +58,7 @@
     document.body.append(other);
     let lost = 0;
     const watch = setInterval(async () => {
+      if (document.title !== 'Ornata Chroma') document.title = 'Ornata Chroma';
       const state = await fetch('/state').then(r => r.json()).catch(() => null);
       lost = state && !state.stopping ? 0 : lost + 1;
       if (lost >= 3) { clearInterval(watch); show('Le Helper ChromaX est arrêté. Les touches ne peuvent plus être changées ici.', false, true); }

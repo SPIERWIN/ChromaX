@@ -10,7 +10,7 @@ const letter = (from, to, more = {}) => item(from, 'keyboardGroup', { keyboardGr
 globalThis.fetch = async () => ({ ok: true });
 const memory = (start = {}) => { const m = new Map(Object.entries(start)); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 class Channel { static sent = []; constructor(name) { this.name = name; } postMessage(m) { Channel.sent.push(m); } close() { this.closed = true; } }
-const fakeEngine = (ok = true) => ({ puts: [], undone: 0, async put(_, m) { this.puts.push(m); return ok ? { ok } : { ok, reason: 'non', undone: true }; }, async undo() { this.undone++; return { ok: true }; } });
+const fakeEngine = (ok = true) => ({ puts: [], undone: 0, async put(_, m) { this.puts.push(m); return ok ? { ok } : { ok, reason: 'non', undone: true }; }, paused: 0, async pause() { this.paused++; }, async undo() { this.undone++; return { ok: true }; } });
 
 test('key positions', () => {
   assert.equal(new Set(HID.values()).size >= 104, true);
@@ -44,6 +44,8 @@ test('middleware saves, restores, and goes back when refused', async () => {
   assert.equal(engine.puts.length, 1);
   await one.save([...list, item('KEY_C', 'macroGroup')]);
   assert.equal(engine.puts.length, 1); assert.deepEqual(one.list, list);
+  await one.receive({ chromaxRecording: true }); assert.equal(engine.paused, 1);
+  await one.receive({ chromaxRecording: false }); assert.equal(engine.puts.length, 2); assert.deepEqual(engine.puts[1], engine.puts[0]);
   const again = fakeEngine(), two = new Middleware(again, {}, { storage, Channel });
   await two.restore(); assert.equal(again.puts[0].length, 2);
   const broken = new Middleware(fakeEngine(false), {}, { storage, Channel });
