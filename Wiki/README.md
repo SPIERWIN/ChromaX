@@ -14,6 +14,7 @@
 11. [Précédents communautaires et analyse comparative](11-precedents-communautaires.md).
 12. [Nouveau chemin expérimental dans le même AppEngine](12-meme-processus.md) — diagramme, chemins, première preuve et relance.
 13. [Inventaire exhaustif du ZIP](INVENTAIRE.tsv) — chemin, fonction et SHA-256.
+14. [Ouvrir un onglet ChromaX dans Synapse](14-onglet-synapse.md) — méthode constatée le 29/12/2026.
 
 ![Schéma Alpha 1, encore valable pour le chemin stable](architecture-ornata.png)
 

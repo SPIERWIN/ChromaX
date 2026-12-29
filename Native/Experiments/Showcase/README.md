@@ -4,6 +4,8 @@ Une page ChromaX montre l'Ornata AZERTY et permet de changer **une seule touche*
 
 **État au 29/12/2026 :** sur le Mac d'essai, la vitrine s'ouvre bien en onglet dans Synapse et l'Ornata est acceptée par le moteur. Le premier changement de touche a été rejeté à cause d'une empreinte mal calculée ; elle est corrigée ici, mais la réattribution n'a pas encore été vérifiée sur le vrai clavier.
 
+Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
+
 ## Essai sur le Mac
 
 Il faut le Mac d'essai (AppEngine 4.4.25.194), l'Ornata branchée, et le Helper RGB arrêté : les deux utilisent le port 3000. Fermer Synapse, puis :
