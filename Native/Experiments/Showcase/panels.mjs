@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Two panels shown over the official page: choosing an application, and recording macros.
+// Panels shown over the official page: choosing an application, recording macros, and the lights at the top.
+import { LIGHTS, ROLES, SCROLL_KEY } from './lights.mjs';
 const make = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
 function panel(title) {
   const box = make('dialog', { className: 'chromax-panel' }, make('h2', { textContent: title }));
@@ -107,4 +108,35 @@ export function editMacros() {
     make('div', { className: 'row' }, save, button('Fermer', () => box.close())));
   box.showModal();
   send.postMessage({ chromaxMacros: 'list' });
+}
+const DARK = { 'no-permission': 'macOS ne laisse pas ChromaX commander les LED. Ouvre Réglages Système, Confidentialité et sécurité, Surveillance des entrées, puis autorise python3.',
+  'no-light': "Les LED de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des LED.' };
+export function editLights() {
+  if (document.querySelector('.chromax-lights')) return;
+  const box = panel('LED du haut du clavier'), send = new BroadcastChannel('usb_5426_542__mw'), hear = new BroadcastChannel('usb_5426_542__ui');
+  box.classList.add('chromax-lights');
+  const choice = (label, list) => {
+    const select = make('select', { disabled: true }, ...Object.entries(list).map(([value, textContent]) => make('option', { value, textContent })));
+    box.append(make('label', { className: 'row' }, make('span', { textContent: label }), select));
+    return select;
+  };
+  const roles = Object.fromEntries(Object.entries(LIGHTS).map(([light, label]) => [light, choice(label, ROLES)])), key = choice('Touche Arrêt défil', SCROLL_KEY);
+  const all = [...Object.values(roles), key], problem = make('p', { className: 'problem', hidden: true });
+  hear.onmessage = ({ data }) => {
+    if (!data?.chromaxLights?.roles) return;
+    for (const [light, select] of Object.entries(roles)) select.value = data.chromaxLights.roles[light];
+    key.value = data.chromaxLights.key;
+    for (const select of all) select.disabled = false;
+  };
+  const save = () => send.postMessage({ chromaxLights: { roles: Object.fromEntries(Object.entries(roles).map(([l, s]) => [l, s.value])), key: key.value } });
+  for (const select of all) select.onchange = save;
+  const look = async () => {
+    const why = (await fetch('/state').then(r => r.json()).catch(() => null))?.lights;
+    problem.hidden = !why; problem.textContent = DARK[why] ?? '';
+  };
+  const timer = setInterval(look, 2000); look();
+  box.addEventListener('close', () => { clearInterval(timer); send.close(); hear.close(); });
+  box.append(problem, make('p', { textContent: 'Verr. Maj reste gérée par macOS.' }), make('div', { className: 'row' }, make('button', { type: 'button', textContent: 'Fermer', onclick: () => box.close() })));
+  box.showModal();
+  send.postMessage({ chromaxLights: 'list' });
 }

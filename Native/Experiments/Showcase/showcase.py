@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import led, razer_macros, relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'numpad.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'numpad.mjs', 'lights.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
@@ -30,17 +30,14 @@ STATUS = {
     'mapping-refused': 'le moteur refuse le changement',
     'mapping-unsupported': 'fonction absente de cette version, clavier inchangé',
     'mapping-off': 'changement de touche annulé',
-    'numpad-digits': 'Ver. Num : pavé en chiffres',
-    'numpad-arrows': 'Ver. Num : pavé en flèches',
-    'numpad-refused': 'le moteur refuse la touche Ver. Num; le reste du clavier est inchangé',
+    'numpad-refused': 'le moteur refuse les touches Ver. Num et Arrêt défil; le reste du clavier est inchangé',
     'undo-refused': 'ANNULATION REFUSEE: quitter Synapse',
 }
-# The Num Lock light: on with digits, as on Windows. Off when the keys go back to normal, as macOS leaves it.
-LIGHT = {'numpad-digits': True, 'numpad-arrows': False, 'mapping-off': False}
+# What the log and the page say when a light stays off.
 LIGHT_FAILURES = {
-    led.NO_PERMISSION: "LED Ver. Num: macOS ne l'autorise pas; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
-    led.NO_LIGHT: "LED Ver. Num: introuvable sur l'Ornata",
-    led.FAILED: 'LED Ver. Num: commande refusée par macOS',
+    led.NO_PERMISSION: "LED: macOS ne les autorise pas; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
+    led.NO_LIGHT: "LED: introuvables sur l'Ornata",
+    led.FAILED: 'LED: commande refusée par macOS',
 }
 # Applications a key may open.
 APPS = ('/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', '~/Applications')
@@ -55,35 +52,38 @@ STOP = False
 class State:
     def __init__(self, files, mode='simple'):
         self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False; self.helper = -1e9
-        self.light = None; self.light_failure = None; self.lights = None  # Unknown until Num Lock is first used.
+        self.lit = {}; self.dark = None; self.queue = None  # Lights that ChromaX changed, and why they stay off.
         self.colors = None  # Set by combined.py: 'starting' or 'ready'.
         self.razer = razer_macros.RazerMacros(log=log) if mode == 'windows' else None
         self.seen = set(); self.lock = threading.Lock()
 
     def shine(self, on):
+        """Lights these ones, and puts out those that ChromaX had lit."""
         # In order, on its own thread: macOS may show its permission request meanwhile.
         with self.lock:
-            if not self.lights:
-                self.lights = queue.SimpleQueue()
-                threading.Thread(target=self.shine_all, args=(self.lights, ), daemon=True).start()
-        self.lights.put(on)
+            if not self.queue:
+                self.queue = queue.SimpleQueue()
+                threading.Thread(target=self.shine_all, args=(self.queue, ), daemon=True).start()
+        self.queue.put(frozenset(on))
 
-    def shine_all(self, lights):
-        while True: self.shine_one(lights.get())
+    def shine_all(self, wishes):
+        while True: self.shine_one(wishes.get())
 
     def shine_one(self, on):
-        # Without Num Lock, the light is never touched and macOS asks for nothing.
-        if on == self.light or (self.light is None and not on): return
-        result, code = led.set_light(on)
-        self.light = on if result == led.OK else None
-        if result != self.light_failure and result != led.OK: log(LIGHT_FAILURES[result] + (' (0x%08x)' % code if code > 0 else ''))
-        self.light_failure = result
+        # A light never used is never touched, and macOS asks for nothing.
+        wanted = {name: name in on for name in led.LIGHTS if (name in on) != self.lit.get(name, False)}
+        if not wanted: return
+        result, code = led.set_lights(wanted)
+        if result == led.OK: self.lit.update(wanted)
+        elif result != self.dark: log(LIGHT_FAILURES[result] + (' (0x%08x)' % code if code > 0 else ''))
+        self.dark = None if result == led.OK else result
 
     def public(self):
         with self.lock:
             colors = {'colors': self.colors()} if self.colors else {}
             macros = {'macros': self.razer.poll()} if self.razer else {}
-            return {**colors, **macros, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
+            lights = {'lights': self.dark} if self.dark else {}
+            return {**colors, **macros, **lights, 'page': self.page is not None, 'openings': self.openings, 'mapping': self.mapping, 'stopping': self.stopping, 'mode': self.mode,
                     'helper': time.monotonic() - self.helper < HELPER_SILENCE}
 
 # The helper page always has a request waiting, renewed every 15 s.
@@ -115,6 +115,11 @@ def handler(state):
             if state.mode == 'windows' and relay.allowed(path):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
+            if path == '/lights':
+                on = query.get('on', [''])[0]
+                if not set(on) <= set(led.LIGHTS): return self.reply(400)
+                if not state.stopping: state.shine(on)
+                return self.reply(200, b'OK')
             if path == '/apps': return self.reply(200, json.dumps(applications()).encode(), 'application/json')
             if path == '/razer-macros':
                 with state.lock: found = {'stamp': state.razer.poll(), 'macros': state.razer.macros} if state.razer else {'stamp': None, 'macros': []}
@@ -147,7 +152,7 @@ def handler(state):
                     state.seen.add(name)
                 detail = re.sub(r"[^\w .,:;()'-]", '?', query.get('detail', [''])[0])[:120]
                 if not repeated: log(STATUS[name] + (' (' + detail + ')' if detail else ''))
-                if name in LIGHT: state.shine(LIGHT[name])
+                if name == 'mapping-off': state.shine(())
                 return self.reply(200, b'OK')
             return self.reply(404)
     return Handler
@@ -168,6 +173,7 @@ def until(condition, seconds):
 def finish(state, pid, seconds=10):
     """Ask the pages to undo the mapping, then say whether they did."""
     with state.lock: state.stopping = True
+    if state.queue: state.shine(())
     if not runtime.alive(pid): return True
     if state.mapping: log('annulation du changement de touche demandée')
     if until(lambda: not state.mapping or not runtime.alive(pid), seconds): return True

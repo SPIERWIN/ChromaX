@@ -7,6 +7,8 @@ export const report = async (name, detail) => {
 export const page = async (action, id, extra) => {
   try { return (await get(`/page/${action}?id=${id}`, extra)).ok; } catch { return false; }
 };
+// The lights at the top of the keyboard that must be on, among 1, S, M and G. The others go off.
+export const shine = async on => { try { return (await get('/lights?on=' + on.join(''))).ok; } catch { return false; } };
 // null when the helper is gone.
 export const state = async () => { try { const r = await get('/state'); return r.ok ? await r.json() : null; } catch { return null; } };
 // Answers at the next change, or after 15 s. Unlike timers, this is not slowed down in a hidden window.

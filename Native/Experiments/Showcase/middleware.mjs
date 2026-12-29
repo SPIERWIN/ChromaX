@@ -2,9 +2,10 @@
 // Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
-import { withNumpad, NUM_LOCK } from './numpad.mjs';
-import { report, razerMacros } from './helper.mjs';
-const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros';
+import { withLocks, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
+import { cleanLights, lit } from './lights.mjs';
+import { report, razerMacros, shine } from './helper.mjs';
+const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros', LIGHTS = 'chromax-542-lights';
 export const CHANNEL = side => `usb_5426_542__${side}`;
 const FRENCH = 4, MOST = 50;
 const isGuid = g => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g);
@@ -32,8 +33,8 @@ const cleanMacro = m => {
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
 export class Middleware {
-  constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel, numpad = false } = {}) {
-    this.numpad = numpad; this.arrows = false; // The keypad always starts with digits.
+  constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel, locks = false } = {}) {
+    this.locks = locks; this.arrows = false; this.scroll = false; // The keypad always starts with digits.
     this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
     this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
     this.load();
@@ -47,6 +48,7 @@ export class Middleware {
     // Razer's macros, as last seen: { stamp, macros }.
     const razer = parse(this.storage.getItem(RAZER));
     this.razer = Array.isArray(razer?.macros) ? razer : { stamp: null, macros: [] };
+    this.lights = cleanLights(parse(this.storage.getItem(LIGHTS)));
     const saved = parse(this.storage.getItem(STORE));
     this.profiles = (Array.isArray(saved?.profiles) ? saved.profiles : [])
       .filter(p => isGuid(p?.guid) && cleanName(p.name) && Array.isArray(p.mappings)).map(p => ({ guid: p.guid, name: p.name, ...settings(p) }));
@@ -78,6 +80,11 @@ export class Middleware {
   }
   receive(message) {
     if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
+    if (message?.chromaxLights) {
+      const run = this.queue.then(() => message.chromaxLights === 'list' ? this.showLights() : this.saveLights(message.chromaxLights));
+      this.queue = run.catch(() => {});
+      return run;
+    }
     if (message?.chromaxMacros) {
       const run = this.queue.then(() => message.chromaxMacros === 'list' ? this.showMacros() : this.saveMacros(message.chromaxMacros));
       this.queue = run.catch(() => {});
@@ -90,6 +97,24 @@ export class Middleware {
     const run = this.queue.then(() => this.handle(command));
     this.queue = run.catch(() => {});
     return run;
+  }
+  showLights() { this.outbox.postMessage({ chromaxLights: this.lights }); }
+  async saveLights(wanted) {
+    const before = this.lights;
+    this.lights = cleanLights(wanted);
+    if (this.locks && before.key !== this.lights.key) {
+      const result = await this.put(this.current);
+      if (!result.ok) { this.lights = before; this.showLights(); return this.failed(result); }
+    }
+    this.storage.setItem(LIGHTS, JSON.stringify(this.lights));
+    this.showLights(); await this.shine();
+    this.notice('LED enregistrées.');
+  }
+  // Turns the lights on or off after what is really going on.
+  async shine() {
+    if (!this.locks) return;
+    await shine(lit(this.lights, { digits: !this.arrows, arrows: this.arrows, scroll: this.scroll, gaming: !!this.current.gaming.state,
+      recording: !!this.recording, profile: this.selected !== this.profiles[0].guid }));
   }
   showMacros() { this.outbox.postMessage({ chromaxMacros: this.macros }); }
   async saveMacros(list) {
@@ -127,6 +152,7 @@ export class Middleware {
   // A key of the keyboard asked for another profile.
   act(action) {
     if (action?.type === 'switchProfile' && action.guid === NUM_LOCK) return this.toggleNumpad();
+    if (action?.type === 'switchProfile' && action.guid === SCROLL_LOCK) return this.toggleScroll();
     const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
     const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
       : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
@@ -139,11 +165,24 @@ export class Middleware {
   // Num Lock was pressed.
   toggleNumpad() {
     const run = this.queue.then(async () => {
-      if (!this.numpad) return;
+      if (!this.locks) return;
       this.arrows = !this.arrows;
       const result = await this.put(this.current);
       if (!result.ok) { this.arrows = !this.arrows; return this.failed(result); }
+      await this.shine();
       this.notice(this.arrows ? 'Pavé numérique : flèches, Origine, Fin, Page haut et bas.' : 'Pavé numérique : chiffres.');
+    });
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  // Scroll Lock was pressed.
+  toggleScroll() {
+    const run = this.queue.then(async () => {
+      if (this.lights.key === 'light') { this.scroll = !this.scroll; return this.shine(); }
+      if (this.lights.key !== 'gaming') return;
+      const { gaming } = this.current;
+      await this.save({ gaming: cleanGaming({ ...gaming, state: !gaming.state }) });
+      this.send(...this.profile());
     });
     this.queue = run.catch(() => {});
     return run;
@@ -190,6 +229,7 @@ export class Middleware {
       if (!result.ok) { Object.assign(this, before); return this.failed(result); }
     }
     this.store(); this.send(...this.profile());
+    await this.shine();
     this.notice(`Profil actif : ${this.current.name}.`);
   }
   // A key whose Razer macro is gone writes its own letter, and finds its macro again if it comes back.
@@ -197,25 +237,24 @@ export class Middleware {
   compile(profile) {
     const macros = [...this.macros, ...this.razer.macros], known = new Set(macros.map(m => m.guid));
     const made = compile({ ...profile, mappings: profile.mappings?.filter(m => m?.outputType !== 'macroGroup' || !m.macroGroup?.guid || known.has(m.macroGroup.guid)) }, macros);
-    return { ...(this.numpad ? withNumpad(made, this.arrows) : made), own: made.mappings.length };
+    return { ...(this.locks ? withLocks(made, { arrows: this.arrows, scroll: this.lights.key !== 'none' }) : made), own: made.mappings.length };
   }
-  async put(profile, { mappings, refused, own, numpad, ...more } = this.compile(profile)) {
+  async put(profile, { mappings, refused, own, numpad, locks, ...more } = this.compile(profile)) {
     const result = await this.engine.put(this.device, mappings, more);
     if (result.ok) {
-      if (numpad) await report(this.arrows ? 'numpad-arrows' : 'numpad-digits'); // The helper sets the light.
-      else this.arrows = false;
+      if (!numpad) this.arrows = false;
       return result;
     }
-    if (!numpad) return result;
-    // The user's own keys must not suffer from Num Lock: once more without it.
-    this.numpad = false;
+    if (!locks) return result;
+    // The user's own keys must not suffer from Num Lock and Scroll Lock: once more without them.
+    this.locks = false;
     const plain = await this.put(profile);
-    if (plain.ok) await report('numpad-refused', result.reason); else this.numpad = true;
+    if (plain.ok) await report('numpad-refused', result.reason); else this.locks = true;
     return plain;
   }
   // The page is waiting for a key: the keys write their own letter until it has one.
   async record(on) {
-    clearTimeout(this.timer); this.recording = on;
+    clearTimeout(this.timer); this.recording = on; await this.shine();
     if (!this.compile(this.current).mappings.length) return;
     if (!on) return void await this.put(this.current);
     // In case the page goes away without a word.
@@ -234,7 +273,7 @@ export class Middleware {
     const result = await this.put(next, made);
     if (!result.ok) return this.failed(result);
     this.profiles = this.profiles.map(p => p.guid === this.selected ? next : p);
-    this.store();
+    this.store(); await this.shine();
     const layer = next.mappings.some(m => m.isHyperShift), hyper = next.mappings.some(m => m.outputType === 'hyperShiftGroup');
     this.notice(more.gaming ? `Mode Gaming ${next.gaming.state ? 'activé' : 'désactivé'}.` : more.snap ? `Snap Tap ${next.snap.isEnabled ? 'activé' : 'désactivé'}.`
       : layer && !hyper ? 'Enregistré. Choisis aussi une touche Hypershift : clique sur une touche, puis « Razer Hypershift ».'
@@ -252,7 +291,8 @@ export class Middleware {
     if (made.own) return void await this.save({});
     if (!made.mappings.length) return;
     const result = await this.put(this.current, made);
-    if (!result.ok) this.failed(result);
+    if (!result.ok) return this.failed(result);
+    await this.shine();
   }
   close() { this.engine.onAction = null; clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
 }

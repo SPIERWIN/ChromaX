@@ -21,7 +21,7 @@ Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le
 | Snap Tap | Oui |
 | Lancer une application | Oui, choisie dans la liste des dossiers Applications |
 | Changer de profil par une touche | Oui. Le moteur renvoie la touche au Helper, qui change le profil. Prévoir aussi une touche de retour dans l'autre profil. |
-| Ver. Num et sa LED | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
+| Ver. Num, LED du haut | Oui, vitrine Windows seulement, codé mais pas encore essayé sur le Mac. Voir plus bas. |
 | Macros | Oui, avec un éditeur ChromaX : enregistrement des touches et des délais, une ou plusieurs lectures, en boucle, tant que la touche est tenue. Pas de souris dans ces macros. Celles de l'onglet MACRO de Synapse sont proposées aussi, avec « (Razer) » après leur nom. |
 | Périphérique voisin, effets et luminosité par une touche | Pas encore |
 | Propriétés du clavier Windows | Sans équivalent |
@@ -70,10 +70,26 @@ Les couleurs démarrent toujours en premier. La vitrine attend leur « PRET », 
 macOS ne connaît pas Ver. Num : le [code publié par Apple](https://github.com/apple-oss-distributions/IOHIDFamily) n'a pas de bascule pour un clavier USB ordinaire, et son filtre clavier n'allume que la LED Verr. Maj. Le pavé reste donc en chiffres.
 
 - **Bascule** (`numpad.mjs`) : le moteur renvoie Ver. Num au Helper, comme une touche « changer de profil ». Le Helper change alors le pavé : flèches, Origine, Fin, Page haut et bas, Inser (0), Suppr (point), rien sur 5. Il démarre toujours en chiffres. Une touche du pavé réattribuée dans la vitrine garde son choix ; réattribuer Ver. Num désactive la bascule.
-- **LED** (`led.py`) : allumée en chiffres, éteinte en flèches et quand les touches reviennent à la normale. Aucune commande Razer n'a été trouvée pour elle : le Helper la demande à macOS (`IOHIDDeviceSetValue`), qui exige l'autorisation « Surveillance des entrées » pour Python. Le code n'écoute aucune frappe, mais l'autorisation vaut pour tout script lancé par ce Python. Sans elle, la bascule marche et la LED reste éteinte.
-- **Limites :** seulement quand Razer et le Helper tournent, avec la vitrine Windows choisie. Après un débranchement ou une veille, la LED peut rester éteinte jusqu'à deux appuis.
+- **Limites :** seulement quand Razer et le Helper tournent, avec la vitrine Windows choisie.
 
 À vérifier sur le Mac : 8 puis Ver. Num puis 8 dans un texte (chiffre, puis flèche), la LED à chaque appui, la LED après Verr. Maj, et le retour aux chiffres à l'arrêt du Helper.
+
+## LED du haut
+
+Les quatre LED 1, S, M et G ont été vues allumées par Erwin sur le vrai clavier le 29/12/2026. Le bouton « LED du clavier » de la vitrine Windows choisit ce que montre chacune (`lights.mjs`) :
+
+| LED | Au départ | Autres rôles au choix |
+|---|---|---|
+| 1 | pavé en chiffres | pavé en flèches, touche Arrêt défil, mode Gaming, enregistrement, autre profil que le premier, toujours allumée, toujours éteinte |
+| S | touche Arrêt défil | les mêmes |
+| M | enregistrement de touches ou de macro dans la vitrine | les mêmes |
+| G | mode Gaming | les mêmes |
+
+- **Touche Arrêt défil :** allume et éteint sa LED, ou active le mode Gaming, ou reste comme macOS la prévoit.
+- **Fn + F9 et Fn + F10** ne sont pas reçues : la touche Fn d'origine n'est pas prise en charge.
+- **Commande** (`led.py`) : macOS (`IOHIDDeviceSetValue`) pour 1 et S, commandes Razer connues d'[OpenRazer](https://github.com/openrazer/openrazer) pour M et G. Le code n'écoute aucune frappe, mais macOS exige « Surveillance des entrées » pour Python, ce qui vaut pour tout script lancé par ce Python. Sans elle, les touches marchent, les LED restent éteintes et le panneau le dit.
+- **Plusieurs LED allumées ensemble pendant le premier essai :** le script envoyait l'extinction de l'une et l'allumage de la suivante sans pause. OpenRazer attend entre deux commandes ; chaque commande est maintenant envoyée deux fois, avec 30 ms de pause. Cause probable, à confirmer sur le clavier.
+- Après un débranchement ou une veille, une LED peut rester éteinte jusqu'à son prochain changement.
 
 ## Essai des LED du haut
 
@@ -89,7 +105,7 @@ macOS ne connaît pas Ver. Num : le [code publié par Apple](https://github.com/
 ```sh
 python3 essai_led.py --list       # ce que macOS voit, sans rien ouvrir
 python3 essai_led.py              # M et G
-python3 essai_led.py --keyboard   # aussi 1 et S ; macOS peut demander « Surveillance des entrées »
+python3 essai_led.py --keyboard   # aussi 1 et S
 ```
 
 ## Comment la page Windows fonctionne sur Mac

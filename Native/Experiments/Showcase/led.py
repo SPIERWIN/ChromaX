@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Num Lock light of the Ornata, which macOS never drives. Public IOKit calls only, nothing is read from the keys.
+"""The lights at the top of the Ornata, which macOS never drives, except Caps Lock. Public IOKit calls only, nothing is read from the keys.
 macOS asks for « Surveillance des entrées » before any program may open a keyboard, even for its lights."""
 from __future__ import annotations
-import ctypes, threading
+import ctypes, time
 from ctypes import POINTER, byref, c_char_p, c_int, c_int32, c_long, c_uint32, c_uint64, c_void_p
 VENDOR, PRODUCT = 5426, 542
-LEDS, NUM_LOCK = 8, 1  # HID usage page and usage.
+LEDS = 8  # HID usage page.
+STANDARD = {'1': 1, 'S': 3}  # HID usages: Num Lock and Scroll Lock. Caps Lock belongs to macOS: never touched.
+RAZER = {'M': 7, 'G': 8}     # Known from OpenRazer for this keyboard.
+LIGHTS = ('1', 'S', 'M', 'G')
 LISTEN, DENIED = 1, 1  # kIOHIDRequestTypeListenEvent, kIOHIDAccessTypeDenied
 NOT_PERMITTED, SHARED = 0xE00002E2, 0xE00002C5  # kIOReturnNotPermitted, kIOReturnExclusiveAccess
-LOCK = threading.Lock()
 OK, NO_PERMISSION, NO_LIGHT, FAILED = 'ok', 'no-permission', 'no-light', 'failed'
 
 def frameworks():
@@ -34,43 +36,79 @@ def frameworks():
     ): function = getattr(lib, name); function.restype, function.argtypes = result, args
     return cf, io, [byref(c_void_p.in_dll(cf, 'kCFTypeDictionary%sCallBacks' % kind)) for kind in ('Key', 'Value')]
 
-def set_light(on, load=frameworks):
-    """Turns the light on or off. Returns one of the words above and the code of macOS, never raises."""
-    code = 0
-    with LOCK:
-        owned = []
-        try:
-            cf, io, callbacks = load()
-            keep = lambda ref: (owned.append(ref) if ref else None, ref)[1]
-            def dictionary(values):
-                keys, numbers = [], []
-                for name, value in values.items():
-                    keys.append(keep(cf.CFStringCreateWithCString(None, name, 0x08000100)))
-                    numbers.append(keep(cf.CFNumberCreate(None, 3, byref(c_int32(value)))))
-                array = c_void_p*len(keys)
-                return keep(cf.CFDictionaryCreate(None, array(*keys), array(*numbers), len(keys), *callbacks))
-            if io.IOHIDCheckAccess(LISTEN) == DENIED: return NO_PERMISSION, code
-            manager = keep(io.IOHIDManagerCreate(None, 0))
-            io.IOHIDManagerSetDeviceMatching(manager, dictionary({b'VendorID': VENDOR, b'ProductID': PRODUCT}))
-            found = keep(io.IOHIDManagerCopyDevices(manager))
-            if not found: return NO_LIGHT, code
-            devices = (c_void_p*cf.CFSetGetCount(found))(); cf.CFSetGetValues(found, devices)
-            wanted, result = dictionary({b'UsagePage': LEDS, b'Usage': NUM_LOCK}), NO_LIGHT
-            # The Ornata shows several devices: only the one with this light is opened, and closed at once.
-            for device in devices:
-                elements = keep(io.IOHIDDeviceCopyMatchingElements(device, wanted, 0))
-                if not elements or not cf.CFArrayGetCount(elements): continue
-                code = io.IOHIDDeviceOpen(device, 0) & 0xFFFFFFFF
-                # Razer may hold the keyboard for itself: IOKit then still accepts the lights.
-                if code not in (0, SHARED): result = NO_PERMISSION if code == NOT_PERMITTED else FAILED; continue
-                try:
-                    value = keep(io.IOHIDValueCreateWithIntegerValue(None, cf.CFArrayGetValueAtIndex(elements, 0), 0, int(on)))
-                    code = io.IOHIDDeviceSetValue(device, cf.CFArrayGetValueAtIndex(elements, 0), value) & 0xFFFFFFFF if value else -1
-                    if code == 0: return OK, code
-                    result = FAILED
-                finally: io.IOHIDDeviceClose(device, 0)
-            if result == NO_LIGHT and io.IOHIDCheckAccess(LISTEN) != 0: return NO_PERMISSION, code
-            return result, code
-        except (OSError, AttributeError, ValueError): return FAILED, code
-        finally:
-            for ref in reversed(owned): cf.CFRelease(ref)
+def report(light, on):
+    """Razer's « Set LED state » : class 3, command 0, then storage, light and state."""
+    data = bytearray(90); data[1] = 0xFF; data[5:11] = 3, 3, 0, 1, light, int(on)
+    for b in data[2:88]: data[88] ^= b
+    return bytes(data)
+
+class Keyboard:
+    """The lights of the Ornata, open until close()."""
+    def __init__(self, load=frameworks, wait=time.sleep):
+        self.cf, self.io, self.callbacks = load(); self.wait = wait
+        self.owned, self.opened = [], {}
+        manager = self.keep(self.io.IOHIDManagerCreate(None, 0))
+        self.io.IOHIDManagerSetDeviceMatching(manager, self.dictionary({b'VendorID': VENDOR, b'ProductID': PRODUCT}))
+        found = self.keep(self.io.IOHIDManagerCopyDevices(manager))
+        self.devices = (c_void_p*(self.cf.CFSetGetCount(found) if found else 0))()
+        if found: self.cf.CFSetGetValues(found, self.devices)
+    def keep(self, ref):
+        if ref: self.owned.append(ref)
+        return ref
+    def text(self, name): return self.keep(self.cf.CFStringCreateWithCString(None, name, 0x08000100))
+    def dictionary(self, values):
+        array = c_void_p*len(values)
+        numbers = [self.keep(self.cf.CFNumberCreate(None, 3, byref(c_int32(v)))) for v in values.values()]
+        return self.keep(self.cf.CFDictionaryCreate(None, array(*map(self.text, values)), array(*numbers), len(values), *self.callbacks))
+    def number(self, device, name):
+        ref, value = self.io.IOHIDDeviceGetProperty(device, self.text(name)), c_int32(-1)
+        if ref: self.cf.CFNumberGetValue(ref, 3, byref(value))
+        return value.value
+    def access(self): return self.io.IOHIDCheckAccess(LISTEN)
+    def open(self, device):
+        # Razer may hold the keyboard for itself: IOKit then still accepts the lights.
+        if device not in self.opened: self.opened[device] = self.io.IOHIDDeviceOpen(device, 0) & 0xFFFFFFFF
+        return 0 if self.opened[device] == SHARED else self.opened[device]
+    def razer(self, light, on):
+        """The interface of the Razer commands is the one with reports of 90 bytes."""
+        code = None
+        for device in self.devices:
+            if self.number(device, b'MaxFeatureReportSize') < 90: continue
+            code = self.open(device)
+            # The keyboard forgets a command that follows another one too closely, Razer's colours included: said twice.
+            for _ in range(2):
+                if code == 0: code = self.io.IOHIDDeviceSetReport(device, 2, 0, report(light, on), 90) & 0xFFFFFFFF; self.wait(.03)
+            if code == 0: break
+        return code
+    def standard(self, usage, on):
+        code, wanted = None, self.dictionary({b'UsagePage': LEDS, b'Usage': usage})
+        for device in self.devices:
+            elements = self.keep(self.io.IOHIDDeviceCopyMatchingElements(device, wanted, 0))
+            if not elements or not self.cf.CFArrayGetCount(elements): continue
+            element, code = self.cf.CFArrayGetValueAtIndex(elements, 0), self.open(device)
+            if code == 0: code = self.io.IOHIDDeviceSetValue(device, element, self.keep(self.io.IOHIDValueCreateWithIntegerValue(None, element, 0, int(on)))) & 0xFFFFFFFF
+            if code == 0: break
+        return code
+    def set(self, name, on):
+        """0 when macOS took it, None when the light is not found, else the refusal of macOS."""
+        return self.razer(RAZER[name], on) if name in RAZER else self.standard(STANDARD[name], on)
+    def close(self):
+        for device, code in self.opened.items():
+            if code in (0, SHARED): self.io.IOHIDDeviceClose(device, 0)
+        for ref in reversed(self.owned): self.cf.CFRelease(ref)
+        self.owned, self.opened = [], {}
+
+def set_lights(wanted, load=frameworks, wait=time.sleep):
+    """Sets { light: on }. Returns one of the words above and the code of macOS, never raises."""
+    keyboard = None
+    try:
+        keyboard = Keyboard(load, wait)
+        if keyboard.access() == DENIED: return NO_PERMISSION, 0
+        codes = [keyboard.set(name, on) for name, on in wanted.items()]
+        wrong = [c for c in codes if c != 0]
+        if not wrong: return OK, 0
+        if NOT_PERMITTED in wrong or (wrong[0] is None and keyboard.access() != 0): return NO_PERMISSION, 0
+        return (NO_LIGHT, 0) if wrong[0] is None else (FAILED, wrong[0])
+    except (OSError, AttributeError, ValueError): return FAILED, 0
+    finally:
+        if keyboard: keyboard.close()

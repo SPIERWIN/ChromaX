@@ -4,8 +4,9 @@
 #chromax-notice{position:fixed;z-index:100000;left:50%;bottom:28px;transform:translateX(-50%);max-width:80vw;padding:10px 18px;border-radius:4px;background:#111;color:#e6e6e6;font:14px/1.45 Roboto,-apple-system,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}
 #chromax-notice.good{opacity:1;border:1px solid #44d62c}#chromax-notice.bad{opacity:1;border:1px solid #ff6b5e}
 .toolbar>.right>*,#profileActionOptions>:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(8)),.navs-wrapper .nav:nth-child(n+2),.body-widgets .col-right,.maptext .character,.chromax-off{display:none!important}
-#chromax-other{position:fixed;z-index:9000;top:6px;right:16px;padding:5px 12px;border:1px solid #555;border-radius:4px;background:transparent;color:#ccc;font:13px Roboto,-apple-system,sans-serif;cursor:pointer}
-#chromax-other:hover,#chromax-other:focus-visible{border-color:#44d62c;color:#fff}
+#chromax-tools{position:fixed;z-index:9000;top:6px;right:16px;display:flex;gap:8px}
+#chromax-tools button{padding:5px 12px;border:1px solid #555;border-radius:4px;background:transparent;color:#ccc;font:13px Roboto,-apple-system,sans-serif;cursor:pointer}
+#chromax-tools button:is(:hover,:focus-visible){border-color:#44d62c;color:#fff}
 .nav-tabs>.right>*{display:none!important}.config-row{width:100%;justify-content:center;align-items:center}.body-widgets .col-left{margin:0 auto}.toggle-drawer{position:static!important;margin:0!important}
 
 .chromax-panel{width:640px;max-width:90vw;max-height:80vh;padding:24px;border:1px solid #444;border-radius:6px;background:#1b1b1b;color:#ddd;font:14px/1.45 Roboto,-apple-system,sans-serif;box-sizing:border-box;overflow:auto}
@@ -18,3 +19,4 @@
 .chromax-panel .list{max-height:320px;overflow:auto;margin:0 0 12px;border:1px solid #333}.chromax-panel .list button{display:block;width:100%;border:0;border-radius:0;text-align:left}.chromax-panel .list button:hover{background:#2c2c2c}
 .chromax-panel .steps{display:flex;flex-wrap:wrap;gap:6px;min-height:90px;max-height:220px;overflow:auto;margin:0 0 12px;padding:10px;border:1px solid #333;align-content:flex-start}
 .chromax-panel .steps span{padding:2px 8px;border-radius:3px;background:#333}.chromax-panel .steps span.ms{background:none;color:#8a8a8a}
+.chromax-lights label span{flex:0 0 170px}.chromax-lights .problem{color:#ff6b5e}

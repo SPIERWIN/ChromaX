@@ -88,17 +88,23 @@ class Test(unittest.TestCase):
         count = len(self.lines); self.code('/status/mapping-off'); self.assertEqual(len(self.lines), count)
         self.state.stopping = True
         self.assertEqual(self.code('/status/mapping-on'), 409); self.assertFalse(self.state.mapping)
-    def test_num_lock_light(self):
+    def test_lights(self):
         asked, answer = [], [led.OK, 0]
-        def light(on): asked.append(on); return tuple(answer)
+        def lights(wanted): asked.append(wanted); return tuple(answer)
         def settled(count): self.assertTrue(showcase.until(lambda: len(asked) == count, 2)); time.sleep(.05); self.assertEqual(len(asked), count)
-        with mock.patch.object(led, 'set_light', light):
-            self.code('/status/mapping-off'); settled(0)  # Never used: nothing is asked of macOS.
-            for name in ('numpad-digits', 'numpad-digits', 'numpad-arrows', 'numpad-digits', 'mapping-off'): self.code('/status/' + name)
-            settled(4); self.assertEqual(asked, [True, False, True, False])
+        with mock.patch.object(led, 'set_lights', lights):
+            self.code('/status/mapping-off'); self.code('/lights?on='); settled(0)  # Never used: nothing is asked of macOS.
+            self.assertEqual(self.code('/lights?on=A'), 400)
+            self.assertEqual(self.code('/lights?on=1', **{'Sec-Fetch-Site': 'cross-site'}), 403)
+            for on in ('1', '1', '1G', 'G'): self.assertEqual(self.code('/lights?on=' + on), 200)
+            self.code('/status/mapping-off'); settled(4); self.assertEqual(asked, [{'1': True}, {'G': True}, {'1': False}, {'G': False}])
             answer[:] = led.NO_PERMISSION, 0
-            for _ in range(2): self.code('/status/numpad-digits')
+            for _ in range(2): self.code('/lights?on=M')
             settled(6); self.assertEqual(sum('Surveillance des entrées' in line for line in self.lines), 1)
+            self.assertEqual(json.loads(self.get('/state')[1])['lights'], led.NO_PERMISSION)
+            answer[:] = led.OK, 0; self.code('/lights?on=M'); settled(7); self.assertNotIn('lights', json.loads(self.get('/state')[1]))
+            with mock.patch.object(showcase.runtime, 'alive', return_value=False): showcase.finish(self.state, 1)
+            settled(8); self.assertEqual(asked[-1], {'M': False}); self.code('/lights?on=M'); settled(8)
     def test_finish(self):
         with mock.patch.object(showcase.runtime, 'alive', return_value=True):
             self.state.mapping = True
@@ -117,8 +123,8 @@ class Test(unittest.TestCase):
             with self.assertRaises(RuntimeError): showcase.session(1, 'simple')
             launch.assert_not_called()
 class Frameworks:
-    """Stands in for CoreFoundation and IOKit: device 1 has no Num Lock light, device 2 has one."""
-    def __init__(self, access=0, opened=0, written=0, lit=(2,)): self.access, self.opened, self.written, self.lit = access, opened, written, lit; self.sent, self.made, self.released, self.open = [], 0, 0, 0
+    """Stands in for CoreFoundation and IOKit: device 2 has the standard lights, device 1 the Razer commands."""
+    def __init__(self, access=0, opened=0, written=0, lit=(2,)): self.access, self.opened, self.written, self.lit = access, opened, written, lit; self.sent, self.reports, self.made, self.released, self.open = [], [], 0, 0, 0
     def load(self): return self, self, (None, None)
     def make(self, *_): self.made += 1; return 100 + self.made
     CFStringCreateWithCString = CFNumberCreate = CFDictionaryCreate = IOHIDManagerCreate = IOHIDManagerCopyDevices = make
@@ -133,6 +139,9 @@ class Frameworks:
     def IOHIDDeviceOpen(self, *_): self.open += 1; return self.opened
     def IOHIDDeviceClose(self, *_): self.open -= 1
     def IOHIDValueCreateWithIntegerValue(self, _a, _b, _c, value): self.value = value; return self.make()
+    def IOHIDDeviceGetProperty(self, device, _): return device
+    def CFNumberGetValue(self, device, _, out): out._obj.value = 90 if device == 1 else 8
+    def IOHIDDeviceSetReport(self, device, kind, number, data, size): self.reports.append((device, kind, number, data[9], data[10], size)); return self.written
     def IOHIDDeviceSetValue(self, device, *_): self.sent.append((device, self.value)); return self.written
 class Light(unittest.TestCase):
     def test_answers(self):
@@ -141,29 +150,24 @@ class Light(unittest.TestCase):
                 ({'opened': signed(led.SHARED)}, True, led.OK, [(2, 1)]), ({'opened': signed(led.NOT_PERMITTED)}, True, led.NO_PERMISSION, []),
                 ({'opened': -5}, True, led.FAILED, []), ({'written': -5}, True, led.FAILED, [(2, 1)]), ({'lit': ()}, True, led.NO_LIGHT, []), ({'lit': (), 'access': 2}, True, led.NO_PERMISSION, [])):
             fake = Frameworks(**options)
-            with self.subTest(options): self.assertEqual((led.set_light(on, fake.load)[0], fake.sent, fake.made - fake.released), (expected, sent, 0))
+            with self.subTest(options): self.assertEqual((led.set_lights({'1': on}, fake.load, mock.Mock())[0], fake.sent, fake.made - fake.released), (expected, sent, 0))
             self.assertEqual(fake.open, 1 if fake.opened in (signed(led.NOT_PERMITTED), -5) else 0)
+    def test_razer_lights(self):
+        fake, wait = Frameworks(), mock.Mock()
+        self.assertEqual(led.set_lights({'G': True, 'S': True, 'M': False}, fake.load, wait), (led.OK, 0))
+        # Each Razer command twice, with a pause after each one.
+        self.assertEqual(fake.reports, [(1, 2, 0, 8, 1, 90)]*2 + [(1, 2, 0, 7, 0, 90)]*2); self.assertEqual(wait.call_count, 4)
+        self.assertEqual((fake.sent, fake.open, fake.made - fake.released), ([(2, 1)], 0, 0))
+        data = led.report(8, True); self.assertEqual((len(data), data[:11], data[88]), (90, bytes([0, 255, 0, 0, 0, 3, 3, 0, 1, 8, 1]), 3 ^ 3 ^ 0 ^ 1 ^ 8 ^ 1))
     def test_never_raises(self):
         def missing(): raise OSError
-        self.assertEqual(led.set_light(True, missing)[0], led.FAILED)
-class Trial(unittest.TestCase):
-    def test_report(self):
-        data = essai_led.report(8, True)
-        self.assertEqual((len(data), data[:11], data[88]), (90, bytes([0, 255, 0, 0, 0, 3, 3, 0, 1, 8, 1]), 3 ^ 3 ^ 0 ^ 1 ^ 8 ^ 1))
-    def test_lights_end_off(self):
+        self.assertEqual(led.set_lights({'1': True}, missing)[0], led.FAILED)
+    def test_trial_ends_dark(self):
         for stop in (None, KeyboardInterrupt):
             sent = []; keyboard = mock.Mock(); keyboard.set = lambda name, on: sent.append((name, on)) or 0
             try: essai_led.trial(keyboard, ['M', '1'], 1, 1, mock.Mock(side_effect=stop), lambda _: None)
             except KeyboardInterrupt: pass
             self.assertEqual(sent[-2:], [('M', False), ('1', False)]); keyboard.close.assert_called_once()
-    def test_only_the_right_interface(self):
-        fake = Frameworks(lit=(1,)); fake.reports = []
-        fake.IOHIDDeviceGetProperty = lambda device, _: device
-        fake.CFNumberGetValue = lambda device, _, out: setattr(out._obj, 'value', 90 if device == 2 else 8)
-        fake.IOHIDDeviceSetReport = lambda *a: fake.reports.append(a) or 0
-        keyboard = essai_led.Keyboard(fake.load)
-        self.assertEqual((keyboard.set('G', True), fake.sent), (0, [])); self.assertEqual([r[:3] + r[4:] for r in fake.reports], [(2, 2, 0, 90)])
-        self.assertEqual((keyboard.set('S', True), fake.sent), (0, [(1, 1)]))
 class Relay(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
