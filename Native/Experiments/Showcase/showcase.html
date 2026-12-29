@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Ornata Chroma</title>
+<link rel="stylesheet" href="/showcase.css">
+<main>
+  <header>
+    <h1>Ornata Chroma</h1>
+    <button id="other" hidden>Passer à la vitrine Windows</button>
+    <p id="status" role="status">Recherche du clavier…</p>
+  </header>
+  <svg id="keyboard" role="group" aria-label="Clavier Ornata Chroma, choisis la touche à changer"></svg>
+  <section aria-label="Réattribution">
+    <p id="choice">Clique sur la touche à changer.</p>
+    <label>Elle écrira <select id="target" disabled></select></label>
+    <label><input id="swap" type="checkbox" disabled> Inverser les deux touches</label>
+    <button id="apply" disabled>Appliquer</button>
+    <button id="undo" disabled>Annuler le changement</button>
+  </section>
+  <label class="try">Essaie ici <input id="try" autocomplete="off" spellcheck="false" placeholder="Tape ici pour vérifier"></label>
+  <p class="note">Première version : une seule touche, ou deux touches inversées. Le changement disparaît quand tu fermes la vitrine. Page du projet ChromaX, sans lien avec Razer.</p>
+</main>
+<script type="module" src="/showcase.mjs"></script>
+</html>

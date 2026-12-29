@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
+// Runs in the helper window, so the keys stay changed when the showcase tab is closed.
+import { compile, HID } from './convert.mjs';
+import { report, razerMacros } from './helper.mjs';
+const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros';
+export const CHANNEL = side => `usb_5426_542__${side}`;
+const FRENCH = 4, MOST = 50;
+const isGuid = g => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g);
+const cleanName = n => typeof n === 'string' && n.trim() ? n.trim().slice(0, 60) : null;
+// Only what the page may send, and nothing that depends on Windows.
+const cleanGaming = g => ({ state: g?.state ? 1 : 0, enableInGame: false, ...Object.fromEntries(['isWindowsKeyDisabled', 'isAltTabDisabled', 'isAltF4Disabled']
+  .map(k => [k, g?.[k] === undefined ? k === 'isWindowsKeyDisabled' : !!g[k]])), isAltSpaceDisabled: false, isFnSleepEnabled: false });
+const cleanSnap = s => ({ isEnabled: !!s?.isEnabled, keyList: (Array.isArray(s?.keyList) ? s.keyList : [{ key1: 'KEY_A', key2: 'KEY_D', id: 1, mode: 'LAST_INPUT' }])
+  .slice(0, 10).map(({ key1, key2, id, mode } = {}) => ({ key1, key2, id, mode })) });
+const settings = p => ({ mappings: p?.mappings ?? [], gaming: cleanGaming(p?.gaming), snap: cleanSnap(p?.snap) });
+// Every key pressed in a macro is released at the end, whatever was recorded.
+const cleanMacro = m => {
+  if (!isGuid(m?.guid) || !cleanName(m.name) || !Array.isArray(m.events)) return null;
+  const down = new Map(), events = [];
+  for (const e of m.events.slice(0, 1000)) {
+    if (Number.isFinite(e?.ms)) { events.push({ ms: Math.min(60000, Math.max(1, Math.round(e.ms))) }); continue; }
+    if (!HID.has(e?.key) || !!e.down === down.has(e.key)) continue;
+    const one = { key: e.key, down: !!e.down, label: String(e.label ?? '').slice(0, 14) };
+    if (one.down) down.set(e.key, one); else down.delete(e.key);
+    events.push(one);
+  }
+  for (const one of [...down.values()].reverse()) events.push({ ms: 10 }, { ...one, down: false });
+  return events.some(e => e.key) ? { guid: m.guid, name: cleanName(m.name), events } : null;
+};
+const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+
+export class Middleware {
+  constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel } = {}) {
+    this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
+    this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
+    this.load();
+    engine.onAction = action => this.act(action);
+    this.inbox.onmessage = ({ data }) => this.receive(data);
+    this.hello(); // A page may already be waiting.
+  }
+  load() {
+    const macros = parse(this.storage.getItem(MACROS));
+    this.macros = (Array.isArray(macros) ? macros : []).map(cleanMacro).filter(Boolean);
+    // Razer's macros, as last seen: { stamp, macros }.
+    const razer = parse(this.storage.getItem(RAZER));
+    this.razer = Array.isArray(razer?.macros) ? razer : { stamp: null, macros: [] };
+    const saved = parse(this.storage.getItem(STORE));
+    this.profiles = (Array.isArray(saved?.profiles) ? saved.profiles : [])
+      .filter(p => isGuid(p?.guid) && cleanName(p.name) && Array.isArray(p.mappings)).map(p => ({ guid: p.guid, name: p.name, ...settings(p) }));
+    if (!this.profiles.length) {
+      const old = parse(this.storage.getItem(OLD_STORE)); // Before profiles existed.
+      this.profiles = [{ guid: GUID, name: 'ChromaX', ...settings({ mappings: Array.isArray(old) ? old : [] }) }];
+    }
+    this.selected = this.profiles.some(p => p.guid === saved?.selected) ? saved.selected : this.profiles[0].guid;
+  }
+  store() { this.storage.setItem(STORE, JSON.stringify({ selected: this.selected, profiles: this.profiles })); }
+  get current() { return this.profiles.find(p => p.guid === this.selected); }
+  get list() { return this.current.mappings; }
+  send(...updates) { this.outbox.postMessage({ msgName: 'reduxStoreUpdate', msgData: updates.map(([type, payload]) => ({ type, payload })) }); }
+  profile() {
+    return [['MW_SET_PROFILE_TO_UI', { selectedProfileGuid: this.selected, profiles: this.profiles.map(p => ({
+      guid: p.guid, name: p.name, mappings: p.mappings, snapTap: p.snap, switchOffLighting: { isDisplayOn: false, isIdleEnabled: false, idleMinutes: 1 },
+      brightness: { isEnabled: true, value: 100 }, quickEffects: { selectedEffectId: 3 }, gamingMode: p.gaming, macro: {},
+    })) }], ['MW_SET_MAPPING_TO_UI', this.list], ['MW_INIT_SNAP_TAP', this.current.snap], ['GAME_MODE_INFO', { gamingMode: this.current.gaming }],
+      this.macroList()];
+  }
+  macroList() {
+    const one = (guid, name) => ({ guid, name, appEngine: { events: [], hash: '' }, macroEvents: [], deviceList: [] });
+    return ['MACRO_LIST', [...this.macros.map(m => one(m.guid, m.name)), ...this.razer.macros.filter(m => m.appEngine.events.length).map(m => one(m.guid, `${m.name} (Razer)`))]];
+  }
+  // Tells the page whether our editor holds macros.
+  own() { this.outbox.postMessage({ chromaxOwnMacros: this.macros.length > 0 }); }
+  notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
+  hello() {
+    this.send(['device/editionLayoutId', { editionId: 0, layoutId: FRENCH }], ['device/productName', { en: 'Razer Ornata Chroma' }],
+      ...this.profile(), ['deviceSetup/setupStatus', 'ready']);
+    this.own();
+  }
+  receive(message) {
+    if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
+    if (message?.chromaxMacros) {
+      const run = this.queue.then(() => message.chromaxMacros === 'list' ? this.showMacros() : this.saveMacros(message.chromaxMacros));
+      this.queue = run.catch(() => {});
+      return run;
+    }
+    if (message?.msgName === 'uiRequest' && message.msgData === 'runtimeData') this.hello();
+    const command = message?.msgName === 'userCommand' && message.msgData;
+    if (!command) return;
+    // One change at a time, in the order of the clicks.
+    const run = this.queue.then(() => this.handle(command));
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  showMacros() { this.outbox.postMessage({ chromaxMacros: this.macros }); }
+  async saveMacros(list) {
+    if (!Array.isArray(list)) return;
+    const before = { profiles: this.profiles, macros: this.macros };
+    this.macros = list.slice(0, 100).map(cleanMacro).filter(Boolean);
+    // A key whose macro is gone goes back to normal.
+    const kept = new Set(this.macros.map(m => m.guid)), gone = new Set(before.macros.map(m => m.guid).filter(g => !kept.has(g)));
+    this.profiles = this.profiles.map(p => ({ ...p, mappings: p.mappings.filter(m => m.outputType !== 'macroGroup' || !gone.has(m.macroGroup?.guid)) }));
+    if (before.profiles.some(p => p.guid === this.selected && p.mappings.some(m => m.outputType === 'macroGroup'))) {
+      const result = await this.put(this.current);
+      if (!result.ok) { Object.assign(this, before); this.showMacros(); return this.failed(result); }
+    }
+    this.storage.setItem(MACROS, JSON.stringify(this.macros)); this.store();
+    this.send(...this.profile()); this.own(); this.showMacros();
+    this.notice('Macros enregistrées. Choisis une touche, puis « Macro », pour en utiliser une.');
+  }
+  // Keeps the list that Razer sent. False when it is already known.
+  take(found) {
+    if (!found || found.stamp === this.razer.stamp) return false;
+    this.razer = found; this.storage.setItem(RAZER, JSON.stringify(found));
+    this.send(this.macroList());
+    return true;
+  }
+  // Razer just replaced the macros of the engine by its own: ours are sent again with them.
+  follow() {
+    const run = this.queue.then(async () => {
+      const known = JSON.stringify(this.razer.macros);
+      if (!this.take(await razerMacros())) return;
+      // The page closes its key menu when the list changes: say why.
+      if (this.razer.macros.some(m => m.appEngine.events.length) && JSON.stringify(this.razer.macros) !== known)
+        this.notice("Macros de l'onglet MACRO reçues. Clique sur une touche, puis « Macro », pour en choisir une.");
+      if (this.recording || !this.list.some(m => m.outputType === 'macroGroup')) return;
+      const result = await this.put(this.current);
+      if (!result.ok) this.failed(result);
+    });
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  // A key of the keyboard asked for another profile.
+  act(action) {
+    const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
+    const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
+      : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
+    const guid = this.profiles[to]?.guid;
+    if (!guid || guid === this.selected || this.moving) return;
+    this.moving = true;
+    return this.receive({ msgName: 'userCommand', msgData: { type: 'ON_SWITCH_PROFILE', payload: { newActiveProfileGUID: guid } } })
+      .finally(() => { this.moving = false; });
+  }
+  handle({ type, payload }) {
+    if (type === 'ON_SET_KEYMAPPING') return this.save({ mappings: payload?.mappingList });
+    const more = type === 'ON_SET_GAME_MODE' ? { gaming: cleanGaming(payload?.gamingMode) } : type === 'ON_SET_SNAP_TAP' ? { snap: cleanSnap(payload) } : null;
+    // The page also repeats what it was just told.
+    if (more) return Object.keys(more).every(k => JSON.stringify(more[k]) === JSON.stringify(this.current[k])) ? undefined : this.save(more);
+    return this.change({ type, payload });
+  }
+  // Add, copy, rename, delete, reset or choose a profile.
+  async change({ type, payload = {} }) {
+    const before = { profiles: this.profiles, selected: this.selected }, find = guid => this.profiles.find(p => p.guid === guid);
+    const add = (made, from) => {
+      const guid = made?.guid, name = cleanName(made?.name);
+      if (!isGuid(guid) || find(guid) || !name || this.profiles.length >= MOST) return false;
+      this.profiles = [...this.profiles, { guid, name, ...settings(from) }]; this.selected = guid;
+      return true;
+    };
+    const edit = (guid, more) => {
+      if (!find(guid)) return false;
+      this.profiles = this.profiles.map(p => p.guid === guid ? { ...p, ...more } : p);
+      return true;
+    };
+    const actions = {
+      ON_ADD_PROFILE: () => add(payload.newProfile),
+      ON_DUPLICATE_PROFILE: () => !!find(payload.sourceProfileGuid) && add(payload.newProfile, find(payload.sourceProfileGuid)),
+      ON_RENAME_PROFILE: () => !!cleanName(payload.newName) && edit(payload.renameProfileGUID, { name: cleanName(payload.newName) }),
+      ON_RESET_PROFILE: () => edit(payload.profileGuid, settings()),
+      ON_SWITCH_PROFILE: () => !!find(payload.newActiveProfileGUID) && ((this.selected = payload.newActiveProfileGUID), true),
+      ON_DELETE_PROFILE: () => {
+        if (!find(payload.deletedGUID) || this.profiles.length < 2) return false;
+        this.profiles = this.profiles.filter(p => p.guid !== payload.deletedGUID);
+        if (!find(this.selected)) this.selected = (find(payload.newSelectedProfileGUID) ?? this.profiles[0]).guid;
+        return true;
+      },
+    };
+    if (!Object.hasOwn(actions, type)) return;
+    const was = JSON.stringify(settings(this.current));
+    if (!actions[type]()) { this.send(...this.profile()); return this.notice("Le profil n'a pas été modifié.", false); }
+    if (JSON.stringify(settings(this.current)) !== was) {
+      const result = await this.put(this.current);
+      if (!result.ok) { Object.assign(this, before); return this.failed(result); }
+    }
+    this.store(); this.send(...this.profile());
+    this.notice(`Profil actif : ${this.current.name}.`);
+  }
+  // A key whose Razer macro is gone writes its own letter, and finds its macro again if it comes back.
+  compile(profile) {
+    const macros = [...this.macros, ...this.razer.macros], known = new Set(macros.map(m => m.guid));
+    return compile({ ...profile, mappings: profile.mappings?.filter(m => m?.outputType !== 'macroGroup' || !m.macroGroup?.guid || known.has(m.macroGroup.guid)) }, macros);
+  }
+  put(profile, { mappings, refused, ...more } = this.compile(profile)) { return this.engine.put(this.device, mappings, more); }
+  // The page is waiting for a key: the keys write their own letter until it has one.
+  async record(on) {
+    clearTimeout(this.timer); this.recording = on;
+    if (!this.compile(this.current).mappings.length) return;
+    if (!on) return void await this.put(this.current);
+    // In case the page goes away without a word.
+    this.timer = setTimeout(() => this.record(false), 60000);
+    await this.engine.pause(this.device);
+  }
+  // Tries the active profile with this change, and keeps it only if the engine takes it.
+  async save(more) {
+    const next = { ...this.current, ...more }, made = this.compile(next);
+    if (made.refused.length) {
+      await report('mapping-unsupported', made.refused.map(x => x?.inputID).join(' '));
+      this.send(...this.profile());
+      return this.notice(made.refused.some(x => x?.launchGroup?.url) ? "Cette adresse n'est pas acceptée. Elle doit commencer par https:// et ne contenir ni espace ni accent."
+        : "Cette fonction n'existe pas encore sur Mac. Rien n'a changé sur le clavier.", false);
+    }
+    const result = await this.put(next, made);
+    if (!result.ok) return this.failed(result);
+    this.profiles = this.profiles.map(p => p.guid === this.selected ? next : p);
+    this.store();
+    const layer = next.mappings.some(m => m.isHyperShift), hyper = next.mappings.some(m => m.outputType === 'hyperShiftGroup');
+    this.notice(more.gaming ? `Mode Gaming ${next.gaming.state ? 'activé' : 'désactivé'}.` : more.snap ? `Snap Tap ${next.snap.isEnabled ? 'activé' : 'désactivé'}.`
+      : layer && !hyper ? 'Enregistré. Choisis aussi une touche Hypershift : clique sur une touche, puis « Razer Hypershift ».'
+      : made.mappings.length ? 'Touches enregistrées. Essaie-les sur le clavier.' : 'Toutes les touches sont revenues à la normale.');
+  }
+  // What was saved is kept: only the keyboard went back to normal.
+  failed(result) {
+    this.send(...this.profile());
+    this.notice(`Le moteur a refusé (${result.reason}). ${result.undone ? 'Les touches du clavier sont revenues à la normale.' : 'Quitte Synapse pour remettre le clavier en état.'}`, false);
+  }
+  // Puts back the keys saved last time.
+  async restore() { this.take(await razerMacros()); if (this.compile(this.current).mappings.length) await this.save({}); }
+  close() { this.engine.onAction = null; clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
+}
