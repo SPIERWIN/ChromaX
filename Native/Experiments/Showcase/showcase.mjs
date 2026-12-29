@@ -53,7 +53,7 @@ const apply = () => act(async () => {
   const result = await engine.apply(device, chosen, target);
   if (result.ok) {
     active = { source: chosen, target };
-    say(`Le moteur a accepté : ${name(chosen)} doit écrire ${name(target)}. Vérifie dans la zone d'essai.`, 'ok');
+    say(`Changement envoyé : ${name(chosen)} doit écrire ${name(target)}. Vérifie dans la zone d'essai.`, 'ok');
     $('try').value = ''; $('try').focus();
     return;
   }

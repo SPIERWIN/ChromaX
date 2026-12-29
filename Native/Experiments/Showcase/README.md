@@ -2,7 +2,7 @@
 
 Une page ChromaX montre l'Ornata AZERTY et permet de changer **une seule touche**, puis d'annuler. Le Helper demande au moteur Razer de l'ouvrir en onglet dans Synapse ; si l'onglet ne s'ouvre pas en 15 s, la même page s'ouvre dans une fenêtre.
 
-**État au 28/12/2026 : testé sur doubles uniquement.** Ni l'onglet dans le vrai Synapse, ni la réattribution sur le vrai clavier n'ont été essayés.
+**État au 29/12/2026 :** sur le Mac d'essai, la vitrine s'ouvre bien en onglet dans Synapse et l'Ornata est acceptée par le moteur. Le premier changement de touche a été rejeté à cause d'une empreinte mal calculée ; elle est corrigée ici, mais la réattribution n'a pas encore été vérifiée sur le vrai clavier.
 
 ## Essai sur le Mac
 
@@ -17,7 +17,7 @@ python3 showcase.py
 Ouvrir Synapse normalement, puis noter :
 
 1. **Onglet :** « Ornata Chroma » apparaît-il parmi les onglets de Synapse ? Le Terminal affiche `ONGLET` ou `FENETRE`, mais `ONGLET` dit seulement que la page demandée en onglet s'est chargée : l'emplacement se vérifie à l'œil.
-2. **Touche :** choisir F9, « Elle écrira B », Appliquer, puis appuyer sur F9 dans la zone d'essai. `TOUCHE` dans le Terminal signifie que le moteur a accepté, pas que la frappe a changé.
+2. **Touche :** choisir F9, « Elle écrira B », Appliquer, puis appuyer sur F9 dans la zone d'essai. `TOUCHE` dans le Terminal signifie que le moteur a reçu la demande, pas que la frappe a changé : il répond `1` même quand il rejette ensuite les données.
 3. **Annulation :** cliquer sur « Annuler le changement », puis réessayer F9.
 4. **Fermeture :** appliquer à nouveau, fermer l'onglet, vérifier que F9 est redevenue normale. Même essai avec Ctrl-C dans le Terminal.
 
@@ -41,6 +41,7 @@ Fichiers publics de Razer lus le 28/12/2026 et moteur installé lu sans modifica
 | Ornata et BlackWidow V4 sous Windows | Mêmes commandes natives relevées dans les deux fiches. |
 | BlackWidow V4 sur Mac | Les commandes de touches et de macros de la fiche Windows de l'Ornata y existent aussi. |
 | Onglet | Le moteur accepte `localhost` et l'option `attachToWindow=synapse` à l'ouverture d'une page. |
+| Empreinte | MD5 du contenu écrit en JSON avec les clés triées, sans `hash` ni `gamemode`. Une empreinte fausse fait rejeter tout l'enregistrement. |
 | Réattribution | Le moteur Mac reçoit le clavier par `addUsbDevice`, puis les touches par `localStorageSetItem` sous la clé `synapse_<produit>_<clavier>`. Aucune liste de modèles n'a été vue dans sa partie JavaScript ; la partie native n'a pas été entièrement étudiée. |
 
 ## Tests sans matériel

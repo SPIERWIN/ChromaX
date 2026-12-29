@@ -2,10 +2,12 @@
 // Offline: a fake engine stands in for Razer AppEngine, no keyboard and no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Engine, mappingsFor, storageKey } from './engine.mjs';
+import { createHash } from 'node:crypto';
+import { Engine, mappingsFor, record, storageKey } from './engine.mjs';
+import { md5, stable } from './hash.mjs';
 import { KEYS, SIZE, SOURCES, TARGETS } from './keyboard.mjs';
 const usb = { vendorId: 5426, productId: 542, deviceContainerId: 'box' };
-function fake({ refuse = {}, devices = [usb], permission = true } = {}) {
+function fake({ refuse = {}, devices = [usb], permission = true, yes = 1 } = {}) {
   const calls = [], store = new Map(), reports = [];
   const api = {
     doRzDeviceAction: async () => devices,
@@ -15,7 +17,7 @@ function fake({ refuse = {}, devices = [usb], permission = true } = {}) {
       if (refuse[action]) return { result: false, reason: refuse[action] };
       if (action === 'localStorageSetItem') store.set(payload.key, JSON.parse(payload.value));
       if (action === 'localStorageDeleteItem') store.delete(payload.key);
-      return { result: true, reason: '' };
+      return { result: yes, reason: '' };
     },
   };
   const engine = new Engine(api, async name => { reports.push(name); return true; }, () => 1000);
@@ -32,6 +34,22 @@ test('keyboard drawing: 105 distinct keys, inside the frame, without overlap', (
 test('mapping: press and release, and refused choices', () => {
   assert.deepEqual(mappingsFor(20, 5).map(m => [m.input.id, m.input.flag, m.output.id, m.output.flag]), [[20, 1, 5, 1], [20, 0, 5, 0]]);
   for (const [a, b] of [[20, 20], [225, 5], [20, 225], [null, 5], ['20', 5]]) assert.throws(() => mappingsFor(a, b));
+});
+test('hash: MD5 of the content with sorted keys', () => {
+  for (const n of [0, 1, 3, 55, 56, 63, 64, 65, 119, 120, 500]) {
+    const text = 'aé²'.repeat(n).slice(0, n);
+    assert.equal(md5(text), createHash('md5').update(text).digest('hex'), n);
+  }
+  assert.equal(stable({ b: [{ d: 1, c: 'x' }], a: false }), '{"a":false,"b":[{"c":"x","d":1}]}');
+  // Known value for an empty list, seen in the engine's own default record.
+  assert.equal(record([], 1).defaultMappings.appEngine.hash, 'de2ccb2014607a84df08306567cd96f0');
+  const list = mappingsFor(66, 5);
+  const text = '{"mappings":[' + [1, 0].map(f => `{"input":{"flag":${f},"hypershift":false,"id":66,"modifiers":0,"page":7,"type":"keyboard"},"output":{"flag":${f},"id":5,"page":7,"type":"keyboard"}}`).join() + ']}';
+  assert.equal(record(list, 1).profiles[0].appEngine.hash, createHash('md5').update(text).digest('hex'));
+});
+test('engine answers: 1 and true are accepted, the rest is refused', async () => {
+  for (const yes of [1, true]) assert.equal((await fake({ yes }).engine.apply(usb, 20, 5)).ok, true);
+  for (const yes of [0, false, null, -1, '1']) assert.equal((await fake({ yes }).engine.apply(usb, 20, 5)).ok, false);
 });
 test('apply then undo leaves nothing behind', async () => {
   const f = fake();

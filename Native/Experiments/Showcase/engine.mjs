@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Original adapter between the ChromaX page and the mapping engine already running in Razer AppEngine.
 import { SOURCES, TARGETS } from './keyboard.mjs';
+import { md5, stable } from './hash.mjs';
 export const VENDOR = 5426, PRODUCT = 542;
 const wait = (promise, ms = 8000) => {
   let timer;
@@ -19,7 +20,8 @@ export function mappingsFor(source, target) {
 }
 export function record(mappings, stamp) {
   const guid = 'c4a0a542-0000-4000-8000-000000000542';
-  const engine = list => ({ mappings: list, hash: `chromax-${stamp}` });
+  // The engine drops the whole record, without telling the caller, when the hash does not match the content.
+  const engine = list => ({ mappings: list, hash: md5(stable({ mappings: list })) });
   return {
     version: stamp, vendorId: VENDOR, productId: PRODUCT, category: 'KEYBOARD',
     reportIDs: { 4: 'razerKeyReportID', 5: 'hardwareEventReportID' },
@@ -38,7 +40,8 @@ export class Engine {
   async call(action, payload) {
     try {
       const reply = await wait(this.api.doMappingEngineAction(payload ? { action, payload } : { action }));
-      if (reply === true || reply?.result === true) return { ok: true, reason: String(reply?.reason ?? '') };
+      // The Mac engine answers 1, and only means that the request arrived.
+      if ([true, 1].includes(reply?.result ?? reply)) return { ok: true, reason: String(reply?.reason ?? '') };
       return { ok: false, reason: String(reply?.reason || 'refus sans explication') };
     } catch (e) { return { ok: false, reason: String(e?.message ?? e) }; }
   }

@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import runtime
 from runtime import log
-FILES = {'/': 'landing.html', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
@@ -22,7 +22,7 @@ STATUS = {
     'window-refused': "ECHEC: ni l'onglet ni la fenêtre ne se sont ouverts",
     'keyboard-found': 'Ornata détectée par la vitrine',
     'mapping-on': 'changement de touche demandé',
-    'mapping-accepted': 'TOUCHE: changement accepté par le moteur, à vérifier en tapant',
+    'mapping-accepted': 'TOUCHE: changement transmis au moteur, à vérifier en tapant',
     'keyboard-refused': "le moteur refuse l'Ornata",
     'mapping-refused': 'le moteur refuse le changement',
     'mapping-off': 'changement de touche annulé',
