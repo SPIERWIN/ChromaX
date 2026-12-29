@@ -33,7 +33,7 @@ test('health never claims what was not checked', () => {
   assert.equal(health({ helper: true, colors: 'ready', lightsAccess: 'denied' }, [], catalog).allow, false); // The keyboard first.
   assert.deepEqual(lights({ lightsAccess: null }), ['unknown', false, false]);
   assert.match(health({ helper: true, colors: 'ready' }, [], catalog).title, /pas détectée/);
-  assert.match(health({ helper: true, colors: 'failed' }, [ornata], catalog).title, /éclairage/);
+  assert.match(health({ helper: true, colors: 'failed' }, [ornata], catalog).title, /LED Chroma/);
 });
 test('showcase choice follows the showcase helper', () => {
   const both = showcases({ mode: 'windows' }), one = showcases({ mode: 'simple' });

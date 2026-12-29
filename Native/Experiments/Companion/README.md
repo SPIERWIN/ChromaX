@@ -55,9 +55,9 @@ python3 install.py undo --confirm      # remet le service des couleurs
 - Le choix est lu dans `localStorage`, clé `chromax-542-showcase`. Pour en changer, l'écran envoie `{choose: 'windows'}` ou `{choose: 'simple'}` sur le `BroadcastChannel` `chromax-542` et attend que la fenêtre du Helper l'enregistre : elle remet d'abord les touches en état. L'écran n'écrit jamais ce choix lui-même.
 - Adresses : `/synapse/products/542/ui/` (Portage) et `/showcase.html` (Fait maison).
 
-`colors` dans `GET /state` vaut `starting` ou `ready`. Absent, l'écran affiche « Non vérifié ».
+`colors` dans `GET /state` vaut `starting` ou `ready`. Absent, l'écran affiche « Non vérifiées ».
 
-Les noms des deux sortes de lumières sont dans `NAMES` (`model.mjs`) : « Éclairage des touches » pour les couleurs, « Voyants d'état » pour Ver. Num, S, M et G. L'étape des voyants vient de la PR 24 et n'apparaît que si le Helper donne ces informations :
+Les noms des deux sortes de lumières sont dans `NAMES` (`model.mjs`) : « LED Chroma » pour les couleurs, « Voyants d'état » pour Ver. Num, S, M et G. L'étape des voyants vient de la PR 24 et n'apparaît que si le Helper donne ces informations :
 
 - `lightsAccess` : réponse de macOS pour « ChromaX LED » (`granted`, `denied`, `unknown`, `missing`). `lights` : cause du dernier échec, absent si tout va bien.
 - `GET /lights/settings` ouvre « Surveillance des entrées » dans Réglages Système.
