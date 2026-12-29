@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { revive } from './helper.mjs';
+import { RazerTab, PLAIN, TAB } from './razer-tab.mjs';
 import { CHANNEL, GROUPS, PAGES, STORE, chosen, health, plugged, search, showcases } from './model.mjs';
 document.title = 'ChromaX'; // The Razer window only shows a title that changes after loading.
 const $ = id => document.getElementById(id);
@@ -88,10 +89,14 @@ $('showcase').addEventListener('change', async e => {
   showShowcase();
   if (chosen(showcases(current), stored()) !== name) $('open-note').textContent = "La vitrine n'a pas changé. Réessaie dans quelques secondes.";
 });
-$('open').addEventListener('click', () => {
+$('open').addEventListener('click', async () => {
   if (demo) { $('open-note').textContent = "Dans Synapse, la vitrine s'ouvrirait ici en onglet."; return; }
-  // Same options as the tab confirmed in Synapse on 2026-12-29 (Wiki/14).
-  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1,canHibernate=0');
+  $('open').disabled = true;
+  // Takes the place of the "403 Forbidden" tab that Synapse opens for the Ornata, when there is one.
+  const ornata = (await engineDevices())?.find(d => d.vendorId === 5426 && d.productId === 542);
+  const name = ornata?.deviceContainerId ? await new RazerTab(window.apiElectron, ornata).free() : PLAIN;
+  window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', name, TAB + ',shouldFocus=1');
+  $('open').disabled = false;
 });
 await check();
 if (!demo) {
