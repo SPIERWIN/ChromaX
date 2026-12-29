@@ -64,6 +64,6 @@ Code et mode d'emploi : [Native/Experiments/Showcase](../Native/Experiments/Show
 
 ## Piège : la mise en veille après 2 minutes
 
-Razer détruit toute fenêtre cachée au bout de 2 minutes, dont la page ouverte par le Helper (constaté le 29/12/2026 dans `main.log`, `tab jstestrzdevice-tab is hibernated`). Un onglet est concerné aussi dès qu'on passe à un autre. Pour l'éviter, ajouter `canHibernate=0` aux options de `window.open`, et loger ce qui doit durer dans une fenêtre dont le nom finit par `_mw`. Cette protection a été lue dans le code du moteur ; son essai sur le Mac reste à faire.
+Razer détruit toute fenêtre cachée au bout de 2 minutes, dont la page ouverte par le Helper (constaté le 29/12/2026 dans `main.log`, `tab jstestrzdevice-tab is hibernated`). Un onglet est concerné aussi dès qu'on passe à un autre. Pour l'éviter, ajouter `canHibernate=0` aux options de `window.open`, et loger ce qui doit durer dans une fenêtre dont le nom finit par `_mw`. Vérifié sur le Mac : la fenêtre de service et l'onglet ont tenu plus de 9 minutes.
 
 Autre piège : un seul cadre (iframe) qui ne se charge pas fait remplacer tout l'onglet par « No internet connection ».
