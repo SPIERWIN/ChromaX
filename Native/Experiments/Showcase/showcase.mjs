@@ -91,6 +91,11 @@ async function start() {
   $('undo').addEventListener('click', undo);
   $('target').addEventListener('change', refresh);
   heartbeat();
+  // The helper window changes showcase, then says where to go.
+  const helper = new BroadcastChannel('chromax-542');
+  helper.onmessage = async ({ data }) => { if (data?.go) { await page('close', id); location.replace(data.go + '?place=tab'); } };
+  $('other').addEventListener('click', () => helper.postMessage({ choose: 'windows' }));
+  $('other').hidden = (await state())?.mode !== 'windows';
   const messages = {
     'no-api': 'Page ouverte hors du moteur de Razer : aucun changement possible.',
     'no-keyboard': "Ornata introuvable. Branche-la, elle sera détectée toute seule.",

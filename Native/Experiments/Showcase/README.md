@@ -1,8 +1,13 @@
 # Vitrine Ornata Chroma dans Synapse (essai)
 
-Une page ChromaX montre l'Ornata AZERTY et permet de changer **une seule touche** ou d'**inverser deux touches**, puis d'annuler. Le Helper demande au moteur Razer de l'ouvrir en onglet dans Synapse ; si l'onglet ne s'ouvre pas en 15 s, la même page s'ouvre dans une fenêtre.
+Deux vitrines au choix, dans un onglet de Synapse :
 
-**État au 29/12/2026 :** sur le Mac d'essai, la vitrine s'ouvre bien en onglet dans Synapse et l'Ornata est acceptée par le moteur. Erwin a confirmé la réattribution sur le vrai clavier, avec B et N inversés. Les macros, les profils et la marche en même temps que le Helper RGB restent à faire.
+- **Vitrine Windows** (par défaut) : la vraie page Razer de l'Ornata, adaptée au Mac. Elle permet de changer plusieurs touches, avec raccourcis, touches multimédia et touches désactivées. Les réglages sont gardés d'une fois sur l'autre et restent actifs quand l'onglet est fermé, tant que le Helper tourne.
+- **Vitrine ChromaX** : la page faite maison, pour changer une touche ou en inverser deux. Elle sert aussi de secours si la page de Razer est indisponible, ou avec `--simple`.
+
+Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le Helper demande au moteur Razer d'ouvrir la vitrine en onglet ; si l'onglet ne s'ouvre pas en 15 s, elle s'ouvre dans une fenêtre.
+
+**État au 29/12/2026 :** la vitrine ChromaX est confirmée par Erwin sur le vrai clavier, avec B et N inversés. La vitrine Windows est vérifiée avec un faux moteur seulement, pas encore sur le Mac. Restent à faire : profils, macros, Hypershift, mode Gaming, Turbo, et la marche en même temps que le Helper RGB. Les réglages sans effet sur Mac sont masqués.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 
@@ -25,12 +30,23 @@ Ouvrir Synapse normalement, puis noter :
 
 Si l'annulation n'est pas confirmée, le Terminal affiche `ATTENTION` : quitter Synapse. La disparition du changement à la fermeture de Synapse est attendue, mais pas encore vérifiée.
 
+Ces étapes 2 à 4 décrivent la vitrine ChromaX. Dans la vitrine Windows : cliquer sur B, « Fonction clavier », taper N, Enregistrer ; faire de même de N vers B ; puis fermer l'onglet, les touches doivent rester changées jusqu'au Ctrl-C.
+
+## Comment la page Windows fonctionne sur Mac
+
+1. `relay.py` lit la page publique de Razer et la sert sur `localhost:3000`. Une copie reste dans le cache privé du Mac, jamais dans ce dépôt.
+2. `ui-bridge.js` lui donne un remplaçant inoffensif du moteur Razer et corrige la position des touches AZERTY.
+3. `middleware.mjs`, dans la fenêtre du Helper, tient le rôle du service Windows : il répond à la page et reçoit les touches choisies.
+4. `convert.mjs` traduit ces choix pour le moteur Mac. Ce qui n'est pas traduit est refusé avec un message, sans rien changer.
+
 ## Sécurité
+
+- La page de Razer ne peut parler qu'au Helper : ni compte, ni statistiques, ni autre site.
 
 - Aucun fichier de Razer n'est modifié. Synapse n'est ni lancé ni arrêté par le script.
 - La version et la signature du moteur sont vérifiées avant tout, comme pour le Helper RGB.
 - Le serveur n'écoute que sur `127.0.0.1:3000` et refuse les autres sites.
-- Le changement est annulé par le bouton, à la fermeture de la vitrine et à l'arrêt du Helper. La fenêtre du Helper sert de secours si la vitrine disparaît.
+- Le changement est annulé par le bouton, à l'arrêt du Helper et, pour la vitrine ChromaX, à sa fermeture. La fenêtre du Helper sert de secours si la vitrine disparaît.
 - Les modificateurs, Fn, le pavé numérique et les touches `²`, `<` et `*` ne sont pas modifiables dans cette version.
 
 ## Comparaison qui a servi de base
@@ -49,6 +65,6 @@ Fichiers publics de Razer lus le 28/12/2026 et moteur installé lu sans modifica
 ## Tests sans matériel
 
 ```sh
-node --test engine.test.mjs
+node --test
 python3 -B test_showcase.py
 ```

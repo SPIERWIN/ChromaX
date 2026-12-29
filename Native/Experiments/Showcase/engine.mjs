@@ -71,9 +71,11 @@ export class Engine {
     this.stamp = Math.max(this.now(), this.stamp + 1);
     return this.call('localStorageSetItem', { key: storageKey(device.deviceContainerId), value: JSON.stringify(record(mappings, this.stamp)) });
   }
-  apply(device, source, target, swap = false) {
+  apply(device, source, target, swap = false) { return this.put(device, mappingsFor(source, target, swap)); }
+  // Replaces everything that was mapped before.
+  put(device, mappings) {
     return this.serial(async () => {
-      const mappings = mappingsFor(source, target, swap);
+      if (!mappings.length) { const { ok, reason } = await this.clear(device); return { ok, step: 'undo', reason, undone: ok }; }
       // Written down first, so a page that dies midway is still cleaned up.
       if (await this.report('mapping-on') !== true) return { ok: false, step: 'helper', reason: 'le Helper ne répond pas', undone: true };
       let step = 'keyboard', result = await this.call('addUsbDevice', { usbDevice: device });

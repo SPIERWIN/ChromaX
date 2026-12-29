@@ -19,6 +19,7 @@ section{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin:24px
 select,button,input{font:inherit;color:inherit;background:var(--key);border:1px solid var(--edge);border-radius:6px;padding:7px 12px}
 #swap{accent-color:var(--accent);width:16px;height:16px;margin:0 4px 0 0;vertical-align:-2px}
 button{cursor:pointer}button:disabled,select:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}nav{margin-top:20px}nav [aria-pressed=true]{border-color:var(--accent)}
 #apply:enabled{background:var(--accent);border-color:var(--accent);color:#0c1715;font-weight:600}
 :is(select,button,input):focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .try input{margin-left:10px;width:min(100%,22em)}

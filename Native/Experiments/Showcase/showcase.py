@@ -4,15 +4,15 @@
 Never starts or stops Razer, never modifies its files, only listens on 127.0.0.1:3000."""
 from __future__ import annotations
 import argparse, fcntl, json, os, re, signal, sys, threading, time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
-import runtime
+import relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
-KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
+FILES = {'/': 'landing.html', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
     'no-api': 'ECHEC: la page est ouverte hors du moteur Razer',
@@ -25,6 +25,7 @@ STATUS = {
     'mapping-accepted': 'TOUCHE: changement transmis au moteur, à vérifier en tapant',
     'keyboard-refused': "le moteur refuse l'Ornata",
     'mapping-refused': 'le moteur refuse le changement',
+    'mapping-unsupported': 'fonction absente de cette version, clavier inchangé',
     'mapping-off': 'changement de touche annulé',
     'undo-refused': 'ANNULATION REFUSEE: quitter Synapse',
 }
@@ -33,8 +34,8 @@ LAUNCH_TIMEOUT = 120
 STOP = False
 
 class State:
-    def __init__(self, files):
-        self.files = files; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False
+    def __init__(self, files, mode='simple'):
+        self.files = files; self.mode = mode; self.page = None; self.openings = 0; self.mapping = False; self.stopping = False
         self.seen = set(); self.lock = threading.Lock()
 
 def load():
@@ -42,13 +43,14 @@ def load():
 
 def handler(state):
     class Handler(BaseHTTPRequestHandler):
-        timeout = 5 # A silent connection must not block this single-threaded server.
+        timeout = 30
         def log_message(self, *_): pass
-        def reply(self, code, body=b'', kind='text/plain; charset=utf-8'):
+        def reply(self, code, body=b'', kind='text/plain; charset=utf-8', policy=None):
             self.send_response(code)
             for name, value in (('Content-Type', kind), ('Content-Length', str(len(body))), ('Cache-Control', 'no-store'),
                                 ('X-Content-Type-Options', 'nosniff'), ('Referrer-Policy', 'no-referrer')):
                 self.send_header(name, value)
+            if policy: self.send_header('Content-Security-Policy', policy)
             self.end_headers()
             try: self.wfile.write(body)
             except (BrokenPipeError, ConnectionResetError): pass
@@ -57,10 +59,13 @@ def handler(state):
             if self.headers.get('Host') != 'localhost:3000': return self.reply(403)
             if self.headers.get('Origin') not in (None, 'http://localhost:3000'): return self.reply(403)
             # Synapse may open the pages, no other site may drive the helper.
-            if self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') and path not in ('/', '/showcase.html'): return self.reply(403)
+            if self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') and path not in ('/', '/showcase.html', relay.PAGE): return self.reply(403)
             if path in state.files: return self.reply(200, state.files[path], KINDS[Path(FILES[path]).suffix])
+            if state.mode == 'windows' and relay.allowed(path):
+                found = relay.fetch(path)
+                return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
             if path == '/state':
-                with state.lock: body = {'page': state.page is not None, 'openings': state.openings, 'mapping': state.mapping, 'stopping': state.stopping}
+                with state.lock: body = {'page': state.page is not None, 'openings': state.openings, 'mapping': state.mapping, 'stopping': state.stopping, 'mode': state.mode}
                 return self.reply(200, json.dumps(body).encode(), 'application/json')
             if path in ('/page/open', '/page/close'):
                 page = query.get('id', [''])[0]
@@ -109,9 +114,9 @@ def finish(state, pid, seconds=10):
     log('ATTENTION: annulation non confirmée; quitter Synapse pour remettre le clavier en état')
     return False
 
-def session(pid):
-    state = State(load())
-    try: server = HTTPServer(('127.0.0.1', runtime.PORT), handler(state))
+def session(pid, mode):
+    state = State(load(), mode)
+    try: server = ThreadingHTTPServer(('127.0.0.1', runtime.PORT), handler(state))
     except OSError as e: raise RuntimeError('port 3000 déjà utilisé; arrêter d\'abord le Helper RGB') from e
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -139,10 +144,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='vérifier le moteur Razer sans rien ouvrir')
     parser.add_argument('--wait', type=int, default=300, help='durée max de l\'attente de Synapse, en secondes')
+    parser.add_argument('--simple', action='store_true', help='vitrine maison, sans la page Windows de Razer')
     args = parser.parse_args()
     runtime.check_engine()
     log('moteur Razer connu et signature valide')
     if args.check: return
+    mode = 'simple'
+    if not args.simple:
+        if relay.fetch(relay.PAGE): mode = 'windows'
+        else: log('page Windows de Razer indisponible; vitrine maison utilisée')
     with helper_lock():
         log('attente de Synapse; l\'ouvrir normalement')
         until(lambda: STOP or official(), args.wait)
@@ -151,7 +161,7 @@ def main():
         if not pid: raise RuntimeError('Synapse absent, ou autre instance Razer ouverte')
         # Synapse needs its window before a tab can join it.
         until(lambda: STOP, 7)
-        if not STOP: session(pid)
+        if not STOP: session(pid, mode)
 
 def helper_lock():
     """Same lock as the RGB helper: both use port 3000 and the same native window."""

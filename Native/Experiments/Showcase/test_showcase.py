@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Offline tests: no Razer process, no keyboard, random loopback port."""
-import json, threading, time, unittest
+import json, tempfile, threading, time, unittest
 from http.client import HTTPConnection
 from http.server import HTTPServer
+from pathlib import Path
 from unittest import mock
-import showcase
+import relay, showcase
 ID = '0' * 8 + '-0000-4000-8000-' + '0' * 12
 class Test(unittest.TestCase):
     def setUp(self):
@@ -62,6 +63,27 @@ class Test(unittest.TestCase):
     def test_session_never_launches_when_synapse_changed(self):
         with mock.patch.object(showcase.runtime, 'PORT', 0), mock.patch.object(showcase, 'official', return_value=2), \
              mock.patch.object(showcase.runtime, 'alive', return_value=False), mock.patch.object(showcase.runtime, 'native_launch') as launch:
-            with self.assertRaises(RuntimeError): showcase.session(1)
+            with self.assertRaises(RuntimeError): showcase.session(1, 'simple')
             launch.assert_not_called()
+class Relay(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        patcher = mock.patch.object(relay, 'CACHE', Path(folder.name)/'cache'); patcher.start(); self.addCleanup(patcher.stop)
+    def test_only_the_ornata_page(self):
+        for path in (relay.PAGE, relay.PAGE + 'static/js/main.abc.js', '/synapse/assets/a@2x.png'): self.assertTrue(relay.allowed(path), path)
+        for path in ('/', '/synapse/products/647/ui/', relay.PAGE + '../../x.js', relay.PAGE + '/x.js', relay.PAGE + 'service-worker.js', relay.PAGE + 'a.exe', relay.PAGE + 'a%2e.js', relay.PAGE + 'a.js\n'):
+            self.assertFalse(relay.allowed(path), path)
+            with mock.patch.object(relay, 'download') as download: self.assertIsNone(relay.fetch(path)); download.assert_not_called()
+    def test_stand_in_replaces_the_engine(self):
+        with mock.patch.object(relay, 'download', return_value=b'window.apiElectron.x;myapiElectrons'):
+            self.assertEqual(relay.fetch(relay.PAGE + 'a.js')[0], b'window.chromaxElectron.x;myapiElectrons')
+        with mock.patch.object(relay, 'download', return_value=b'<html><head><title>x</title>'):
+            self.assertIn(b'<head><script src="/ui-bridge.js">', relay.fetch(relay.PAGE)[0])
+        with mock.patch.object(relay, 'download', return_value=b'<html>'): self.assertIsNone(relay.fetch(relay.PAGE))
+    def test_cache_and_offline(self):
+        with mock.patch.object(relay, 'download', return_value=b'<head>') as download:
+            relay.fetch(relay.PAGE); relay.fetch(relay.PAGE + 'a.css'); relay.fetch(relay.PAGE + 'a.css')
+            self.assertEqual(download.call_count, 2)
+        with mock.patch.object(relay, 'download', return_value=None):
+            self.assertIsNotNone(relay.fetch(relay.PAGE)); self.assertIsNone(relay.fetch(relay.PAGE + 'b.css'))
 if __name__ == '__main__': unittest.main()
