@@ -22,6 +22,9 @@ class Test(unittest.TestCase):
         self.assertEqual(parse_processes(base+' --application-host=localhost',e),([],[111]))
         self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([],[111]))
         self.assertEqual(parse_processes(base+'\n112 '+e,e),([111],[112]))
+        # Form seen when Razer opens by itself at login.
+        login=base.replace('apps=synapse','apps=synapse,chroma-app --launch-force-hidden=synapse,chroma-app')
+        self.assertEqual(parse_processes(login,e),([111],[]))
     def test_slow_ps_is_unknown_not_empty(self):
         slow=subprocess.TimeoutExpired('/bin/ps',5,output=b'111 partial')
         with patch.object(runtime.subprocess,'run',side_effect=slow),patch.object(runtime,'log'):
