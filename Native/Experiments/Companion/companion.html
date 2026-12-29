@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<!-- Inline styles: Razer adds the tooltip of its tabs to the page, with its own style. Refused, it pushes the page down. -->
+<title>ChromaX…</title>
+<link rel="shortcut icon" type="image/svg+xml" href="/icon.svg">
+<link rel="stylesheet" href="/companion.css">
+<body>
+<!-- Same brush as icon.svg: strokes that taper towards their ends. -->
+<svg class="hidden" aria-hidden="true">
+  <symbol id="mark-x" viewBox="13 9 39 47"><path d="M19 18.5 25 17.5Q36 30 46 45.5L40 46.5Q29 34 19 18.5Z"/><path d="M50 11.5Q41 30 15 53.5 25 32 50 11.5Z"/></symbol>
+  <symbol id="mark-ok" viewBox="0 0 64 64"><path d="M15 33.5 22 31.5Q26 36 28.5 41.5 37 26 51 15 40 29 30.5 49.5L26.5 50Q22 41 15 33.5Z"/></symbol>
+  <symbol id="mark-ask" viewBox="0 0 64 64"><path d="M20 25.5Q21 12.5 34 12.5 46 13 45.5 23.5 45 31 37.5 35 35 37 34.5 43L29.5 43.5Q28 35.5 33 31.5 38 27.5 37.5 23.5 37 19 32.5 19.5 27 20 25.5 27.5Z"/><path d="M29 48.5 35.5 47.5 34.5 54 28.5 54.5Z"/></symbol>
+  <symbol id="mark-wait" viewBox="0 0 64 64"><circle cx="18" cy="32" r="4"/><circle cx="32" cy="32" r="4"/><circle cx="46" cy="32" r="4"/></symbol>
+</svg>
+<header>
+  <h1 aria-label="ChromaX">Chroma<svg class="mark" aria-hidden="true"><use href="#mark-x"/></svg></h1>
+  <p id="demo" hidden>Aperçu avec des données d'exemple</p>
+  <button id="refresh">Vérifier à nouveau</button>
+</header>
+<main>
+  <section id="health" aria-labelledby="health-title">
+    <h2 id="health-title" role="status">Vérification de la connexion…</h2>
+    <p id="advice"></p>
+    <ol id="chain"></ol>
+    <div id="guide" hidden>
+      <ol><li>Clique sur <b>Ouvrir le réglage</b></li><li>Active <b>ChromaX LED</b> dans la liste</li><li>Reviens ici : la coche apparaît seule</li></ol>
+      <button id="setting" class="main">Ouvrir le réglage</button>
+      <p id="setting-note" role="status"></p>
+    </div>
+  </section>
+  <div id="mine">
+    <section aria-labelledby="plugged-title">
+      <h2 id="plugged-title">Claviers branchés</h2>
+      <ul id="plugged"></ul>
+    </section>
+    <section aria-labelledby="showcase-title">
+      <h2 id="showcase-title">Vitrine de l'Ornata</h2>
+      <fieldset id="showcase">
+        <legend class="hidden">Vitrine à ouvrir</legend>
+        <label><input type="radio" name="showcase" value="windows"><span><strong>Portage</strong>La vitrine Windows de Razer, adaptée au Mac</span></label>
+        <label><input type="radio" name="showcase" value="simple"><span><strong>Fait maison</strong>La vitrine ChromaX, plus simple</span></label>
+      </fieldset>
+      <button id="open" class="main" disabled>Ouvrir la vitrine</button>
+      <p id="open-note" role="status"></p>
+    </section>
+  </div>
+  <section id="library" aria-labelledby="library-title">
+    <div id="tools">
+      <h2 id="library-title">Compatibilité des claviers</h2>
+      <input id="search" type="search" placeholder="Chercher un clavier" aria-label="Chercher un clavier" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="filters" role="group" aria-label="Type de compatibilité"></div>
+    <p id="meaning"></p>
+    <ul id="keyboards" tabindex="0" aria-label="Claviers"></ul>
+  </section>
+</main>
+<footer>Projet ChromaX, indépendant de Razer.</footer>
+<script type="module" src="/companion.mjs"></script>
+</body>
+</html>

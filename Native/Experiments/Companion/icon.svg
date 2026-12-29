@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- The rising stroke is slightly longer than the other, and both taper towards their ends. -->
+  <circle cx="32" cy="32" r="32" fill="#44d62c"/>
+  <g fill="#0b0f0a" stroke="#0b0f0a" stroke-width="2" stroke-linejoin="round">
+    <path d="M19 18.5 25 17.5Q36 30 46 45.5L40 46.5Q29 34 19 18.5Z"/>
+    <path d="M50 11.5Q41 30 15 53.5 25 32 50 11.5Z"/>
+  </g>
+</svg>
