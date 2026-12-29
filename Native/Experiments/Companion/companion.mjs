@@ -41,21 +41,28 @@ function showShowcase() {
     : !choice ? "Les vitrines ne sont pas encore reliées à ChromaX."
     : available.length < 2 ? "La vitrine Portage n'est pas disponible pour l'instant." : '';
 }
+let shown = '', checking = false, changing = false;
 async function check() {
-  $('refresh').disabled = true;
+  if (checking) return;
+  checking = true;
   const [helper, devices] = await Promise.all([helperState(), engineDevices()]);
+  checking = false;
+  const list = plugged(devices, catalog), h = health(helper, devices, catalog);
+  // Redrawn only when something changed, so that a regular check disturbs neither reading nor the keyboard focus.
+  const now = JSON.stringify([h, list, showcases(helper), stored()]);
   current = helper;
-  const h = health(helper, devices, catalog), list = plugged(devices, catalog);
+  if (now === shown) return;
+  shown = now;
   $('health-title').textContent = h.title; $('advice').textContent = h.advice;
   $('chain').replaceChildren(...h.chain.map(c => pair('li', c.name, c.text, c.state)));
-  here = new Set(list.map(k => k.id));
   $('plugged').replaceChildren(...(list.length ? list.map(k => pair('li', k.name, k.group ? GROUPS[k.group].row : 'Reconnu par Razer, absent de la liste ChromaX'))
     : [node('li', devices ? 'Aucun appareil Razer branché.' : 'Liste indisponible tant que Synapse ne répond pas.')]));
-  showShowcase(); showLibrary();
-  $('refresh').disabled = false;
+  const ids = new Set(list.map(k => k.id));
+  if (!$('keyboards').childElementCount || ids.size !== here.size || [...ids].some(id => !here.has(id))) { here = ids; showLibrary(); }
+  if (!changing) showShowcase();
 }
 $('demo').hidden = !demo;
-$('refresh').addEventListener('click', check);
+$('refresh').addEventListener('click', async e => { e.target.disabled = true; await check(); e.target.disabled = false; });
 $('search').addEventListener('input', showLibrary);
 $('filters').addEventListener('click', e => {
   const id = e.target.closest('button')?.dataset.group; if (!id) return;
@@ -66,11 +73,12 @@ $('showcase').addEventListener('change', async e => {
   if (demo) sample = name;
   else {
     // The showcase helper puts the keys back to normal before it writes the new choice, so wait for it.
+    changing = true;
     for (const input of $('showcase').querySelectorAll('input')) input.disabled = true;
     $('open').disabled = true; $('open-note').textContent = 'Changement de vitrine…';
     const channel = new BroadcastChannel(CHANNEL); channel.postMessage({ choose: name });
     for (let end = Date.now() + 20000; Date.now() < end && chosen(showcases(current), stored()) !== name;) await new Promise(r => setTimeout(r, 200));
-    channel.close();
+    channel.close(); changing = false;
   }
   showShowcase();
   if (chosen(showcases(current), stored()) !== name) $('open-note').textContent = "La vitrine n'a pas changé. Vérifie que la fenêtre du Helper est ouverte.";
@@ -81,3 +89,7 @@ $('open').addEventListener('click', () => {
   window.open(PAGES[chosen(showcases(current), stored())] + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1');
 });
 await check();
+if (!demo) {
+  new BroadcastChannel(CHANNEL).postMessage({ companion: 'ready' }); // Tells the first page that this window exists.
+  setInterval(check, 5000);
+}

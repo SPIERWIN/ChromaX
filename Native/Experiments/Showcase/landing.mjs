@@ -100,4 +100,5 @@ async function main() {
   document.querySelector('nav').hidden = true;
   text('Vitrine arrêtée. Tu peux fermer cette fenêtre.');
 }
-if (typeof window !== 'undefined' && location.pathname === '/') main();
+// The companion (../Companion) reuses Choice and guard from its own first page.
+if (typeof window !== 'undefined' && location.pathname === '/' && !('companion' in document.documentElement.dataset)) main();

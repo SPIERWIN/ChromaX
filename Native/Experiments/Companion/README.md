@@ -2,7 +2,7 @@
 
 Une fenêtre ChromaX séparée, ouverte dans le moteur Razer comme l'est Chroma. Elle montre l'état de la connexion, les claviers branchés, le choix de vitrine et la compatibilité des claviers Razer sur Mac.
 
-**État au 29/12/2026 :** la page et le serveur sont testés sans matériel. **La fenêtre n'a pas encore été ouverte sur un vrai Mac.**
+**État au 29/12/2026 :** l'écran est validé par Erwin sur aperçu. La page, le serveur et la bascule entre les deux vitrines sont testés sans matériel. **La fenêtre n'a pas encore été ouverte sur un vrai Mac.**
 
 ## Comment Chroma s'ouvre
 
@@ -21,13 +21,13 @@ python3 companion.py --check   # vérifie le moteur, n'ouvre rien
 python3 companion.py           # puis ouvrir Synapse
 ```
 
-`COMPAGNON` dans le Terminal dit que la page est chargée ; la fenêtre séparée se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause et aucune vitrine n'est reliée.
+`COMPAGNON` dans le Terminal dit que la page est chargée ; la fenêtre séparée se vérifie à l'œil. Pendant cet essai, les couleurs sont en pause. « Ouvrir la vitrine » ouvre la vitrine choisie en onglet de Synapse. La petite fenêtre « Helper ChromaX » doit rester ouverte : elle relie la vitrine au clavier et remet les touches en état.
 
 Aperçu sans Mac, avec des données d'exemple : servir ce dossier et ouvrir `companion.html?demo`.
 
 ## Lien avec les vitrines et les couleurs
 
-L'écran suit ce que fait déjà le Helper de la vitrine (PR 22, `Native/Experiments/Showcase`) :
+`companion.py` est le serveur de la vitrine (`Native/Experiments/Showcase`), avec une autre première page et l'écran ChromaX en plus. L'écran relit l'état toutes les 5 secondes :
 
 - `mode` dans `GET /state` : `windows` = les deux vitrines sont disponibles, `simple` = seulement la vitrine maison, absent = aucune.
 - Le choix est lu dans `localStorage`, clé `chromax-542-showcase`. Pour en changer, l'écran envoie `{choose: 'windows'}` ou `{choose: 'simple'}` sur le `BroadcastChannel` `chromax-542` et attend que la fenêtre du Helper l'enregistre : elle remet d'abord les touches en état. L'écran n'écrit jamais ce choix lui-même.

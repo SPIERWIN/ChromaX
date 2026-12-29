@@ -31,10 +31,19 @@ test('showcase choice follows the showcase helper', () => {
   const both = showcases({ mode: 'windows' }), one = showcases({ mode: 'simple' });
   assert.deepEqual([chosen(both, null), chosen(both, 'simple'), chosen(one, 'windows'), chosen(showcases({}), 'simple'), chosen(showcases(null), null)], ['windows', 'simple', 'simple', null, null]);
 });
-test('opening', async () => {
-  const run = async (api, ok) => { const said = [], calls = []; await start(api, (...a) => calls.push(a), async n => said.push(n), async () => ok); return { said, calls }; };
-  const api = { doRzDeviceAction() {} };
-  assert.deepEqual(await run(undefined, true), { said: ['no-api'], calls: [] });
-  assert.deepEqual(await run(api, true), { said: ['host-ready', 'window-opened'], calls: [['/companion.html', 'chromax', WINDOW]] });
-  assert.deepEqual((await run(api, false)).said, ['host-ready', 'window-refused']);
+test('first page: opens the companion, then only it changes the showcase', async () => {
+  const run = async ({ state = 'ready', answers = true, seconds = .2 } = {}) => {
+    const said = [], opened = [], changed = [], channel = { postMessage() {} };
+    let stop; const watching = new Promise(r => { stop = r; });
+    class Choice { name = 'windows'; async enter(d) { changed.push(['enter', d]); } change(n, d) { changed.push([n, d]); stop(); } }
+    const running = start({ engine: { keyboard: async () => ({ state, device: state === 'ready' ? 'ornata' : undefined }) }, channel, Choice, guard: () => watching,
+      open: (...a) => { opened.push(a); if (answers) channel.onmessage({ data: { companion: 'ready' } }); },
+      report: async n => said.push(n), state: async () => ({ mode: 'windows' }), pause: () => new Promise(r => setTimeout(r, 1)), text() {}, seconds });
+    if (state !== 'no-api') { await new Promise(r => setTimeout(r, 40)); channel.onmessage({ data: { go: '/x' } }); channel.onmessage({ data: { choose: 'simple' } }); }
+    await running;
+    return { said, opened, changed };
+  };
+  assert.deepEqual(await run(), { said: ['host-ready', 'companion-opened', 'keyboard-found'], opened: [['/companion.html', 'chromax', WINDOW]], changed: [['enter', 'ornata'], ['simple', 'ornata']] });
+  assert.equal((await run({ answers: false })).said[1], 'companion-refused');
+  assert.deepEqual(await run({ state: 'no-api' }), { said: ['no-api'], opened: [], changed: [] });
 });
