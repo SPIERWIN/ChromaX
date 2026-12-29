@@ -87,7 +87,8 @@ Les quatre LED 1, S, M et G ont été vues allumées par Erwin sur le vrai clavi
 
 - **Touche Arrêt défil :** allume et éteint sa LED, ou active le mode Gaming, ou reste comme macOS la prévoit.
 - **Fn + F9 et Fn + F10** ne sont pas reçues : la touche Fn d'origine n'est pas prise en charge.
-- **Commande** (`led.py`) : macOS (`IOHIDDeviceSetValue`) pour 1 et S, commandes Razer connues d'[OpenRazer](https://github.com/openrazer/openrazer) pour M et G. Le code n'écoute aucune frappe, mais macOS exige « Surveillance des entrées » pour Python, ce qui vaut pour tout script lancé par ce Python. Sans elle, les touches marchent, les LED restent éteintes et le panneau le dit.
+- **Commande** (`chromax-led.c`) : macOS (`IOHIDDeviceSetValue`) pour 1 et S, commandes Razer connues d'[OpenRazer](https://github.com/openrazer/openrazer) pour M et G.
+- **« ChromaX LED » :** macOS exige « Surveillance des entrées », même pour les lumières, et l'a refusée à `python3` sans rien demander. Erwin a choisi un petit programme à part, seul autorisé, plutôt que tout Python. `install.py` le compile et le signe sur le Mac, dans `OrnataChroma/ChromaX LED.app`, et ne le refait que si son code change : macOS redemande alors l'autorisation. `led.py` le lance avec `responsibility_spawnattrs_setdisclaim`, une fonction d'Apple non documentée que LLDB utilise aussi, pour que l'autorisation compte pour lui et non pour Python. Sans lui, les touches marchent, les LED restent éteintes et le panneau le dit.
 - **Plusieurs LED allumées ensemble pendant le premier essai :** le script envoyait l'extinction de l'une et l'allumage de la suivante sans pause. OpenRazer attend entre deux commandes ; chaque commande est maintenant envoyée deux fois, avec 30 ms de pause. Cause probable, à confirmer sur le clavier.
 - Après un débranchement ou une veille, une LED peut rester éteinte jusqu'à son prochain changement.
 
@@ -100,12 +101,11 @@ Les quatre LED 1, S, M et G ont été vues allumées par Erwin sur le vrai clavi
 | M | enregistrement de macro à la volée (Fn + F9) | Razer, connue d'[OpenRazer](https://github.com/openrazer/openrazer) pour l'Ornata Chroma |
 | G | mode Gaming (Fn + F10) | Razer, connue d'OpenRazer |
 
-`essai_led.py` les allume l'une après l'autre, puis les éteint. Il n'installe rien et ne ferme pas Razer :
+`essai_led.py` les allume l'une après l'autre, puis les éteint. Il ne ferme pas Razer. macOS demande l'autorisation au premier essai :
 
 ```sh
-python3 essai_led.py --list       # ce que macOS voit, sans rien ouvrir
-python3 essai_led.py              # M et G
-python3 essai_led.py --keyboard   # aussi 1 et S
+python3 led.py --build   # compile ChromaX LED, une seule fois
+python3 essai_led.py
 ```
 
 ## Comment la page Windows fonctionne sur Mac

@@ -35,10 +35,12 @@ STATUS = {
 }
 # What the log and the page say when a light stays off.
 LIGHT_FAILURES = {
-    led.NO_PERMISSION: "LED: macOS ne les autorise pas; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
+    led.NO_PERMISSION: "LED: macOS n'autorise pas encore ChromaX LED; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
     led.NO_LIGHT: "LED: introuvables sur l'Ornata",
     led.FAILED: 'LED: commande refusée par macOS',
+    led.MISSING: 'LED: programme ChromaX LED absent; relancer install.py',
 }
+RETRY = 15
 # Applications a key may open.
 APPS = ('/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', '~/Applications')
 def applications():
@@ -67,15 +69,20 @@ class State:
         self.queue.put(frozenset(on))
 
     def shine_all(self, wishes):
-        while True: self.shine_one(wishes.get())
+        on = frozenset()
+        while True:
+            # Once allowed in the settings of macOS, the lights come on by themselves.
+            try: on = wishes.get(timeout=RETRY if self.dark == led.NO_PERMISSION else None)
+            except queue.Empty: pass
+            self.shine_one(on)
 
     def shine_one(self, on):
         # A light never used is never touched, and macOS asks for nothing.
         wanted = {name: name in on for name in led.LIGHTS if (name in on) != self.lit.get(name, False)}
         if not wanted: return
-        result, code = led.set_lights(wanted)
+        result = led.set_lights(wanted)
         if result == led.OK: self.lit.update(wanted)
-        elif result != self.dark: log(LIGHT_FAILURES[result] + (' (0x%08x)' % code if code > 0 else ''))
+        elif result != self.dark: log(LIGHT_FAILURES[result])
         self.dark = None if result == led.OK else result
 
     def public(self):

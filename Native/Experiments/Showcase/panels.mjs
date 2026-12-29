@@ -109,8 +109,8 @@ export function editMacros() {
   box.showModal();
   send.postMessage({ chromaxMacros: 'list' });
 }
-const DARK = { 'no-permission': 'macOS ne laisse pas ChromaX commander les LED. Ouvre Réglages Système, Confidentialité et sécurité, Surveillance des entrées, puis autorise python3.',
-  'no-light': "Les LED de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des LED.' };
+const DARK = { 'no-permission': 'macOS attend ton accord pour les LED. Ouvre Réglages Système, Confidentialité et sécurité, Surveillance des entrées, puis active « ChromaX LED ».',
+  'no-light': "Les LED de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des LED.', missing: 'Le programme « ChromaX LED » manque. Relance l’installation de ChromaX.' };
 export function editLights() {
   if (document.querySelector('.chromax-lights')) return;
   const box = panel('LED du haut du clavier'), send = new BroadcastChannel('usb_5426_542__mw'), hear = new BroadcastChannel('usb_5426_542__ui');

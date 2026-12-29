@@ -11,7 +11,7 @@ sys.path.insert(0, str(SOURCE/'SameRuntime'))
 import install_helper as base
 from install_helper import abort, digest, regular
 LABEL = 'local.chromax.helper'
-KINDS = {'.py', '.mjs', '.js', '.css', '.html', '.json', '.svg'}
+KINDS = {'.c', '.py', '.mjs', '.js', '.css', '.html', '.json', '.svg'}
 MARKER = 'installed.json'
 
 def wanted(source):
@@ -89,6 +89,11 @@ def stage(places, source, python, open_chroma):
     except BaseException:
         shutil.rmtree(work); raise
 
+def build_lights(work, python):
+    """« ChromaX LED », apart from the versions: allowed once, it stays allowed. Without it, only the lights are missing."""
+    try: base.cmd([python, '-B', work/'Showcase/led.py', '--build'])
+    except (OSError, subprocess.SubprocessError) as e: print('ATTENTION : ChromaX LED non construit, les LED du haut resteront éteintes (' + type(e).__name__ + ').', file=sys.stderr)
+
 def install(places, source=SOURCE):
     base.private_dir(places.root); base.launch_dir(places.plist.parent)
     with base.lock_file(places.root/'same-runtime-install.lock'):
@@ -104,6 +109,7 @@ def install(places, source=SOURCE):
         work, record = stage(places, source, python, open_chroma)
         previous = None
         try:
+            build_lights(work, python)
             unload(LABEL if update else base.LABEL)
             # Taken by any running helper, also one started by hand.
             with base.lock_file(places.root/'runtime.lock'):

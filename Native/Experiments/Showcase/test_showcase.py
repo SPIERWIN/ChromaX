@@ -89,20 +89,20 @@ class Test(unittest.TestCase):
         self.state.stopping = True
         self.assertEqual(self.code('/status/mapping-on'), 409); self.assertFalse(self.state.mapping)
     def test_lights(self):
-        asked, answer = [], [led.OK, 0]
-        def lights(wanted): asked.append(wanted); return tuple(answer)
+        asked, answer = [], [led.OK]
+        def lights(wanted): asked.append(wanted); return answer[0]
         def settled(count): self.assertTrue(showcase.until(lambda: len(asked) == count, 2)); time.sleep(.05); self.assertEqual(len(asked), count)
-        with mock.patch.object(led, 'set_lights', lights):
+        with mock.patch.object(led, 'set_lights', lights), mock.patch.object(showcase, 'RETRY', .6):
             self.code('/status/mapping-off'); self.code('/lights?on='); settled(0)  # Never used: nothing is asked of macOS.
             self.assertEqual(self.code('/lights?on=A'), 400)
             self.assertEqual(self.code('/lights?on=1', **{'Sec-Fetch-Site': 'cross-site'}), 403)
             for on in ('1', '1', '1G', 'G'): self.assertEqual(self.code('/lights?on=' + on), 200)
             self.code('/status/mapping-off'); settled(4); self.assertEqual(asked, [{'1': True}, {'G': True}, {'1': False}, {'G': False}])
-            answer[:] = led.NO_PERMISSION, 0
+            answer[:] = led.NO_PERMISSION,
             for _ in range(2): self.code('/lights?on=M')
             settled(6); self.assertEqual(sum('Surveillance des entrées' in line for line in self.lines), 1)
             self.assertEqual(json.loads(self.get('/state')[1])['lights'], led.NO_PERMISSION)
-            answer[:] = led.OK, 0; self.code('/lights?on=M'); settled(7); self.assertNotIn('lights', json.loads(self.get('/state')[1]))
+            answer[:] = led.OK, ; settled(7); self.assertNotIn('lights', json.loads(self.get('/state')[1]))
             with mock.patch.object(showcase.runtime, 'alive', return_value=False): showcase.finish(self.state, 1)
             settled(8); self.assertEqual(asked[-1], {'M': False}); self.code('/lights?on=M'); settled(8)
     def test_finish(self):
@@ -122,52 +122,33 @@ class Test(unittest.TestCase):
              mock.patch.object(showcase.runtime, 'alive', return_value=False), mock.patch.object(showcase.runtime, 'native_launch') as launch:
             with self.assertRaises(RuntimeError): showcase.session(1, 'simple')
             launch.assert_not_called()
-class Frameworks:
-    """Stands in for CoreFoundation and IOKit: device 2 has the standard lights, device 1 the Razer commands."""
-    def __init__(self, access=0, opened=0, written=0, lit=(2,)): self.access, self.opened, self.written, self.lit = access, opened, written, lit; self.sent, self.reports, self.made, self.released, self.open = [], [], 0, 0, 0
-    def load(self): return self, self, (None, None)
-    def make(self, *_): self.made += 1; return 100 + self.made
-    CFStringCreateWithCString = CFNumberCreate = CFDictionaryCreate = IOHIDManagerCreate = IOHIDManagerCopyDevices = make
-    def CFRelease(self, _): self.released += 1
-    def CFSetGetCount(self, _): return 2
-    def CFSetGetValues(self, _, devices): devices[0], devices[1] = 1, 2
-    def IOHIDManagerSetDeviceMatching(self, *_): pass
-    def IOHIDCheckAccess(self, _): return self.access
-    def IOHIDDeviceCopyMatchingElements(self, device, *_): return self.make() if device in self.lit else None
-    def CFArrayGetCount(self, _): return 1
-    def CFArrayGetValueAtIndex(self, *_): return 7
-    def IOHIDDeviceOpen(self, *_): self.open += 1; return self.opened
-    def IOHIDDeviceClose(self, *_): self.open -= 1
-    def IOHIDValueCreateWithIntegerValue(self, _a, _b, _c, value): self.value = value; return self.make()
-    def IOHIDDeviceGetProperty(self, device, _): return device
-    def CFNumberGetValue(self, device, _, out): out._obj.value = 90 if device == 1 else 8
-    def IOHIDDeviceSetReport(self, device, kind, number, data, size): self.reports.append((device, kind, number, data[9], data[10], size)); return self.written
-    def IOHIDDeviceSetValue(self, device, *_): self.sent.append((device, self.value)); return self.written
 class Light(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup); self.app = Path(folder.name)/'ChromaX LED.app'; self.commands = []
+    def make(self, command, **_):
+        self.commands.append(command[0])
+        if '-o' in command: Path(command[command.index('-o') + 1]).write_text('x')
+    def test_built_once(self):
+        self.assertTrue(led.build(self.app, self.make)); self.assertFalse(led.build(self.app, self.make))
+        self.assertEqual(self.commands, ['/usr/bin/clang', '/usr/bin/codesign']); self.assertTrue(led.program(self.app).is_file())
+        with mock.patch.object(led, 'details', return_value={'other': '1'}):
+            def fail(*_, **__): raise OSError
+            with self.assertRaises(OSError): led.build(self.app, fail)
+            self.assertTrue(led.program(self.app).is_file())  # A failure keeps the previous one.
+            self.assertTrue(led.build(self.app, self.make))
+        self.assertEqual([p.name for p in self.app.parent.iterdir()], [self.app.name])
     def test_answers(self):
-        signed = lambda code: code - (1 << 32)
-        for options, on, expected, sent in (({}, True, led.OK, [(2, 1)]), ({}, False, led.OK, [(2, 0)]), ({'access': led.DENIED}, True, led.NO_PERMISSION, []),
-                ({'opened': signed(led.SHARED)}, True, led.OK, [(2, 1)]), ({'opened': signed(led.NOT_PERMITTED)}, True, led.NO_PERMISSION, []),
-                ({'opened': -5}, True, led.FAILED, []), ({'written': -5}, True, led.FAILED, [(2, 1)]), ({'lit': ()}, True, led.NO_LIGHT, []), ({'lit': (), 'access': 2}, True, led.NO_PERMISSION, [])):
-            fake = Frameworks(**options)
-            with self.subTest(options): self.assertEqual((led.set_lights({'1': on}, fake.load, mock.Mock())[0], fake.sent, fake.made - fake.released), (expected, sent, 0))
-            self.assertEqual(fake.open, 1 if fake.opened in (signed(led.NOT_PERMITTED), -5) else 0)
-    def test_razer_lights(self):
-        fake, wait = Frameworks(), mock.Mock()
-        self.assertEqual(led.set_lights({'G': True, 'S': True, 'M': False}, fake.load, wait), (led.OK, 0))
-        # Each Razer command twice, with a pause after each one.
-        self.assertEqual(fake.reports, [(1, 2, 0, 8, 1, 90)]*2 + [(1, 2, 0, 7, 0, 90)]*2); self.assertEqual(wait.call_count, 4)
-        self.assertEqual((fake.sent, fake.open, fake.made - fake.released), ([(2, 1)], 0, 0))
-        data = led.report(8, True); self.assertEqual((len(data), data[:11], data[88]), (90, bytes([0, 255, 0, 0, 0, 3, 3, 0, 1, 8, 1]), 3 ^ 3 ^ 0 ^ 1 ^ 8 ^ 1))
-    def test_never_raises(self):
-        def missing(): raise OSError
-        self.assertEqual(led.set_lights({'1': True}, missing)[0], led.FAILED)
+        self.assertEqual(led.set_lights({'1': True}, self.app), led.MISSING); led.build(self.app, self.make)
+        for code, word in ((0, led.OK), (10, led.NO_PERMISSION), (11, led.NO_LIGHT), (12, led.FAILED), (None, led.FAILED)):
+            call = mock.Mock(return_value=code); self.assertEqual(led.set_lights({'1': True, 'G': False}, self.app, call), word)
+            call.assert_called_once_with(['1=1', 'G=0'], self.app)
+        self.assertEqual(led.set_lights({'1': True}, self.app, mock.Mock(side_effect=AttributeError)), led.FAILED)
     def test_trial_ends_dark(self):
         for stop in (None, KeyboardInterrupt):
-            sent = []; keyboard = mock.Mock(); keyboard.set = lambda name, on: sent.append((name, on)) or 0
-            try: essai_led.trial(keyboard, ['M', '1'], 1, 1, mock.Mock(side_effect=stop), lambda _: None)
-            except KeyboardInterrupt: pass
-            self.assertEqual(sent[-2:], [('M', False), ('1', False)]); keyboard.close.assert_called_once()
+            with mock.patch.object(led, 'set_lights', return_value=led.OK) as lights:
+                try: self.assertTrue(essai_led.trial(['M', '1'], 1, 1, mock.Mock(side_effect=stop), lambda _: None))
+                except KeyboardInterrupt: pass
+                self.assertEqual(lights.call_args, mock.call({'M': False, '1': False}))
 class Relay(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
