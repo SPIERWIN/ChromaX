@@ -7,7 +7,7 @@ Deux vitrines au choix, dans un onglet de Synapse :
 
 Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le Helper demande au moteur Razer d'ouvrir la vitrine en onglet ; si l'onglet ne s'ouvre pas en 15 s, elle s'ouvre dans une fenêtre.
 
-**État au 29/12/2026 :** la vitrine ChromaX est confirmée par Erwin sur le vrai clavier, avec B et N inversés. La vitrine Windows est vérifiée avec un faux moteur seulement, pas encore sur le Mac. Restent à faire : profils, macros, Hypershift, mode Gaming, Turbo, et la marche en même temps que le Helper RGB. Les réglages sans effet sur Mac sont masqués.
+**État au 29/12/2026 :** la vitrine ChromaX est confirmée par Erwin sur le vrai clavier, avec B et N inversés. La vitrine Windows est vérifiée avec un faux moteur seulement, pas encore sur le Mac. Restent à faire : profils, macros, Hypershift, mode Gaming, Turbo, et la marche en même temps que le Helper RGB. Les réglages sans effet sur Mac sont masqués, sauf la case Turbo, qui est refusée avec un message.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 
