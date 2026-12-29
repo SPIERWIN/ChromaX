@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',

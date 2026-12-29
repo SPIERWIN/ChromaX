@@ -68,7 +68,8 @@ Les couleurs démarrent toujours en premier. La vitrine attend leur « PRET », 
 2. `ui-bridge.js` lui donne un remplaçant inoffensif du moteur Razer et corrige la position des touches AZERTY.
 3. `/helper` est une fenêtre de service cachée. Razer détruit après 2 minutes la première page qu'il ouvre : elle ne sert donc qu'à ouvrir cette fenêtre, dont le nom finit par `_mw` et qui demande `canHibernate=0`. Si elle disparaît quand même, la vitrine la rouvre.
 4. `middleware.mjs`, dans cette fenêtre, tient le rôle du service Windows : il répond à la page et reçoit les touches choisies.
-5. `convert.mjs` traduit ces choix pour le moteur Mac. Ce qui n'est pas traduit est refusé avec un message, sans rien changer.
+5. Synapse ouvre aussi son propre onglet pour l'Ornata, vers une page Mac que Razer n'a jamais publiée (« 403 Forbidden »). `razer-tab.mjs` ferme cet onglet et donne son nom à la vitrine : cliquer sur l'Ornata dans Synapse devrait alors l'afficher. Pas encore essayé sur le Mac.
+6. `convert.mjs` traduit ces choix pour le moteur Mac. Ce qui n'est pas traduit est refusé avec un message, sans rien changer.
 
 ## Sécurité
 
