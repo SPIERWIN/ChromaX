@@ -29,6 +29,8 @@ def frameworks():
         (io, 'IOHIDDeviceOpen', c_int, c_void_p, c_uint32), (io, 'IOHIDDeviceClose', c_int, c_void_p, c_uint32),
         (io, 'IOHIDValueCreateWithIntegerValue', c_void_p, c_void_p, c_void_p, c_uint64, c_long),
         (io, 'IOHIDDeviceSetValue', c_int, c_void_p, c_void_p, c_void_p),
+        (io, 'IOHIDDeviceGetProperty', c_void_p, c_void_p, c_void_p), (cf, 'CFNumberGetValue', ctypes.c_bool, c_void_p, c_long, c_void_p),
+        (io, 'IOHIDDeviceSetReport', c_int, c_void_p, c_uint32, c_long, c_char_p, c_long),
     ): function = getattr(lib, name); function.restype, function.argtypes = result, args
     return cf, io, [byref(c_void_p.in_dll(cf, 'kCFTypeDictionary%sCallBacks' % kind)) for kind in ('Key', 'Value')]
 

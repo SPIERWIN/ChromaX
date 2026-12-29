@@ -6,7 +6,11 @@ from http.client import HTTPConnection
 from http.server import HTTPServer
 from pathlib import Path
 from unittest import mock
+<<<<<<< Updated upstream
 import led, razer_macros, relay, showcase
+=======
+import essai_led, led, relay, showcase
+>>>>>>> Stashed changes
 ID = '0' * 8 + '-0000-4000-8000-' + '0' * 12
 class Test(unittest.TestCase):
     def setUp(self):
@@ -146,6 +150,24 @@ class Light(unittest.TestCase):
     def test_never_raises(self):
         def missing(): raise OSError
         self.assertEqual(led.set_light(True, missing)[0], led.FAILED)
+class Trial(unittest.TestCase):
+    def test_report(self):
+        data = essai_led.report(8, True)
+        self.assertEqual((len(data), data[:11], data[88]), (90, bytes([0, 255, 0, 0, 0, 3, 3, 0, 1, 8, 1]), 3 ^ 3 ^ 0 ^ 1 ^ 8 ^ 1))
+    def test_lights_end_off(self):
+        for stop in (None, KeyboardInterrupt):
+            sent = []; keyboard = mock.Mock(); keyboard.set = lambda name, on: sent.append((name, on)) or 0
+            try: essai_led.trial(keyboard, ['M', '1'], 1, 1, mock.Mock(side_effect=stop), lambda _: None)
+            except KeyboardInterrupt: pass
+            self.assertEqual(sent[-2:], [('M', False), ('1', False)]); keyboard.close.assert_called_once()
+    def test_only_the_right_interface(self):
+        fake = Frameworks(lit=(1,)); fake.reports = []
+        fake.IOHIDDeviceGetProperty = lambda device, _: device
+        fake.CFNumberGetValue = lambda device, _, out: setattr(out._obj, 'value', 90 if device == 2 else 8)
+        fake.IOHIDDeviceSetReport = lambda *a: fake.reports.append(a) or 0
+        keyboard = essai_led.Keyboard(fake.load)
+        self.assertEqual((keyboard.set('G', True), fake.sent), (0, [])); self.assertEqual([r[:3] + r[4:] for r in fake.reports], [(2, 2, 0, 90)])
+        self.assertEqual((keyboard.set('S', True), fake.sent), (0, [(1, 1)]))
 class Relay(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)

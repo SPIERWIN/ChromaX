@@ -75,6 +75,23 @@ macOS ne connaît pas Ver. Num : le [code publié par Apple](https://github.com/
 
 À vérifier sur le Mac : 8 puis Ver. Num puis 8 dans un texte (chiffre, puis flèche), la LED à chaque appui, la LED après Verr. Maj, et le retour aux chiffres à l'arrêt du Helper.
 
+## Essai des LED du haut
+
+| LED | Rôle | Commande |
+|---|---|---|
+| 1, A | Ver. Num, Verr. Maj | standard ; macOS n'allume que A |
+| S | Arrêt défil (d'après un autre clavier Razer) | standard, jamais utilisée par macOS |
+| M | enregistrement de macro à la volée (Fn + F9) | Razer, connue d'[OpenRazer](https://github.com/openrazer/openrazer) pour l'Ornata Chroma |
+| G | mode Gaming (Fn + F10) | Razer, connue d'OpenRazer |
+
+`essai_led.py` les allume l'une après l'autre, puis les éteint. Il n'installe rien et ne ferme pas Razer :
+
+```sh
+python3 essai_led.py --list       # ce que macOS voit, sans rien ouvrir
+python3 essai_led.py              # M et G
+python3 essai_led.py --keyboard   # aussi 1 et S ; macOS peut demander « Surveillance des entrées »
+```
+
 ## Comment la page Windows fonctionne sur Mac
 
 1. `relay.py` lit la page publique de Razer et la sert sur `localhost:3000`. Une copie reste dans le cache privé du Mac, jamais dans ce dépôt.
