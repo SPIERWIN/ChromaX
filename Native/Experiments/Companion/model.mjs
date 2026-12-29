@@ -18,24 +18,38 @@ export function plugged(devices, catalog) {
   return [...found.values()];
 }
 // devices is null when the page cannot ask the Razer engine; helper is null when it does not answer.
+// Names of the two kinds of lights, kept here because they are easily confused.
+export const NAMES = { colors: 'Éclairage des touches', lights: "Voyants d'état" };
+// The lights at the top of the keyboard. access: what macOS answers for « ChromaX LED »; problem: why the last command failed.
+function lights({ lightsAccess: access, lights: problem }) {
+  if (access === 'missing' || problem === 'missing') return ['bad', 'Programme absent'];
+  if (access === 'denied' || access === 'unknown' || problem === 'no-permission') return ['todo', 'À autoriser dans macOS'];
+  if (problem) return ['bad', problem === 'no-light' ? 'Introuvables' : 'Commande refusée'];
+  return access === 'granted' ? ['ok', 'Autorisés'] : ['unknown', 'Non vérifiés'];
+}
 export function health(helper, devices, catalog) {
   const engine = devices !== null, ornata = engine && plugged(devices, catalog).some(k => k.id === ORNATA);
-  const colors = { ready: ['ok', 'Actives'], starting: ['wait', 'Démarrage en cours'], paused: ['unknown', 'En pause pendant cet essai'], failed: ['bad', 'Démarrage échoué'] }[helper?.colors] ?? ['unknown', 'Non vérifiées'];
+  const colors = { ready: ['ok', 'Actif'], starting: ['wait', 'Démarrage en cours'], paused: ['unknown', 'En pause pendant cet essai'], failed: ['bad', 'Démarrage échoué'] }[helper?.colors] ?? ['unknown', 'Non vérifié'];
   const chain = [
     ['Moteur Razer', ...(engine ? ['ok', 'Connecté'] : ['bad', 'Injoignable'])],
     ['Helper ChromaX', ...(!helper ? ['bad', 'Ne répond pas'] : helper.helper ? ['ok', 'En service'] : ['wait', 'Redémarrage en cours'])],
     ['Ornata Chroma', ...(!engine ? ['unknown', 'Non vérifiée'] : ornata ? ['ok', 'Reconnue'] : ['bad', 'Non trouvée'])],
-    ['Couleurs', ...colors],
+    [NAMES.colors, ...colors],
+    // Absent from helpers that do not drive them.
+    ...(helper && 'lightsAccess' in helper ? [[NAMES.lights, ...lights(helper)]] : []),
   ].map(([name, state, text]) => ({ name, state, text }));
   let title = 'Ton Ornata est connectée', advice = '';
   if (!engine) [title, advice] = ['Synapse ne répond pas', 'Quitte complètement Razer, puis ouvre Synapse en premier.'];
   else if (!helper) [title, advice] = ["Le Helper ChromaX ne répond pas", 'Relance le Helper, puis vérifie à nouveau.'];
   else if (!helper.helper) [title, advice] = ['Connexion en cours', 'Le Helper ChromaX rouvre sa liaison avec le clavier.'];
   else if (!ornata) [title, advice] = ["L'Ornata n'est pas détectée", 'Vérifie son câble USB, puis vérifie à nouveau.'];
-  else if (helper.colors === 'failed') [title, advice] = ["Les couleurs n'ont pas démarré", 'Quitte complètement Razer, puis ouvre Synapse en premier.'];
+  else if (helper.colors === 'failed') [title, advice] = ["L'éclairage des touches n'a pas démarré", 'Quitte complètement Razer, puis ouvre Synapse en premier.'];
   else if (helper.colors === 'starting') [title, advice] = ['Connexion en cours', 'Le démarrage peut prendre une minute.'];
-  else if (helper.colors !== 'ready') advice = "L'état des couleurs n'est pas connu pour l'instant.";
-  return { title, advice, chain };
+  else if (helper.colors !== 'ready') advice = "L'état de l'éclairage des touches n'est pas connu pour l'instant.";
+  const last = chain.at(-1), allow = last.state === 'todo' && chain.slice(0, -1).every(c => c.state === 'ok');
+  if (!advice && allow) advice = 'Tout fonctionne, sauf les voyants Ver. Num, S, M et G : macOS attend ton accord.';
+  else if (!advice && last.name === NAMES.lights && last.text === 'Programme absent') advice = "Relance l'installation de ChromaX pour retrouver les voyants Ver. Num, S, M et G.";
+  return { title, advice, chain, allow, roles: last.name === NAMES.lights && last.state === 'ok' };
 }
 // Names, addresses and storage key belong to the showcase helper (Native/Experiments/Showcase).
 export const STORE = 'chromax-542-showcase', CHANNEL = 'chromax-542';

@@ -25,8 +25,15 @@ test('health never claims what was not checked', () => {
   assert.deepEqual(states(health({ helper: true }, [ornata], catalog)), ['ok', 'ok', 'ok', 'unknown']);
   assert.deepEqual(states(health({ helper: false }, [ornata], catalog)), ['ok', 'wait', 'ok', 'unknown']);
   assert.deepEqual(states(health(null, null, catalog)), ['bad', 'bad', 'unknown', 'unknown']);
+  const lights = more => { const h = health({ helper: true, colors: 'ready', ...more }, [ornata], catalog); return [states(h).slice(4), h.allow, h.roles].flat(); };
+  assert.deepEqual(lights({}), [false, false]); // A helper that does not drive them.
+  assert.deepEqual(lights({ lightsAccess: 'granted' }), ['ok', false, true]);
+  for (const more of [{ lightsAccess: 'denied' }, { lightsAccess: 'unknown' }, { lightsAccess: 'granted', lights: 'no-permission' }]) assert.deepEqual(lights(more), ['todo', true, false]);
+  for (const more of [{ lightsAccess: 'missing' }, { lightsAccess: 'granted', lights: 'no-light' }, { lightsAccess: 'granted', lights: 'failed' }]) assert.deepEqual(lights(more), ['bad', false, false]);
+  assert.equal(health({ helper: true, colors: 'ready', lightsAccess: 'denied' }, [], catalog).allow, false); // The keyboard first.
+  assert.deepEqual(lights({ lightsAccess: null }), ['unknown', false, false]);
   assert.match(health({ helper: true, colors: 'ready' }, [], catalog).title, /pas détectée/);
-  assert.match(health({ helper: true, colors: 'failed' }, [ornata], catalog).title, /couleurs/);
+  assert.match(health({ helper: true, colors: 'failed' }, [ornata], catalog).title, /éclairage/);
 });
 test('showcase choice follows the showcase helper', () => {
   const both = showcases({ mode: 'windows' }), one = showcases({ mode: 'simple' });
