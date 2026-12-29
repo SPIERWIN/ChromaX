@@ -77,6 +77,14 @@ test('applications and profile keys', async () => {
   await engine.onAction({ type: 'switchProfile', guid: g }); assert.equal(mw.selected, g);
   await engine.onAction({ type: 'switchProfile', guid: 'x' }); assert.equal(mw.selected, g);
 });
+test('the Windows key is changed like any other, and gaming mode still blocks it', () => {
+  const list = [letter('KEY_WINDOWS', 'KEY_LEFT_ALT'), letter('KEY_LEFT_ALT', 'KEY_LEFT_GUI')], cmd = m => m.input.id === 227;
+  const usual = compile({ mappings: list });
+  assert.equal(usual.refused.length, 0); assert.deepEqual(usual.mappings.map(m => [m.input.id, m.output.id, m.output.flag]), [[227, 226, 1], [227, 226, 0], [226, 227, 1], [226, 227, 0]]);
+  const game = isWindowsKeyDisabled => compile({ mappings: list, gaming: { state: 1, isWindowsKeyDisabled } }).mappings.filter(cmd);
+  assert.deepEqual(game(true).filter(m => m.input.gamemode).map(m => m.output), [{ type: 'disabled' }, { type: 'disabled' }]);
+  assert.deepEqual(game(false).filter(m => m.input.gamemode).map(m => [m.output.id, m.output.flag]), [[226, 1], [226, 0]]);
+});
 test("Razer's macros are offered, and sent along with ours", async () => {
   const one = '22222222-2222-4222-8222-222222222222', ours = '33333333-3333-4333-8333-333333333333', none = '44444444-4444-4444-8444-444444444444';
   const razer = (guid, ...events) => ({ guid, name: 'Macro 1', appEngine: { mouseMoveType: 'none', events, hash: 'h' }, mmt: 0 });

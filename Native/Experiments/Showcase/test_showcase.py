@@ -117,6 +117,8 @@ class Relay(unittest.TestCase):
     def test_stand_in_replaces_the_engine(self):
         with mock.patch.object(relay, 'download', return_value=b'window.apiElectron.x;myapiElectrons'):
             self.assertEqual(relay.fetch(relay.PAGE + 'a.js')[0], b'window.chromaxElectron.x;myapiElectrons')
+        with mock.patch.object(relay, 'download', return_value=b'K=["KEY_WINDOWS","DKM_KB_XBOX","KEY_FN","X"];o=["KEY_APPLICATION","KEY_WINDOWS"]'):
+            self.assertEqual(relay.fetch(relay.PAGE + 'keys.js')[0], b'K=["DKM_KB_XBOX","KEY_FN","X"];o=["KEY_APPLICATION","KEY_WINDOWS"]')
         with mock.patch.object(relay, 'download', return_value=b'<html><head><title>x</title>'):
             self.assertIn(b'<head><script src="/ui-bridge.js">', relay.fetch(relay.PAGE)[0])
         with mock.patch.object(relay, 'download', return_value=b'<html>'): self.assertIsNone(relay.fetch(relay.PAGE))
