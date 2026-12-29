@@ -1,0 +1,70 @@
+# Vitrine Ornata Chroma dans Synapse (essai)
+
+Deux vitrines au choix, dans un onglet de Synapse :
+
+- **Vitrine Windows** (par défaut) : la vraie page Razer de l'Ornata, adaptée au Mac. Elle permet de changer plusieurs touches, avec raccourcis, touches multimédia et touches désactivées. Les réglages sont gardés d'une fois sur l'autre et restent actifs quand l'onglet est fermé, tant que le Helper tourne.
+- **Vitrine ChromaX** : la page faite maison, pour changer une touche ou en inverser deux. Elle sert aussi de secours si la page de Razer est indisponible, ou avec `--simple`.
+
+Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le Helper demande au moteur Razer d'ouvrir la vitrine en onglet ; si l'onglet ne s'ouvre pas en 15 s, elle s'ouvre dans une fenêtre.
+
+**État au 29/12/2026 :** la vitrine ChromaX est confirmée par Erwin sur le vrai clavier, avec B et N inversés. La vitrine Windows est vérifiée avec un faux moteur seulement, pas encore sur le Mac. Restent à faire : profils, macros, Hypershift, mode Gaming, Turbo, et la marche en même temps que le Helper RGB. Les réglages sans effet sur Mac sont masqués, sauf la case Turbo, qui est refusée avec un message.
+
+Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
+
+## Essai sur le Mac
+
+Il faut le Mac d'essai (AppEngine 4.4.25.194), l'Ornata branchée, et le Helper RGB arrêté : les deux utilisent le port 3000. Fermer Synapse, puis :
+
+```sh
+cd Native/Experiments/Showcase
+python3 showcase.py --check   # vérifie le moteur, n'ouvre rien
+python3 showcase.py
+```
+
+Ouvrir Synapse normalement, puis noter :
+
+1. **Onglet :** « Ornata Chroma » apparaît-il parmi les onglets de Synapse ? Le Terminal affiche `ONGLET` ou `FENETRE`, mais `ONGLET` dit seulement que la page demandée en onglet s'est chargée : l'emplacement se vérifie à l'œil.
+2. **Touche :** choisir B, « Elle écrira N », cocher « Inverser les deux touches », Appliquer, puis taper `bn` dans la zone d'essai : il doit s'écrire `nb`. `TOUCHE` dans le Terminal signifie que le moteur a reçu la demande, pas que la frappe a changé : il répond `1` même quand il rejette ensuite les données.
+3. **Annulation :** cliquer sur « Annuler le changement », puis retaper `bn` : il doit s'écrire `bn`.
+4. **Fermeture :** appliquer à nouveau, fermer l'onglet, vérifier que B et N sont redevenues normales. Même essai avec Ctrl-C dans le Terminal.
+
+Si l'annulation n'est pas confirmée, le Terminal affiche `ATTENTION` : quitter Synapse. La disparition du changement à la fermeture de Synapse est attendue, mais pas encore vérifiée.
+
+Ces étapes 2 à 4 décrivent la vitrine ChromaX. Dans la vitrine Windows : cliquer sur B, « Fonction clavier », taper N, Enregistrer ; faire de même de N vers B ; puis fermer l'onglet, les touches doivent rester changées jusqu'au Ctrl-C.
+
+## Comment la page Windows fonctionne sur Mac
+
+1. `relay.py` lit la page publique de Razer et la sert sur `localhost:3000`. Une copie reste dans le cache privé du Mac, jamais dans ce dépôt.
+2. `ui-bridge.js` lui donne un remplaçant inoffensif du moteur Razer et corrige la position des touches AZERTY.
+3. `middleware.mjs`, dans la fenêtre du Helper, tient le rôle du service Windows : il répond à la page et reçoit les touches choisies.
+4. `convert.mjs` traduit ces choix pour le moteur Mac. Ce qui n'est pas traduit est refusé avec un message, sans rien changer.
+
+## Sécurité
+
+- La page de Razer ne peut parler qu'au Helper : ni compte, ni statistiques, ni autre site.
+
+- Aucun fichier de Razer n'est modifié. Synapse n'est ni lancé ni arrêté par le script.
+- La version et la signature du moteur sont vérifiées avant tout, comme pour le Helper RGB.
+- Le serveur n'écoute que sur `127.0.0.1:3000` et refuse les autres sites.
+- Le changement est annulé par le bouton, à l'arrêt du Helper et, pour la vitrine ChromaX, à sa fermeture. La fenêtre du Helper sert de secours si la vitrine disparaît.
+- Les modificateurs, Fn, le pavé numérique et les touches `²`, `<` et `*` ne sont pas modifiables dans cette version.
+
+## Comparaison qui a servi de base
+
+Fichiers publics de Razer lus le 28/12/2026 et moteur installé lu sans modification. Aucun fichier ni image de Razer n'est repris ici.
+
+| Point | Constat |
+|---|---|
+| 403 du 542 sur Mac | `apps-mac.razer.com` répond 403 pour tout fichier absent, même un nom inventé ou le produit 99999 ; `apps.razer.com` répond 404. La fiche Mac n'a donc très probablement jamais été publiée. |
+| Ornata et BlackWidow V4 sous Windows | Mêmes commandes natives relevées dans les deux fiches. |
+| BlackWidow V4 sur Mac | Les commandes de touches et de macros de la fiche Windows de l'Ornata y existent aussi. |
+| Onglet | Le moteur accepte `localhost` et l'option `attachToWindow=synapse` à l'ouverture d'une page. |
+| Empreinte | MD5 du contenu écrit en JSON avec les clés triées, sans `hash` ni `gamemode`. Une empreinte fausse fait rejeter tout l'enregistrement. |
+| Réattribution | Le moteur Mac reçoit le clavier par `addUsbDevice`, puis les touches par `localStorageSetItem` sous la clé `synapse_<produit>_<clavier>`. Aucune liste de modèles n'a été vue dans sa partie JavaScript ; la partie native n'a pas été entièrement étudiée. |
+
+## Tests sans matériel
+
+```sh
+node --test
+python3 -B test_showcase.py
+```

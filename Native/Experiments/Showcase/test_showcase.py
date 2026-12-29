@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Offline tests: no Razer process, no keyboard, random loopback port."""
+import json, tempfile, threading, time, unittest
+from http.client import HTTPConnection
+from http.server import HTTPServer
+from pathlib import Path
+from unittest import mock
+import relay, showcase
+ID = '0' * 8 + '-0000-4000-8000-' + '0' * 12
+class Test(unittest.TestCase):
+    def setUp(self):
+        showcase.STOP = False
+        self.lines = []
+        patcher = mock.patch.object(showcase, 'log', self.lines.append); patcher.start(); self.addCleanup(patcher.stop)
+        self.state = showcase.State(showcase.load())
+        self.server = HTTPServer(('127.0.0.1', 0), showcase.handler(self.state))
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close); self.addCleanup(self.server.shutdown)
+    def get(self, path, **headers):
+        c = HTTPConnection('127.0.0.1', self.server.server_port, timeout=2)
+        c.request('GET', path, headers={'Host': 'localhost:3000', **headers})
+        r = c.getresponse(); body = r.read(); c.close()
+        return r.status, body
+    def code(self, path, **headers): return self.get(path, **headers)[0]
+    def test_files_and_refusals(self):
+        for route in showcase.FILES: self.assertEqual(self.code(route), 200, route)
+        self.assertEqual(self.code('/', Host='evil.example'), 403)
+        self.assertEqual(self.code('/state', Origin='https://evil.example'), 403)
+        self.assertEqual(self.code('/status/mapping-on', **{'Sec-Fetch-Site': 'cross-site'}), 403)
+        self.assertEqual(self.code('/showcase.html', **{'Sec-Fetch-Site': 'cross-site'}), 200)
+        for path in ('/showcase.py', '/../SameRuntime/runtime.py', '/status/other', '/status/'): self.assertEqual(self.code(path), 404, path)
+        self.assertFalse(self.state.mapping)
+    def test_single_page(self):
+        other = ID[:-1] + '1'
+        self.assertEqual(self.code('/page/open?id=' + ID), 200)
+        self.assertEqual(self.code('/page/open?id=' + other), 409)
+        self.assertEqual(self.code('/page/close?id=' + other), 200)
+        self.assertTrue(json.loads(self.get('/state')[1])['page'])
+        self.assertEqual(self.code('/page/close?id=' + ID), 200)
+        self.assertEqual(self.code('/page/open?id=' + other), 200)
+        self.assertEqual(self.code('/page/open?id=x'), 400)
+        self.assertEqual(json.loads(self.get('/state')[1])['openings'], 2)
+    def test_mapping_state_and_log(self):
+        self.code('/status/mapping-on'); self.assertTrue(self.state.mapping)
+        self.code('/status/keyboard-refused?detail=a%0Ab%1b'); self.assertTrue(self.lines[-1].endswith('(a?b?)'))
+        self.code('/status/mapping-off'); self.assertFalse(self.state.mapping)
+        count = len(self.lines); self.code('/status/mapping-off'); self.assertEqual(len(self.lines), count)
+        self.state.stopping = True
+        self.assertEqual(self.code('/status/mapping-on'), 409); self.assertFalse(self.state.mapping)
+    def test_finish(self):
+        with mock.patch.object(showcase.runtime, 'alive', return_value=True):
+            self.state.mapping = True
+            threading.Timer(.3, lambda: self.code('/status/mapping-off')).start()
+            self.assertTrue(showcase.finish(self.state, 1, 3))
+            self.state.mapping = True
+            self.assertFalse(showcase.finish(self.state, 1, .3))
+            self.assertIn('ATTENTION', self.lines[-1])
+    def test_official(self):
+        for found, expected in ((([7], []), 7), (([7], [8]), None), (([], []), None), (([7, 8], []), None), (None, None)):
+            with mock.patch.object(showcase.runtime, 'processes', return_value=found): self.assertEqual(showcase.official(), expected)
+        with mock.patch.object(showcase.runtime, 'processes', side_effect=TimeoutError): self.assertIsNone(showcase.official())
+    def test_session_never_launches_when_synapse_changed(self):
+        with mock.patch.object(showcase.runtime, 'PORT', 0), mock.patch.object(showcase, 'official', return_value=2), \
+             mock.patch.object(showcase.runtime, 'alive', return_value=False), mock.patch.object(showcase.runtime, 'native_launch') as launch:
+            with self.assertRaises(RuntimeError): showcase.session(1, 'simple')
+            launch.assert_not_called()
+class Relay(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        patcher = mock.patch.object(relay, 'CACHE', Path(folder.name)/'cache'); patcher.start(); self.addCleanup(patcher.stop)
+    def test_only_the_ornata_page(self):
+        for path in (relay.PAGE, relay.PAGE + 'static/js/main.abc.js', '/synapse/assets/a@2x.png'): self.assertTrue(relay.allowed(path), path)
+        for path in ('/', '/synapse/products/647/ui/', relay.PAGE + '../../x.js', relay.PAGE + '/x.js', relay.PAGE + 'service-worker.js', relay.PAGE + 'a.exe', relay.PAGE + 'a%2e.js', relay.PAGE + 'a.js\n'):
+            self.assertFalse(relay.allowed(path), path)
+            with mock.patch.object(relay, 'download') as download: self.assertIsNone(relay.fetch(path)); download.assert_not_called()
+    def test_stand_in_replaces_the_engine(self):
+        with mock.patch.object(relay, 'download', return_value=b'window.apiElectron.x;myapiElectrons'):
+            self.assertEqual(relay.fetch(relay.PAGE + 'a.js')[0], b'window.chromaxElectron.x;myapiElectrons')
+        with mock.patch.object(relay, 'download', return_value=b'<html><head><title>x</title>'):
+            self.assertIn(b'<head><script src="/ui-bridge.js">', relay.fetch(relay.PAGE)[0])
+        with mock.patch.object(relay, 'download', return_value=b'<html>'): self.assertIsNone(relay.fetch(relay.PAGE))
+    def test_frames_load(self):
+        self.assertIn("frame-src 'self'", relay.POLICY)
+        with mock.patch.object(showcase, 'log'):
+            server = HTTPServer(('127.0.0.1', 0), showcase.handler(showcase.State(showcase.load(), 'windows')))
+            threading.Thread(target=server.serve_forever, daemon=True).start(); self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+            for path in relay.FRAMES:
+                c = HTTPConnection('127.0.0.1', server.server_port, timeout=2); c.request('GET', path, headers={'Host': 'localhost:3000'})
+                r = c.getresponse(); self.assertEqual((r.status, r.read()), (200, relay.EMPTY)); c.close()
+    def test_cache_and_offline(self):
+        with mock.patch.object(relay, 'download', return_value=b'<head>') as download:
+            relay.fetch(relay.PAGE); relay.fetch(relay.PAGE + 'a.css'); relay.fetch(relay.PAGE + 'a.css')
+            self.assertEqual(download.call_count, 2)
+        with mock.patch.object(relay, 'download', return_value=None):
+            self.assertIsNotNone(relay.fetch(relay.PAGE)); self.assertIsNone(relay.fetch(relay.PAGE + 'b.css'))
+if __name__ == '__main__': unittest.main()
