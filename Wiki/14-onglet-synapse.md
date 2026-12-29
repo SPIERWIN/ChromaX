@@ -61,3 +61,9 @@ Le premier essai a été rejeté avec `invalid hash`. Deux points sont à respec
 - Le message `ONGLET` du Terminal dit que la page s'est chargée. Son emplacement se vérifie à l'œil.
 
 Code et mode d'emploi : [Native/Experiments/Showcase](../Native/Experiments/Showcase/README.md).
+
+## Piège : la mise en veille après 2 minutes
+
+Razer détruit toute fenêtre cachée au bout de 2 minutes, dont la page ouverte par le Helper (constaté le 29/12/2026 dans `main.log`, `tab jstestrzdevice-tab is hibernated`). Un onglet est concerné aussi dès qu'on passe à un autre. Pour l'éviter, ajouter `canHibernate=0` aux options de `window.open`, et loger ce qui doit durer dans une fenêtre dont le nom finit par `_mw`. Cette protection a été lue dans le code du moteur ; son essai sur le Mac reste à faire.
+
+Autre piège : un seul cadre (iframe) qui ne se charge pas fait remplacer tout l'onglet par « No internet connection ».

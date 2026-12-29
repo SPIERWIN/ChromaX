@@ -14,6 +14,7 @@ export class Middleware {
     try { this.list = JSON.parse(storage.getItem(STORE)) ?? []; } catch { this.list = []; }
     if (!Array.isArray(this.list)) this.list = [];
     this.inbox.onmessage = ({ data }) => this.receive(data);
+    this.hello(); // A page may already be waiting.
   }
   send(...updates) { this.outbox.postMessage({ msgName: 'reduxStoreUpdate', msgData: updates.map(([type, payload]) => ({ type, payload })) }); }
   profile() {
@@ -24,11 +25,13 @@ export class Middleware {
     }] }], ['MW_SET_MAPPING_TO_UI', this.list]];
   }
   notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
+  hello() {
+    this.send(['device/editionLayoutId', { editionId: 0, layoutId: FRENCH }], ['device/productName', { en: 'Razer Ornata Chroma' }],
+      ...this.profile(), ['deviceSetup/setupStatus', 'ready']);
+  }
   receive(message) {
     if (typeof message?.chromaxRecording === 'boolean') return this.record(message.chromaxRecording);
-    if (message?.msgName === 'uiRequest' && message.msgData === 'runtimeData')
-      this.send(['device/editionLayoutId', { editionId: 0, layoutId: FRENCH }], ['device/productName', { en: 'Razer Ornata Chroma' }],
-        ...this.profile(), ['deviceSetup/setupStatus', 'ready']);
+    if (message?.msgName === 'uiRequest' && message.msgData === 'runtimeData') this.hello();
     const command = message?.msgName === 'userCommand' && message.msgData;
     if (command?.type === 'ON_SET_KEYMAPPING') return this.save(command.payload?.mappingList);
   }

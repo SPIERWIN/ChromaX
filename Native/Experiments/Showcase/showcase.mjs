@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { KEYS, SIZE, SOURCES, TARGETS, keyOf } from './keyboard.mjs';
 import { Engine } from './engine.mjs';
-import { report, page, state, pause } from './helper.mjs';
+import { report, page, state, revive, pause } from './helper.mjs';
 const $ = id => document.getElementById(id);
 const id = crypto.randomUUID();
 const engine = new Engine(window.apiElectron, report);
@@ -72,6 +72,7 @@ const undo = () => act(async () => {
 async function heartbeat() {
   for (let lost = 0; ; await pause(1000)) {
     const s = await state();
+    revive(s);
     lost = s ? 0 : lost + 1;
     if (!s?.stopping && lost < 5) continue;
     closed = true;

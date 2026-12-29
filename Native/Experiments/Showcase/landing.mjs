@@ -2,7 +2,7 @@
 // First page opened by AppEngine: opens the showcase, then stays as a safety net.
 import { Engine } from './engine.mjs';
 import { Middleware } from './middleware.mjs';
-import { report, state, pause } from './helper.mjs';
+import { report, state, change, openHelper, pause } from './helper.mjs';
 const WINDOWS_PAGE = '/synapse/products/542/ui/';
 const text = message => { document.querySelector('p').textContent = message; };
 // Counts openings rather than looking for an open page: it may already be closed again.
@@ -13,7 +13,7 @@ const opened = async (before, seconds) => {
 export async function show(page = '/showcase.html', open = window.open.bind(window)) {
   const url = new URL(page, location.origin).href;
   const before = (await state())?.openings ?? 0;
-  open(url + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1');
+  open(url + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1,canHibernate=0');
   if (await opened(before, 15)) {
     // Synapse may replace the page a few seconds after opening it.
     await pause(8000);
@@ -22,22 +22,23 @@ export async function show(page = '/showcase.html', open = window.open.bind(wind
     return kept ? 'tab' : 'none';
   }
   await report('tab-refused');
-  open(url + '?place=window', 'chromax_ornata_542_window', 'policy=0,width=1240,height=800,minimum_width=900,minimum_height=600');
+  open(url + '?place=window', 'chromax_ornata_542_window', 'policy=0,width=1240,height=800,minimum_width=900,minimum_height=600,canHibernate=0');
   if (await opened(before, 15)) { await report('window-opened'); return 'window'; }
   await report('window-refused');
   return 'none';
 }
 // keep(): true while the keys must stay changed when the showcase is closed.
-export async function guard(engine, keep = () => false, every = 1000) {
+export async function guard(engine, keep = () => false, next = change) {
+  let s = await state();
   for (let lost = 0; ;) {
-    const s = await state();
     lost = s ? 0 : lost + 1;
     if (lost >= 5 || s?.stopping || (!keep() && s?.mapping && !s.page)) {
       const found = await engine.keyboard();
       if (found.device && (lost || s.mapping)) await engine.undo(found.device);
       if (lost || s.stopping) return;
     }
-    await pause(every);
+    if (!s) await pause(1000);
+    s = await next();
   }
 }
 const STORE = 'chromax-542-showcase';
@@ -68,10 +69,11 @@ export class Choice {
     return run;
   }
 }
-async function main() {
+async function main(attach = false) {
   const engine = new Engine(window.apiElectron, report);
   if ((await engine.keyboard()).state === 'no-api') { await report('no-api'); return text("Cette page doit être ouverte par le Helper ChromaX, dans le moteur de Razer."); }
-  await report('host-ready');
+  // Only one helper at a time.
+  if ((await state())?.helper) return;
   const tab = new BroadcastChannel('chromax-542');
   const choice = new Choice(engine, (await state())?.mode === 'windows', { go: page => tab.postMessage({ go: page }) });
   // Watching starts before the showcase can change anything.
@@ -92,7 +94,8 @@ async function main() {
   for (const b of buttons) b.addEventListener('click', () => change(b.value));
   tab.onmessage = ({ data }) => { if (data?.choose) change(data.choose); };
   await choice.enter(found.device);
-  const place = await show(choice.page);
+  // attach: the showcase is already open and only lost its helper.
+  const place = attach ? 'tab' : await show(choice.page);
   refresh();
   text(place === 'none' ? "La vitrine n'a pas pu s'ouvrir. Le Terminal indique l'étape en cause."
     : 'Vitrine ouverte. Garde cette fenêtre ouverte : elle relie la vitrine au clavier.');
@@ -100,4 +103,15 @@ async function main() {
   document.querySelector('nav').hidden = true;
   text('Vitrine arrêtée. Tu peux fermer cette fenêtre.');
 }
-if (typeof window !== 'undefined' && location.pathname === '/') main();
+// The first window is created by Razer, which destroys it after two minutes: it only opens the lasting one.
+async function start() {
+  await report('host-ready');
+  if (typeof window.apiElectron?.doMappingEngineAction !== 'function') return main();
+  openHelper();
+  for (let end = Date.now() + 10000; Date.now() < end; await pause(300))
+    if ((await state())?.helper) { await report('helper-open'); return text('Vitrine ouverte.'); }
+  await report('helper-refused');
+  return main();
+}
+if (typeof window !== 'undefined' && location.pathname === '/') start();
+if (typeof window !== 'undefined' && location.pathname === '/helper') main(location.search === '?attach');

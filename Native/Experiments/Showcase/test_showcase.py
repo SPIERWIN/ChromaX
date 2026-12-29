@@ -41,6 +41,12 @@ class Test(unittest.TestCase):
         self.assertEqual(self.code('/page/open?id=' + other), 200)
         self.assertEqual(self.code('/page/open?id=x'), 400)
         self.assertEqual(json.loads(self.get('/state')[1])['openings'], 2)
+    def test_helper_window_is_told_at_once(self):
+        self.assertFalse(json.loads(self.get('/state')[1])['helper'])
+        threading.Timer(.4, lambda: setattr(self.state, 'stopping', True)).start()
+        start = time.monotonic(); body = json.loads(self.get('/state/next')[1])
+        self.assertTrue(body['stopping'] and body['helper']); self.assertLess(time.monotonic() - start, 1.5)
+        with mock.patch.object(showcase, 'HELPER_SILENCE', 0): self.assertFalse(self.state.public()['helper'])
     def test_mapping_state_and_log(self):
         self.code('/status/mapping-on'); self.assertTrue(self.state.mapping)
         self.code('/status/keyboard-refused?detail=a%0Ab%1b'); self.assertTrue(self.lines[-1].endswith('(a?b?)'))
