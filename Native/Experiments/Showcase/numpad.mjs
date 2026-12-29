@@ -4,6 +4,8 @@
 export const NUM_LOCK = 'c4a0a542-0000-4000-8000-000000000053', SCROLL_LOCK = 'c4a0a542-0000-4000-8000-000000000047';
 // Hypershift + F10, as on Windows, where Fn is the Hypershift key.
 export const GAMING = 'c4a0a542-0000-4000-8000-000000000067';
+// Hypershift + F11 and F12.
+export const DARKER = 'c4a0a542-0000-4000-8000-000000000068', BRIGHTER = 'c4a0a542-0000-4000-8000-000000000069';
 // Fn: with Synapse open, the Ornata is in « driver mode », says when Fn is pressed and no longer acts on it by itself.
 // Declared as Razer's pages do. Both layers: when Fn is released, the Hypershift layer is still on.
 const FN = [false, true].flatMap(hypershift => [1, 0].map(flag => ({ input: { type: 'razerKey', key: 1, hypershift, flag }, output: { type: 'hypershift', flag } })));
@@ -19,7 +21,8 @@ export function withLocks(made, { arrows = false, scroll = false } = {}) {
   const handed = (id, guid) => taken.has(id) ? [] : [entry(id, 1, { type: 'disable' }), entry(id, 0, { type: 'switchProfile', guid })];
   const free = id => !made.mappings.some(m => m.input.hypershift && m.input.id === id);
   const numpad = !taken.has(83), extra = [...FN, ...handed(83, NUM_LOCK), ...(scroll ? handed(71, SCROLL_LOCK) : [])];
-  if (free(67)) extra.push(entry(67, 1, { type: 'disable' }, true), entry(67, 0, { type: 'switchProfile', guid: GAMING }, true));
+  for (const [id, guid] of [[67, GAMING], [68, DARKER], [69, BRIGHTER]])
+    if (free(id)) extra.push(entry(id, 1, { type: 'disable' }, true), entry(id, 0, { type: 'switchProfile', guid }, true));
   for (const [id, media] of PRINTED) if (free(id)) for (const flag of [1, 0]) extra.push(entry(id, flag, { type: 'keyboard', page: 12, id: media, flag }, true));
   if (arrows && numpad) for (const [id, to] of MOVES) if (!taken.has(id))
     for (const flag of [1, 0]) extra.push(entry(id, flag, to ? { type: 'keyboard', page: 7, id: to, flag } : { type: 'disabled' }));

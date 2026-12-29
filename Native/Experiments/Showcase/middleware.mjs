@@ -2,7 +2,8 @@
 // Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
-import { withLocks, GAMING, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
+import { Brightness } from './brightness.mjs';
+import { withLocks, BRIGHTER, DARKER, GAMING, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
 import { cleanLights, lit, WORDS } from './lights.mjs';
 import { report, razerMacros, shine } from './helper.mjs';
 const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros', LIGHTS = 'chromax-542-lights';
@@ -37,6 +38,7 @@ export class Middleware {
   constructor(engine, device, { storage = localStorage, Channel = BroadcastChannel, locks = false } = {}) {
     this.locks = locks; this.arrows = false; this.scroll = false; this.caps = null; this.native = false; // The keypad always starts with digits.
     this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
+    this.brightness = new Brightness(engine.api, device);
     this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
     this.load();
     engine.onAction = action => this.act(action);
@@ -178,6 +180,7 @@ export class Middleware {
     if (action?.type === 'switchProfile' && action.guid === NUM_LOCK) return this.toggleNumpad();
     if (action?.type === 'switchProfile' && action.guid === SCROLL_LOCK) return this.toggleScroll();
     if (action?.type === 'switchProfile' && action.guid === GAMING) return this.toggleGaming();
+    if (action?.type === 'switchProfile' && [BRIGHTER, DARKER].includes(action.guid)) return this.moveBrightness(action.guid === BRIGHTER);
     const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
     const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
       : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
@@ -212,6 +215,16 @@ export class Middleware {
   // Hypershift + F10 was pressed.
   toggleGaming() {
     const run = this.queue.then(() => this.turnGaming());
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  // Hypershift + F11 or F12 was pressed. Quick presses follow one another.
+  moveBrightness(up) {
+    const run = this.queue.then(async () => {
+      const percent = await this.brightness.move(up);
+      if (percent === null) await report('brightness-refused');
+      this.notice(percent === null ? "Le clavier n'a pas confirmé le changement de luminosité." : `Luminosité du clavier : ${percent} %.`, percent !== null);
+    });
     this.queue = run.catch(() => {});
     return run;
   }

@@ -290,3 +290,21 @@ test('gaming mode by the keyboard blocks the Windows key, as the button of the p
   await mw.toggleGaming(); assert.equal(mw.current.gaming.state, 1); assert.equal(blocked(), true);
   await mw.toggleGaming(); assert.equal(mw.current.gaming.state, 0); assert.equal(blocked(), false);
 });
+
+test('Hypershift + F11 and F12 change the brightness of the whole keyboard', async () => {
+  const { Brightness, reportFor } = await import('./brightness.mjs');
+  let light = 255, sent, locked = 0; const seen = [];
+  const api = { async doRzDeviceAction({ action, payload }) {
+    seen.push(action);
+    if (action === 'hid.sendFeatureReportMutex') { locked++; sent = payload.dataSend; if (sent[7] === 4) light = sent[10]; return 91; }
+    if (action === 'hid.releaseMutex') { locked--; return true; }
+    const back = [...sent]; back[0] = 2; back[10] = light; back[88] = back.slice(2, 88).reduce((a, b) => a ^ b, 0); return back;
+  } };
+  const b = new Brightness(api, { deviceContainerId: 'c' }, async () => {});
+  assert.deepEqual(reportFor(4, 5, 127).slice(5, 11), [3, 15, 4, 1, 5, 127]);
+  assert.deepEqual([await b.move(true), await b.move(false), light, await b.move(false), light], [100, 90, 229, 80, 204]);
+  light = 0; assert.equal(await b.move(false), 0); assert.equal(await b.move(true), 10);
+  assert.equal(locked, 0); assert.ok(!seen.some(a => /open|remove/.test(a)));
+  const silent = new Brightness({ doRzDeviceAction: async () => undefined }, { deviceContainerId: 'c' }, async () => {});
+  assert.equal(await silent.move(true), null);
+});
