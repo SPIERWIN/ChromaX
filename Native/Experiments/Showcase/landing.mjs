@@ -14,7 +14,13 @@ export async function show(page = '/showcase.html', open = window.open.bind(wind
   const url = new URL(page, location.origin).href;
   const before = (await state())?.openings ?? 0;
   open(url + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1');
-  if (await opened(before, 15)) { await report('tab-opened'); return 'tab'; }
+  if (await opened(before, 15)) {
+    // Synapse may replace the page a few seconds after opening it.
+    await pause(8000);
+    const kept = !!(await state())?.page;
+    await report(kept ? 'tab-opened' : 'tab-lost');
+    return kept ? 'tab' : 'none';
+  }
   await report('tab-refused');
   open(url + '?place=window', 'chromax_ornata_542_window', 'policy=0,width=1240,height=800,minimum_width=900,minimum_height=600');
   if (await opened(before, 15)) { await report('window-opened'); return 'window'; }

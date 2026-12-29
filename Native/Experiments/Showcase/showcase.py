@@ -16,7 +16,8 @@ KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
     'no-api': 'ECHEC: la page est ouverte hors du moteur Razer',
-    'tab-opened': "ONGLET: la vitrine est ouverte, onglet demandé dans Synapse",
+    'tab-opened': "ONGLET: la vitrine est ouverte, onglet demandé dans Synapse, encore ouvert après 8 s",
+    'tab-lost': "ECHEC: l'onglet s'est refermé tout de suite; voir le journal de Razer",
     'tab-refused': "onglet non ouvert dans Synapse après 15 s; essai dans une fenêtre",
     'window-opened': 'FENETRE: la vitrine est ouverte dans une fenêtre séparée',
     'window-refused': "ECHEC: ni l'onglet ni la fenêtre ne se sont ouverts",
@@ -61,6 +62,7 @@ def handler(state):
             # Synapse may open the pages, no other site may drive the helper.
             if self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') and path not in ('/', '/showcase.html', relay.PAGE): return self.reply(403)
             if path in state.files: return self.reply(200, state.files[path], KINDS[Path(FILES[path]).suffix])
+            if state.mode == 'windows' and path in relay.FRAMES: return self.reply(200, relay.EMPTY, KINDS['.html'], policy="default-src 'none'")
             if state.mode == 'windows' and relay.allowed(path):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)

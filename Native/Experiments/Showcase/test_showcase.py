@@ -80,6 +80,14 @@ class Relay(unittest.TestCase):
         with mock.patch.object(relay, 'download', return_value=b'<html><head><title>x</title>'):
             self.assertIn(b'<head><script src="/ui-bridge.js">', relay.fetch(relay.PAGE)[0])
         with mock.patch.object(relay, 'download', return_value=b'<html>'): self.assertIsNone(relay.fetch(relay.PAGE))
+    def test_frames_load(self):
+        self.assertIn("frame-src 'self'", relay.POLICY)
+        with mock.patch.object(showcase, 'log'):
+            server = HTTPServer(('127.0.0.1', 0), showcase.handler(showcase.State(showcase.load(), 'windows')))
+            threading.Thread(target=server.serve_forever, daemon=True).start(); self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+            for path in relay.FRAMES:
+                c = HTTPConnection('127.0.0.1', server.server_port, timeout=2); c.request('GET', path, headers={'Host': 'localhost:3000'})
+                r = c.getresponse(); self.assertEqual((r.status, r.read()), (200, relay.EMPTY)); c.close()
     def test_cache_and_offline(self):
         with mock.patch.object(relay, 'download', return_value=b'<head>') as download:
             relay.fetch(relay.PAGE); relay.fetch(relay.PAGE + 'a.css'); relay.fetch(relay.PAGE + 'a.css')

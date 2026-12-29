@@ -12,11 +12,15 @@ CACHE = Path.home()/'Library/Caches/ChromaX/vitrine-542'
 KINDS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
          '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.avif': 'image/avif', '.webp': 'image/webp', '.gif': 'image/gif',
          '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf'}
+# Frames of the official page. Empty here, but they must load: Synapse takes one failed frame for a lost
+# connection and replaces the whole tab with its own "No internet connection" page.
+FRAMES = ('/rz-app-menu/', '/rz-user-profile-menu/', '/synapse/profiles/index.html')
+EMPTY = b'<!doctype html><meta charset="utf-8"><title>ChromaX</title>'
 CURL = '/usr/bin/curl'
 LIMIT = 20_000_000
 # The official page may only talk to this helper: no account, no statistics, no download.
 POLICY = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-          "font-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'none'")
+          "font-src 'self' data:; media-src 'self'; frame-src 'self'; connect-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'none'")
 
 def allowed(path):
     return path.startswith(PREFIXES) and '..' not in path and '//' not in path and re.fullmatch(r'/[\w./@-]+', path, re.ASCII) is not None \
