@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent/'Showcase'))
 import combined, showcase
 # Same helper, same safeguards as combined.py: the showcase no longer opens by itself, ChromaX does.
 showcase.FILES.update({'/combined.mjs': '../Companion/landing.mjs', '/helper': '../Companion/helper.html',
-                       **{'/' + n: '../Companion/' + n for n in ('open.mjs', 'companion.html', 'companion.css', 'companion.mjs', 'model.mjs', 'catalog.json', 'icon.svg')}})
+                       **{'/' + n: '../Companion/' + n for n in ('open.mjs', 'companion.html', 'companion.css', 'companion.mjs', 'model.mjs', 'catalog.json', 'version.json', 'icon.svg')}})
 showcase.KINDS.update({'.json': 'application/json', '.svg': 'image/svg+xml'})
 showcase.STATUS.update({
     'companion-tab': "COMPAGNON: ChromaX est chargé, onglet demandé dans Synapse; son emplacement se vérifie à l'œil",

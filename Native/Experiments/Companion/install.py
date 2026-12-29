@@ -22,6 +22,9 @@ def wanted(source):
                   if p.suffix in KINDS and '.test.' not in p.name and not p.name.startswith('test_') and p.name != 'install.py']
     return names
 
+def version(source):
+    return json.loads((source/'Companion/version.json').read_text())['version']
+
 class Places:
     def __init__(self, home):
         self.root, self.old_directory, _, self.old_plist, _ = base.paths(home)
@@ -128,7 +131,7 @@ def install(places, source=SOURCE):
             raise
         finally:
             if work.exists(): shutil.rmtree(work)
-    print('ChromaX installé. Il attend Synapse, ouvert comme d’habitude.')
+    print(f'ChromaX {version(source)} installé. Il attend Synapse, ouvert comme d’habitude.')
 
 def restore(places, previous, update):
     """Back to the service that ran before this installation."""
@@ -165,7 +168,7 @@ def main(argv=None):
     p.add_argument('action', choices=('install', 'undo')); p.add_argument('--confirm', action='store_true', help='sans cette option, rien n’est écrit')
     args = p.parse_args(argv); places = Places(Path.home().resolve())
     if not args.confirm:
-        print(f'Plan (aucune écriture) : {args.action}\nDossier : {places.directory}\nService : {LABEL}, à la place de {base.LABEL} (gardé)\nFichiers : {len(wanted(SOURCE))}')
+        print(f'Plan (aucune écriture) : {args.action}\nVersion : {version(SOURCE)}\nDossier : {places.directory}\nService : {LABEL}, à la place de {base.LABEL} (gardé)\nFichiers : {len(wanted(SOURCE))}')
         return
     (install if args.action == 'install' else undo)(places)
 

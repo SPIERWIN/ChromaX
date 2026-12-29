@@ -1,0 +1,23 @@
+# Versions de ChromaX
+
+Ces numéros concernent ChromaX tel qu'il s'installe sur le Mac (couleurs, vitrines et onglet). Ils sont distincts de ceux du portage local, tenus dans le `CHANGELOG.md` à la racine.
+
+À chaque installation : changer `version.json`, puis ajouter ici une entrée en tête. Le deuxième chiffre augmente pour une nouveauté, le troisième pour une correction. Le numéro s'affiche en bas de l'onglet ChromaX.
+
+## 0.3.0 — 29/12/2026
+
+- Voyants d'état : cadre dans la page de la vitrine, « Indisponible » avec la raison s'il manque quelque chose.
+- Verr. Maj affiché ; M en rouge, allumé aussi pendant un enregistrement dans l'onglet MACRO de Synapse.
+- Mode Gaming par Hypershift + F10, si une touche est attribuée à Hypershift.
+- « Configurer les macros » ouvre l'onglet MACRO de Synapse.
+- Numéro de version dans l'onglet ChromaX.
+
+## 0.2.0 — 29/12/2026 (numéro donné après coup, commit ccaa7d4)
+
+- Ver. Num bascule le pavé numérique entre chiffres et flèches.
+- Voyants 1, S, M et G pilotés par le petit programme « ChromaX LED », rôles au choix.
+- Macros de l'onglet MACRO de Synapse utilisables dans la vitrine.
+
+## 0.1.0 — 29/12/2026 (numéro donné après coup, commit 33ceaa7)
+
+- Première installation : LED Chroma, vitrines Portage et Fait maison, onglet ChromaX.

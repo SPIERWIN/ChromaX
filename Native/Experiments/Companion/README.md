@@ -44,6 +44,7 @@ python3 install.py undo --confirm      # remet le service des couleurs
 - Fichiers et journal : `~/Library/Application Support/OrnataChroma/ChromaX`, service `local.chromax.helper`.
 - L'ancien service reste dans `SameRuntime`, sa déclaration dans `service-avant-chromax.plist`. En cas d'échec, il est remis automatiquement.
 - Relancer la commande met à jour ChromaX et garde la version précédente dans `ChromaX.ancien-<date>`.
+- Avant chaque installation, augmenter le numéro de `version.json` et compléter [VERSIONS.md](VERSIONS.md).
 - Tant que ChromaX est installé, ne pas utiliser `SameRuntime/install_helper.py` : les deux services se gêneraient.
 
 ## Lien avec les vitrines et les couleurs
