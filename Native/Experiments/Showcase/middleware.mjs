@@ -2,8 +2,8 @@
 // Stands in for the Windows middleware: answers the official Ornata page and drives the Mac mapping engine.
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
-import { report } from './helper.mjs';
-const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros';
+import { report, razerMacros } from './helper.mjs';
+const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros';
 export const CHANNEL = side => `usb_5426_542__${side}`;
 const FRENCH = 4, MOST = 50;
 const isGuid = g => typeof g === 'string' && /^[0-9a-f-]{36}$/i.test(g);
@@ -42,6 +42,9 @@ export class Middleware {
   load() {
     const macros = parse(this.storage.getItem(MACROS));
     this.macros = (Array.isArray(macros) ? macros : []).map(cleanMacro).filter(Boolean);
+    // Razer's macros, as last seen: { stamp, macros }.
+    const razer = parse(this.storage.getItem(RAZER));
+    this.razer = Array.isArray(razer?.macros) ? razer : { stamp: null, macros: [] };
     const saved = parse(this.storage.getItem(STORE));
     this.profiles = (Array.isArray(saved?.profiles) ? saved.profiles : [])
       .filter(p => isGuid(p?.guid) && cleanName(p.name) && Array.isArray(p.mappings)).map(p => ({ guid: p.guid, name: p.name, ...settings(p) }));
@@ -60,7 +63,11 @@ export class Middleware {
       guid: p.guid, name: p.name, mappings: p.mappings, snapTap: p.snap, switchOffLighting: { isDisplayOn: false, isIdleEnabled: false, idleMinutes: 1 },
       brightness: { isEnabled: true, value: 100 }, quickEffects: { selectedEffectId: 3 }, gamingMode: p.gaming, macro: {},
     })) }], ['MW_SET_MAPPING_TO_UI', this.list], ['MW_INIT_SNAP_TAP', this.current.snap], ['GAME_MODE_INFO', { gamingMode: this.current.gaming }],
-      ['MACRO_LIST', this.macros.map(({ guid, name }) => ({ guid, name, appEngine: { events: [], hash: '' }, macroEvents: [], deviceList: [] }))]];
+      this.macroList()];
+  }
+  macroList() {
+    const one = (guid, name) => ({ guid, name, appEngine: { events: [], hash: '' }, macroEvents: [], deviceList: [] });
+    return ['MACRO_LIST', [...this.macros.map(m => one(m.guid, m.name)), ...this.razer.macros.filter(m => m.appEngine.events.length).map(m => one(m.guid, `${m.name} (Razer)`))]];
   }
   notice(text, good = true) { this.outbox.postMessage({ chromax: { text, good } }); }
   hello() {
@@ -88,8 +95,8 @@ export class Middleware {
     const before = { profiles: this.profiles, macros: this.macros };
     this.macros = list.slice(0, 100).map(cleanMacro).filter(Boolean);
     // A key whose macro is gone goes back to normal.
-    const known = new Set(this.macros.map(m => m.guid));
-    this.profiles = this.profiles.map(p => ({ ...p, mappings: p.mappings.filter(m => m.outputType !== 'macroGroup' || known.has(m.macroGroup?.guid)) }));
+    const kept = new Set(this.macros.map(m => m.guid)), gone = new Set(before.macros.map(m => m.guid).filter(g => !kept.has(g)));
+    this.profiles = this.profiles.map(p => ({ ...p, mappings: p.mappings.filter(m => m.outputType !== 'macroGroup' || !gone.has(m.macroGroup?.guid)) }));
     if (before.profiles.some(p => p.guid === this.selected && p.mappings.some(m => m.outputType === 'macroGroup'))) {
       const result = await this.put(this.current);
       if (!result.ok) { Object.assign(this, before); this.showMacros(); return this.failed(result); }
@@ -97,6 +104,23 @@ export class Middleware {
     this.storage.setItem(MACROS, JSON.stringify(this.macros)); this.store();
     this.send(...this.profile()); this.showMacros();
     this.notice('Macros enregistrées. Choisis une touche, puis « Macro », pour en utiliser une.');
+  }
+  // Keeps the list that Razer sent. False when it is already known.
+  take(found) {
+    if (!found || found.stamp === this.razer.stamp) return false;
+    this.razer = found; this.storage.setItem(RAZER, JSON.stringify(found));
+    this.send(this.macroList());
+    return true;
+  }
+  // Razer just replaced the macros of the engine by its own: ours are sent again with them.
+  follow() {
+    const run = this.queue.then(async () => {
+      if (!this.take(await razerMacros()) || this.recording || !this.list.some(m => m.outputType === 'macroGroup')) return;
+      const result = await this.put(this.current);
+      if (!result.ok) this.failed(result);
+    });
+    this.queue = run.catch(() => {});
+    return run;
   }
   // A key of the keyboard asked for another profile.
   act(action) {
@@ -153,11 +177,15 @@ export class Middleware {
     this.store(); this.send(...this.profile());
     this.notice(`Profil actif : ${this.current.name}.`);
   }
-  compile(profile) { return compile(profile, this.macros); }
+  // A key whose Razer macro is gone writes its own letter, and finds its macro again if it comes back.
+  compile(profile) {
+    const macros = [...this.macros, ...this.razer.macros], known = new Set(macros.map(m => m.guid));
+    return compile({ ...profile, mappings: profile.mappings?.filter(m => m?.outputType !== 'macroGroup' || !m.macroGroup?.guid || known.has(m.macroGroup.guid)) }, macros);
+  }
   put(profile, { mappings, refused, ...more } = this.compile(profile)) { return this.engine.put(this.device, mappings, more); }
   // The page is waiting for a key: the keys write their own letter until it has one.
   async record(on) {
-    clearTimeout(this.timer);
+    clearTimeout(this.timer); this.recording = on;
     if (!this.compile(this.current).mappings.length) return;
     if (!on) return void await this.put(this.current);
     // In case the page goes away without a word.
@@ -188,6 +216,6 @@ export class Middleware {
     this.notice(`Le moteur a refusé (${result.reason}). ${result.undone ? 'Les touches du clavier sont revenues à la normale.' : 'Quitte Synapse pour remettre le clavier en état.'}`, false);
   }
   // Puts back the keys saved last time.
-  async restore() { if (this.compile(this.current).mappings.length) await this.save({}); }
+  async restore() { this.take(await razerMacros()); if (this.compile(this.current).mappings.length) await this.save({}); }
   close() { this.engine.onAction = null; clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
 }

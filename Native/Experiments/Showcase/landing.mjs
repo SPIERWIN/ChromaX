@@ -83,7 +83,14 @@ async function main(attach = false) {
   const tab = new BroadcastChannel('chromax-542');
   const choice = new Choice(engine, (await state())?.mode === 'windows', { go: page => tab.postMessage({ go: page }) });
   // Watching starts before the showcase can change anything.
-  const watching = guard(engine, () => choice.name === 'windows');
+  // Each answer of the helper also says when Razer last sent its macros.
+  let macros;
+  const next = async () => {
+    const now = await change();
+    if (now?.macros && now.macros !== macros && choice.middleware) { macros = now.macros; choice.middleware.follow(); }
+    return now;
+  };
+  const watching = guard(engine, () => choice.name === 'windows', next);
   let found;
   while (!(found = await engine.keyboard()).device) {
     text("Ornata introuvable. Branche-la, elle sera détectée toute seule.");

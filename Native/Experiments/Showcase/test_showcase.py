@@ -6,7 +6,7 @@ from http.client import HTTPConnection
 from http.server import HTTPServer
 from pathlib import Path
 from unittest import mock
-import relay, showcase
+import razer_macros, relay, showcase
 ID = '0' * 8 + '-0000-4000-8000-' + '0' * 12
 class Test(unittest.TestCase):
     def setUp(self):
@@ -37,6 +37,34 @@ class Test(unittest.TestCase):
             with mock.patch.object(showcase, 'APPS', (d, d + '/none')): found = json.loads(self.get('/apps')[1])
         self.assertEqual([Path(p).name for p in found], ['Alpha.app', 'zed.app'])
         self.assertEqual(self.code('/apps', **{'Sec-Fetch-Site': 'cross-site'}), 403)
+    def test_razer_macros(self):
+        guid = '0' * 8 + '-0000-0000-0000-' + '0' * 12
+        def line(date, *names, key='synapseMacros', end='\n'):
+            value = json.dumps([{'name': n, 'guid': guid, 'appEngine': {'events': [{'type': 'delay', 'ms': 4}], 'hash': 'h'}} for n in names])
+            return '[2026/12/29 %s] info: RzMappingEngine.callMappingEngineAction() args: %s , r:{"result":1},  {"result":1}%s' % (
+                date, json.dumps({'action': 'localStorageSetItem', 'payload': {'key': key, 'value': value}}), end)
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d); lines = []; reader = razer_macros.RazerMacros(d, lines.append, every=0)
+            names = lambda: (reader.poll(), [m['name'] for m in reader.macros])
+            self.assertEqual(names(), (None, []))
+            (d/'background-manager.log').write_text(line('10:00:00.000', 'old') + 'noise synapseMacros\n' + line('12:00:00.000', 'x', key='synapseTurbos'))
+            (d/'macro.log').write_text(line('11:00:00.000', 'é "a"', end='\r\n'))
+            self.assertEqual(names(), ('2026/12/29 11:00:00.000', ['é "a"']))
+            # A line being written waits; a renamed log is not read twice.
+            whole = line('11:30:00.000')
+            with (d/'macro.log').open('a') as f: f.write(whole[:80])
+            self.assertEqual(names()[0], '2026/12/29 11:00:00.000')
+            (d/'macro.log').rename(d/'macro1.log')
+            with (d/'macro1.log').open('a') as f: f.write(whole[80:])
+            self.assertEqual(names(), ('2026/12/29 11:30:00.000', []))
+            (d/'background-manager.log').write_text(line('11:40:00.000', 'b'))
+            self.assertEqual(names()[1], ['b'])
+            self.assertFalse([l for l in lines if 'é' in l])  # Never what the macros hold.
+            self.state.razer = reader
+            self.assertEqual(json.loads(self.get('/razer-macros')[1])['stamp'], '2026/12/29 11:40:00.000')
+            self.assertEqual(json.loads(self.get('/state')[1])['macros'], '2026/12/29 11:40:00.000')
+        for bad in (b'', b'[2026/12/29 11:00:00.000] info: RzMappingEngine.callMappingEngineAction() args: {"action":"localStorageSetItem","payload":{"key":"synapseMacros","value":"[1]"', b'synapseMacros'): self.assertIsNone(razer_macros.parse(bad))
+        self.assertEqual(self.code('/razer-macros', **{'Sec-Fetch-Site': 'cross-site'}), 403)
     def test_single_page(self):
         other = ID[:-1] + '1'
         self.assertEqual(self.code('/page/open?id=' + ID), 200)

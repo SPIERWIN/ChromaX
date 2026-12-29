@@ -11,6 +11,10 @@ export const page = async (action, id, extra) => {
 export const state = async () => { try { const r = await get('/state'); return r.ok ? await r.json() : null; } catch { return null; } };
 // Answers at the next change, or after 15 s. Unlike timers, this is not slowed down in a hidden window.
 export const change = async () => { try { const r = await get('/state/next'); return r.ok ? await r.json() : null; } catch { return null; } };
+// The macros made in Razer's own MACRO tab, and when Razer last sent them. null when unknown.
+export const razerMacros = async () => {
+  try { const r = await get('/razer-macros'), found = r.ok ? await r.json() : null; return found?.stamp && Array.isArray(found.macros) ? found : null; } catch { return null; }
+};
 // Razer destroys a hidden window after two minutes, unless its name ends with _mw and it asks to stay.
 const SERVICE = 'policy=7,tab_visible=0,browser_visible=0,canHibernate=0';
 export const openHelper = (extra = '') => window.open(location.origin + '/helper' + extra, 'chromax_542_mw', SERVICE);
