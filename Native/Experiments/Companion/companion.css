@@ -6,7 +6,8 @@ h1,h2,p,ul,ol,fieldset{margin:0;padding:0;border:0}ul,ol{list-style:none}
 .hidden{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 [hidden]{display:none!important}
 header{display:flex;align-items:center;gap:16px;padding:10px 24px;border-bottom:1px solid var(--line)}
-h1{font-size:20px;font-weight:600;margin-right:auto}h1 b{color:var(--on)}
+h1{font-size:20px;font-weight:600;margin-right:auto}h1 svg{width:19px;height:23px;margin:0 0 -4px 1px;color:var(--on)}
+.mark{fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 h2{font-size:15px;font-weight:600}
 #demo{color:var(--warn)}
 button,input[type=search]{font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:6px 12px}
@@ -20,9 +21,9 @@ section{background:var(--panel);border-radius:6px;padding:14px 18px}
 #advice{color:var(--dim);margin-top:2px}#advice:empty,#open-note:empty{display:none}
 /* The four links of the connection, in the order they depend on each other. */
 #chain{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px}
-#chain li{position:relative;padding:22px 12px 0 0}
-#chain li::before{content:"";position:absolute;left:0;top:3px;width:12px;height:12px;border-radius:50%;background:var(--state);z-index:1}
-#chain li::after{content:"";position:absolute;left:12px;right:0;top:8px;height:2px;background:var(--line)}
+#chain li{position:relative;padding:42px 12px 0 0}
+#chain .mark{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--state);color:#0b0f0a}
+#chain li::after{content:"";position:absolute;left:42px;right:8px;top:16px;height:2px;background:var(--line)}
 #chain li.ok::after{background:var(--on)}#chain li:last-child::after{display:none}
 #chain strong{display:block}#chain span{color:var(--dim)}
 .ok{--state:var(--on)}.wait{--state:var(--warn)}.bad{--state:var(--bad)}.unknown{--state:#6d746c}

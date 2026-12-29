@@ -8,6 +8,13 @@ const demo = new URLSearchParams(location.search).has('demo');
 const get = path => fetch(path, { credentials: 'omit', cache: 'no-store', redirect: 'error' });
 const node = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const pair = (tag, strong, span, cls) => { const e = node(tag, '', cls); e.append(node('strong', strong), node('span', span)); return e; };
+// A tick when all is well, a question mark when something needs attention or is not known.
+const MARKS = { ok: 'ok', wait: 'wait', bad: 'ask', unknown: 'ask' };
+const mark = state => {
+  const [svg, use] = ['svg', 'use'].map(t => document.createElementNS('http://www.w3.org/2000/svg', t));
+  svg.setAttribute('class', 'mark'); svg.setAttribute('aria-hidden', 'true'); use.setAttribute('href', '#mark-' + MARKS[state]);
+  svg.append(use); return svg;
+};
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(Error('délai dépassé')), ms))]);
 
 async function helperState() {
@@ -60,7 +67,7 @@ async function check() {
   if (now === shown) return;
   shown = now;
   $('health-title').textContent = h.title; $('advice').textContent = h.advice;
-  $('chain').replaceChildren(...h.chain.map(c => pair('li', c.name, c.text, c.state)));
+  $('chain').replaceChildren(...h.chain.map(c => { const li = pair('li', c.name, c.text, c.state); li.prepend(mark(c.state)); return li; }));
   $('plugged').replaceChildren(...(list.length ? list.map(k => pair('li', k.name, k.group ? GROUPS[k.group].row : 'Reconnu par Razer, absent de la liste ChromaX'))
     : [node('li', devices ? 'Aucun appareil Razer branché.' : 'Liste indisponible tant que Synapse ne répond pas.')]));
   const ids = new Set(list.map(k => k.id));
