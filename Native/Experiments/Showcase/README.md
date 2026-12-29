@@ -32,6 +32,17 @@ Si l'annulation n'est pas confirmée, le Terminal affiche `ATTENTION` : quitter 
 
 Ces étapes 2 à 4 décrivent la vitrine ChromaX. Dans la vitrine Windows : cliquer sur B, « Fonction clavier », taper N, Enregistrer ; faire de même de N vers B ; puis fermer l'onglet, les touches doivent rester changées jusqu'au Ctrl-C.
 
+## Avec les couleurs (essai)
+
+`combined.py` remplace `runtime.py` : il garde tous les contrôles du Helper RGB et sert la vitrine à côté, sur le même port. Il accepte les mêmes options (`--check`, `--watch`).
+
+```sh
+python3 combined.py --check
+python3 combined.py
+```
+
+Les couleurs démarrent toujours en premier. La vitrine attend leur « PRET », puis ouvre son onglet sans prendre le focus. À l'arrêt, les touches reviennent à la normale avant la libération du clavier. Si les couleurs ne démarrent pas, la vitrine ne s'ouvre pas : utiliser alors `showcase.py`. **Vérifié avec un faux clavier seulement, pas encore sur le Mac.** Rien n'est installé dans le service des couleurs.
+
 ## Comment la page Windows fonctionne sur Mac
 
 1. `relay.py` lit la page publique de Razer et la sert sur `localhost:3000`. Une copie reste dans le cache privé du Mac, jamais dans ce dépôt.
@@ -68,4 +79,5 @@ Fichiers publics de Razer lus le 28/12/2026 et moteur installé lu sans modifica
 ```sh
 node --test
 python3 -B test_showcase.py
+python3 -B test_combined.py
 ```

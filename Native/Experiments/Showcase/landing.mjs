@@ -10,10 +10,10 @@ const opened = async (before, seconds) => {
   for (let end = Date.now() + seconds * 1000; Date.now() < end; await pause(300)) if ((await state())?.openings > before) return true;
   return false;
 };
-export async function show(page = '/showcase.html', open = window.open.bind(window)) {
+export async function show(page = '/showcase.html', open = window.open.bind(window), focus = true) {
   const url = new URL(page, location.origin).href;
   const before = (await state())?.openings ?? 0;
-  open(url + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,shouldFocus=1,canHibernate=0');
+  open(url + '?place=tab', 'chromax_ornata_542', 'attachToWindow=synapse,policy=3,tab_visible=1,canHibernate=0' + (focus ? ',shouldFocus=1' : ''));
   if (await opened(before, 15)) {
     // Synapse may replace the page a few seconds after opening it.
     await pause(8000);
@@ -73,7 +73,12 @@ async function main(attach = false) {
   const engine = new Engine(window.apiElectron, report);
   if ((await engine.keyboard()).state === 'no-api') { await report('no-api'); return text("Cette page doit être ouverte par le Helper ChromaX, dans le moteur de Razer."); }
   // Only one helper at a time.
-  if ((await state())?.helper) return;
+  let s = await state();
+  if (s?.helper) return;
+  // Started with the colours: they always go first.
+  for (; s?.colors && s.colors !== 'ready'; s = await change()) text('Démarrage des couleurs…');
+  if (!s || s.stopping) return;
+  const beside = !!s.colors;
   const tab = new BroadcastChannel('chromax-542');
   const choice = new Choice(engine, (await state())?.mode === 'windows', { go: page => tab.postMessage({ go: page }) });
   // Watching starts before the showcase can change anything.
@@ -90,12 +95,12 @@ async function main(attach = false) {
     document.querySelector('nav').hidden = !choice.available;
     for (const b of buttons) b.setAttribute('aria-pressed', b.value === choice.name);
   };
-  const change = async name => { await choice.change(name, found.device); refresh(); };
-  for (const b of buttons) b.addEventListener('click', () => change(b.value));
-  tab.onmessage = ({ data }) => { if (data?.choose) change(data.choose); };
+  const choose = async name => { await choice.change(name, found.device); refresh(); };
+  for (const b of buttons) b.addEventListener('click', () => choose(b.value));
+  tab.onmessage = ({ data }) => { if (data?.choose) choose(data.choose); };
   await choice.enter(found.device);
   // attach: the showcase is already open and only lost its helper.
-  const place = attach ? 'tab' : await show(choice.page);
+  const place = attach ? 'tab' : await show(choice.page, undefined, !beside);
   refresh();
   text(place === 'none' ? "La vitrine n'a pas pu s'ouvrir. Le Terminal indique l'étape en cause."
     : 'Vitrine ouverte. Garde cette fenêtre ouverte : elle relie la vitrine au clavier.');
