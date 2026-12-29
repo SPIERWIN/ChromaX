@@ -6,11 +6,7 @@ from http.client import HTTPConnection
 from http.server import HTTPServer
 from pathlib import Path
 from unittest import mock
-<<<<<<< Updated upstream
-import led, razer_macros, relay, showcase
-=======
-import essai_led, led, relay, showcase
->>>>>>> Stashed changes
+import essai_led, led, razer_macros, relay, showcase
 ID = '0' * 8 + '-0000-4000-8000-' + '0' * 12
 class Test(unittest.TestCase):
     def setUp(self):
