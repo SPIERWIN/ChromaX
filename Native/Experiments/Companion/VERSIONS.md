@@ -4,6 +4,12 @@ Ces numéros concernent ChromaX tel qu'il s'installe sur le Mac (couleurs, vitri
 
 À chaque installation : changer `version.json`, puis ajouter ici une entrée en tête. Le deuxième chiffre augmente pour une nouveauté, le troisième pour une correction. Le numéro s'affiche en bas de l'onglet ChromaX.
 
+## 0.6.2 — 30/12/2026
+
+- L'onglet ChromaX revient quand la fenêtre de Synapse est fermée puis rouverte.
+- Synapse ou Chroma lancés une seconde fois ne retardent plus ChromaX (environ 35 s le 30/12), et ne peuvent plus empêcher son démarrage.
+- Si Synapse est quitté pendant le démarrage de ChromaX, celui-ci n'essaie plus de prendre sa place.
+
 ## 0.6.1 — 29/12/2026
 
 - Macro à la volée : la touche choisie peut être tenue avec Fn (Fn + F8, par exemple), sans toucher à F8 seule.

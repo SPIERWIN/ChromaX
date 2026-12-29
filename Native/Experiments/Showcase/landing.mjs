@@ -118,7 +118,7 @@ async function main(attach = false) {
   tab.onmessage = ({ data }) => { if (data?.choose) choose(data.choose); };
   await choice.enter(found.device);
   // attach: the showcase is already open and only lost its helper.
-  const own = new RazerTab(window.apiElectron, found.device);
+  const own = new RazerTab(window.apiElectron, found.device, { onWindow: detail => dispatchEvent(new CustomEvent('chromax-window', { detail })) });
   const place = attach ? 'tab' : await show(choice.page, undefined, !beside, await own.free());
   own.watch(name => { window.open(new URL(choice.page, location.origin).href + '?place=tab', name, TAB); });
   refresh();

@@ -22,6 +22,10 @@ class Test(unittest.TestCase):
         self.assertEqual(parse_processes(base+' --application-host=localhost',e),([],[111]))
         self.assertEqual(parse_processes(base.replace('apps=synapse','apps=chroma-app'),e),([],[111]))
         self.assertEqual(parse_processes(base+'\n112 '+e,e),([111],[112]))
+        # Chroma beside Synapse only hands over to it.
+        chroma=base.replace('111','113').replace('apps=synapse','apps=chroma-app')
+        self.assertEqual(parse_processes(base+'\n'+chroma,e),([111],[]))
+        self.assertEqual(parse_processes(base+'\n'+chroma+' --exit-application',e),([111],[113]))
         # Form seen when Razer opens by itself at login.
         login=base.replace('apps=synapse','apps=synapse,chroma-app --launch-force-hidden=synapse,chroma-app')
         self.assertEqual(parse_processes(login,e),([111],[]))
@@ -54,6 +58,18 @@ class Test(unittest.TestCase):
             patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
             runtime.main()
         self.assertEqual(started,[1]);self.assertEqual(sum('Synapse démarre' in x for x in logs),1)
+    def test_synapse_opened_twice(self):
+        # 2026-12-30: the second launch lasted a minute, and the helper waited for its end.
+        seen=[([2,1],[]),([2,1],[]),([2,1],[]),([1],[]),([1],[])];started=[];clock=itertools.count(0,8)
+        def observe():
+            if len(seen)==1:runtime.STOP=True
+            return seen.pop(0)
+        with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,STOP=False,ROOT=Path(d),check_engine=lambda:None,
+            assets=lambda _:{},processes=observe,main_instance=lambda:1,log=lambda _:None,initialise=lambda pid,*_:started.append((pid,len(seen))) or True),\
+            patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'),\
+            patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
+            runtime.main()
+        self.assertEqual(started,[(1,3)])
     def test_main_instance(self):
         with tempfile.TemporaryDirectory() as d,patch.object(runtime,'INSTANCE',Path(d)/'SingletonLock'):
             self.assertIsNone(runtime.main_instance())
@@ -118,7 +134,8 @@ class Test(unittest.TestCase):
 class Child:
     """Launcher double: exits with rc after a delay, or never when delay is None."""
     def __init__(self,delay=0,rc=0):
-        self.end=None if delay is None else time.monotonic()+delay;self.rc=rc
+        self.end=None if delay is None else time.monotonic()+delay;self.rc=rc;self.ended=False
+    def terminate(self):self.ended=True
     def poll(self):return self.rc if self.end is not None and time.monotonic()>=self.end else None
 class Page(threading.Thread):
     """Local page double, over real HTTP on the helper's port."""
@@ -262,6 +279,15 @@ class StartTest(unittest.TestCase):
         with patch.object(runtime,'processes',return_value=None),patch.object(runtime,'pause'):
             with self.assertRaisesRegex(RuntimeError,'invérifiable'):self.start()
         self.assertEqual(len(self.launches),1)
+    def test_second_synapse_during_the_launch(self):
+        with patch.object(runtime,'processes',return_value=([self.PID,7],[])):self.assertTrue(self.start((Child(),self.happy)))
+    def test_launch_never_takes_the_place_of_a_synapse_that_was_quit(self):
+        child=Child(None)
+        def begun():threading.Timer(.2,lambda:setattr(self,'engine',False)).start();return child
+        self.assertFalse(self.start((begun,None)));self.assertTrue(child.ended)
+        child=Child(None);self.engine=True
+        def stopped():threading.Timer(.2,lambda:setattr(runtime,'STOP',True)).start();return child
+        self.assertFalse(self.start((stopped,None)));self.assertFalse(child.ended)
     def test_stop_and_engine_exit(self):
         def stop():runtime.STOP=True
         def leave():self.engine=False

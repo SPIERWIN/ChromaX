@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { RazerTab, PLAIN } from './razer-tab.mjs';
 const NAME = 'usb_5426_542_box_ui', MISSING = { windowName: NAME, url: 'https://apps-mac.razer.com/synapse/products/542/ui/index.html?containerId=box' };
 function setup(windows, closes = true) {
-  const closed = []; let tell;
+  const closed = [], heard = [], clock = { now: 0 }; let tell;
   const api = {
     getWindowServiceClients: async () => JSON.stringify(windows),
     doElectronAction: async a => { if (a.action === 'closeWindow') { closed.push(a.windowName); if (closes) windows.splice(windows.findIndex(w => w.windowName === a.windowName), 1); } return true; },
     response: (_, f) => { tell = f; },
   };
-  return { closed, windows, tell: e => tell(e), tab: new RazerTab(api, { deviceContainerId: 'box' }, { origin: 'http://localhost:3000', wait: async () => {} }) };
+  return { closed, heard, clock, windows, tell: e => tell(e), tab: new RazerTab(api, { deviceContainerId: 'box' }, { origin: 'http://localhost:3000', wait: async () => {}, now: () => clock.now, onWindow: e => heard.push(e.windowName) }) };
 }
 const settle = () => new Promise(r => setTimeout(r, 5));
 test('the missing page is closed and its name is reused', async () => {
@@ -29,5 +29,6 @@ test('a page opened again by Synapse is replaced, a few times at most', async ()
   await s.tab.watch(name => opened.push(name)); assert.deepEqual(opened, []);
   for (let i = 0; i < 8; i++) { s.windows.push({ ...MISSING }); s.tell({ action: 'create', windowName: NAME }); await settle(); s.windows.length = 0; }
   assert.deepEqual(opened, Array(5).fill(NAME));
-  s.tell({ action: 'create', windowName: 'other' });
+  s.clock.now = 61000; s.windows.push({ ...MISSING }); s.tell({ action: 'create', windowName: NAME }); await settle(); assert.equal(opened.length, 6); // Synapse reopened later.
+  s.tell({ action: 'create', windowName: 'other' }); assert.equal(s.heard.at(-1), 'other');
 });

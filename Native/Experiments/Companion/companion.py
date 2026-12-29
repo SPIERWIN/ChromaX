@@ -14,6 +14,7 @@ showcase.STATUS.update({
     'companion-tab': "COMPAGNON: ChromaX est chargé, onglet demandé dans Synapse; son emplacement se vérifie à l'œil",
     'companion-tab-refused': "onglet ChromaX non ouvert après 15 s; essai dans une fenêtre",
     'companion-opened': 'COMPAGNON: ChromaX est chargé dans une fenêtre séparée',
+    'companion-back': 'COMPAGNON: fenêtre de Synapse rouverte; onglet ChromaX redemandé',
     'companion-refused': "ECHEC: ChromaX ne s'est pas ouvert",
 })
 
