@@ -17,6 +17,8 @@ async function engineDevices() {
   if (demo) return [{ vendorId: 5426, productId: 542, deviceContainerId: 'demo' }];
   try { const list = await within(window.apiElectron.doRzDeviceAction({ action: 'usb.getDevices' }), 8000); return Array.isArray(list) ? list : null; } catch { return null; }
 }
+// Razer's own pages give their tab icon as embedded data, after loading.
+if (!demo) get('/icon.svg').then(r => r.text()).then(svg => { document.querySelector('link[rel~=icon]').href = 'data:image/svg+xml;base64,' + btoa(svg); }).catch(() => {});
 const catalog = (await (await get('/catalog.json')).json()).keyboards;
 let sample = null; // Demo only: the real choice lives in localStorage, written by the showcase helper.
 const stored = () => { try { return demo ? sample : localStorage.getItem(STORE); } catch { return null; } };
