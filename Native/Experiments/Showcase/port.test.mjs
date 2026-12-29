@@ -2,7 +2,7 @@
 // Offline tests of the Windows page port: no Razer file, no keyboard, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { convert, HID } from './convert.mjs';
+import { convert, compile, HID } from './convert.mjs';
 import { Middleware } from './middleware.mjs';
 import { Choice } from './landing.mjs';
 const item = (inputID, outputType, more = {}) => ({ inputType: 'KeyInput', isHyperShift: false, inputID, outputType, ...more });
@@ -10,7 +10,7 @@ const letter = (from, to, more = {}) => item(from, 'keyboardGroup', { keyboardGr
 globalThis.fetch = async () => ({ ok: true });
 const memory = (start = {}) => { const m = new Map(Object.entries(start)); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 class Channel { static sent = []; constructor(name) { this.name = name; } postMessage(m) { Channel.sent.push(m); } close() { this.closed = true; } }
-const fakeEngine = (ok = true) => ({ puts: [], undone: 0, async put(_, m) { this.puts.push(m); return ok ? { ok } : { ok, reason: 'non', undone: true }; }, paused: 0, async pause() { this.paused++; }, async undo() { this.undone++; return { ok: true }; } });
+const fakeEngine = (ok = true) => ({ puts: [], undone: 0, async put(_, m, more) { this.puts.push(m); this.more = more; return ok ? { ok } : { ok, reason: 'non', undone: true }; }, paused: 0, async pause() { this.paused++; }, async undo() { this.undone++; return { ok: true }; } });
 
 test('key positions', () => {
   assert.equal(new Set(HID.values()).size >= 104, true);
@@ -28,28 +28,69 @@ test('letters, shortcuts, media and disabled keys', () => {
   assert.deepEqual(mappings[6].output, { type: 'disabled' });
 });
 test('what is not carried over is refused, never guessed', () => {
-  const bad = [{ ...letter('KEY_B', 'KEY_N'), isHyperShift: true }, letter('KEY_B', 'KEY_N', { turboMode: 1 }), letter('KEY_B', 'KEY_WHAT'), letter('KEY_WHAT', 'KEY_B'), item('KEY_B', 'macroGroup'), null];
+  const bad = [letter('KEY_B', 'KEY_N', { turboMode: 1 }), item('KEY_B', 'win8ShortcutsGroup', { win8ShortcutsGroup: { windowsShortcutAssignment: 'toString' } }),
+    ...['javascript:1', 'https://a.fr/;ls', 'https://a.fr/?a=1&b=2', 'https://a.fr/$(ls)', 'file:///x', 'https://a.fr/ b'].map(url => item('KEY_B', 'launchGroup', { launchGroup: { url } })), item('KEY_B', 'launchGroup', { launchGroup: { path: '/x' } }), letter('KEY_B', 'KEY_WHAT'), letter('KEY_WHAT', 'KEY_B'), item('KEY_B', 'macroGroup'), null];
   for (const b of bad) assert.deepEqual([convert([b]).refused.length, convert([b]).mappings.length], [1, 0]);
   assert.equal(convert([letter('KEY_B', 'KEY_N'), letter('KEY_B', 'KEY_C')]).refused.length, 1);
-  assert.deepEqual(convert(undefined), { mappings: [], refused: [] });
-  assert.deepEqual(convert([letter('KEY_B', 'KEY_B')]), { mappings: [], refused: [] });
+  assert.deepEqual(convert(undefined), { mappings: [], refused: [], turbos: [] });
+  assert.deepEqual(convert([letter('KEY_B', 'KEY_B')]), { mappings: [], refused: [], turbos: [] });
+});
+test('turbo, mouse, text, web, Mac shortcuts and Hypershift', () => {
+  const { mappings: m, turbos, refused } = convert([letter('KEY_B', 'KEY_N', { modifiers: ['KEY_LEFT_SHIFT'], turboMode: { isTurbo: true, keysPerSecond: 7 } }),
+    item('KEY_C', 'mouseGroup', { mouseGroup: { mouseAssignment: 'Menu' } }), item('KEY_D', 'textBlockGroup', { textBlockGroup: { text: 'é "x"' } }),
+    item('KEY_E', 'launchGroup', { launchGroup: { url: 'https://example.org/a?b=1' } }), item('KEY_F', 'win8ShortcutsGroup', { win8ShortcutsGroup: { windowsShortcutAssignment: 'CloseApp' } }),
+    item('KEY_G', 'hyperShiftGroup'), { ...letter('KEY_G', 'KEY_G'), isHyperShift: true }]);
+  assert.equal(refused.length, 0); assert.equal(turbos.length, 1);
+  assert.deepEqual(turbos[0].appEngine.events.map(e => [e.id, e.flag]), [[225, 1], [17, 1], [17, 0], [225, 0]]);
+  assert.match(turbos[0].guid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.deepEqual([m[0].output, m[1].output], [{ type: 'turbo', guid: turbos[0].guid, flag: 0, delay: 143 }, { type: 'turbo', guid: turbos[0].guid, flag: 1 }]);
+  assert.deepEqual([m[2].output, m[3].output], [{ type: 'mouse', id: 4 }, { type: 'mouse', id: 8 }]);
+  assert.deepEqual(m[4].output, { type: 'clipboard', id: 'text', text: 'é "x"' });
+  assert.equal(m[6].output.path, 'open https://example.org/a?b=1');
+  assert.deepEqual(m[8].output.outputs.map(o => o.id), [227, 4]); // Q on a French keyboard.
+  assert.deepEqual([m[10].output, m[11].output], [{ type: 'hypershift', flag: 0 }, { type: 'hypershift', flag: 1 }]);
+  assert.equal(m[12].input.hypershift, true);
+});
+test('gaming mode and Snap Tap keep the keys already changed', () => {
+  const list = [letter('KEY_A', 'KEY_N')], snap = { isEnabled: true, keyList: [{ key1: 'KEY_A', key2: 'KEY_D', id: 1 }] };
+  const only = compile({ mappings: list, snap });
+  assert.equal(only.gamemode, false); assert.deepEqual(only.mappings.map(m => [m.input.id, m.input.snaptapId, m.output.id]), [[4, 1, 17], [4, 1, 17], [7, 1, 7], [7, 1, 7]]);
+  const { mappings: m, gamemode } = compile({ mappings: list, snap, gaming: { state: 1, isWindowsKeyDisabled: true, isAltTabDisabled: true, isAltF4Disabled: true } });
+  assert.equal(gamemode, true);
+  const at = (id, flag) => m.filter(x => x.input.id === id && x.input.flag === flag);
+  for (const id of [227, 231, 101]) assert.deepEqual(at(id, 1).map(x => x.output), [{ type: 'disabled' }]);
+  assert.equal(at(4, 1).length, 1); assert.equal(at(4, 1)[0].input.snaptapId, 1);
+  assert.deepEqual(at(4, 0)[0].output.cascade.map(c => c.output), [{ type: 'disabled' }, { type: 'disabled' }, { type: 'keyboard', page: 7, id: 17, flag: 0 }]);
+  assert.equal(at(43, 1)[0].output.cascade[2].output.id, 43);
+  assert.deepEqual(compile({ gaming: { state: 0, isWindowsKeyDisabled: true }, snap: { isEnabled: false } }).mappings, []);
+});
+test('gaming mode and Snap Tap belong to a profile', async () => {
+  const storage = memory(), engine = fakeEngine(), mw = new Middleware(engine, {}, { storage, Channel });
+  const ask = (type, payload) => mw.receive({ msgName: 'userCommand', msgData: { type, payload } });
+  await ask('ON_SET_GAME_MODE', { gamingMode: { state: 2, enableInGame: true, isWindowsKeyDisabled: true } });
+  assert.equal(engine.more.gamemode, true); assert.equal(mw.current.gaming.state, 1);
+  await ask('ON_SET_SNAP_TAP', { isEnabled: true, keyList: [{ key1: 'KEY_Q', key2: 'KEY_D', id: 1, mode: 'LAST_INPUT' }], pressedKeys: [] });
+  const again = new Middleware(engine, {}, { storage, Channel });
+  assert.equal(again.current.snap.keyList[0].key1, 'KEY_Q'); assert.equal(again.current.gaming.isWindowsKeyDisabled, true);
+  await ask('ON_ADD_PROFILE', { newProfile: { guid: '00000000-0000-4000-8000-000000000001', name: 'Vide' } });
+  assert.deepEqual([engine.puts.at(-1), engine.more.gamemode], [[], false]);
 });
 test('middleware saves, restores, and goes back when refused', async () => {
   Channel.sent = [];
   const storage = memory(), engine = fakeEngine(), one = new Middleware(engine, {}, { storage, Channel });
   one.receive({ msgName: 'uiRequest', msgData: 'runtimeData' });
-  assert.deepEqual(Channel.sent[0].msgData.map(x => x.type), ['device/editionLayoutId', 'device/productName', 'MW_SET_PROFILE_TO_UI', 'MW_SET_MAPPING_TO_UI', 'deviceSetup/setupStatus']);
+  assert.deepEqual(Channel.sent[0].msgData.map(x => x.type), ['device/editionLayoutId', 'device/productName', 'MW_SET_PROFILE_TO_UI', 'MW_SET_MAPPING_TO_UI', 'MW_INIT_SNAP_TAP', 'GAME_MODE_INFO', 'deviceSetup/setupStatus']);
   const list = [letter('KEY_B', 'KEY_N')];
   await one.receive({ msgName: 'userCommand', msgData: { type: 'ON_SET_KEYMAPPING', payload: { mappingList: list } } });
   assert.equal(engine.puts.length, 1);
-  await one.save([...list, item('KEY_C', 'macroGroup')]);
+  await one.save({ mappings: [...list, item('KEY_C', 'macroGroup')] });
   assert.equal(engine.puts.length, 1); assert.deepEqual(one.list, list);
   await one.receive({ chromaxRecording: true }); assert.equal(engine.paused, 1);
   await one.receive({ chromaxRecording: false }); assert.equal(engine.puts.length, 2); assert.deepEqual(engine.puts[1], engine.puts[0]);
   const again = fakeEngine(), two = new Middleware(again, {}, { storage, Channel });
   await two.restore(); assert.equal(again.puts[0].length, 2);
   const broken = new Middleware(fakeEngine(false), {}, { storage, Channel });
-  await broken.save([letter('KEY_C', 'KEY_V')]); assert.deepEqual(broken.list, list);
+  await broken.save({ mappings: [letter('KEY_C', 'KEY_V')] }); assert.deepEqual(broken.list, list);
   assert.deepEqual(new Middleware(engine, {}, { storage: memory({ 'chromax-542-mappings': '{oops' }), Channel }).list, []);
 });
 test('profiles', async () => {
@@ -64,7 +105,8 @@ test('profiles', async () => {
   await ask('ON_SET_KEYMAPPING', { mappingList: [] });
   assert.deepEqual(mw.profiles.map(p => p.mappings.length), [1, 0, 0]);
   await ask('ON_RENAME_PROFILE', { newName: ' Bureau ', renameProfileGUID: g(2) });
-  assert.deepEqual(new Middleware(engine, {}, { storage, Channel }).current, { guid: g(2), name: 'Bureau', mappings: [] });
+  const { guid, name, mappings } = new Middleware(engine, {}, { storage, Channel }).current;
+  assert.deepEqual([guid, name, mappings], [g(2), 'Bureau', []]);
   await ask('ON_DELETE_PROFILE', { deletedGUID: g(2), newSelectedProfileGUID: first });
   assert.equal(mw.selected, first); assert.equal(engine.puts.at(-1).length, 2);
   await ask('ON_RESET_PROFILE', { profileGuid: first }); assert.deepEqual(mw.list, []);

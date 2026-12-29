@@ -7,7 +7,23 @@ Deux vitrines au choix, dans un onglet de Synapse :
 
 Un bouton en haut de chaque vitrine passe à l'autre, et le choix est retenu. Le Helper demande au moteur Razer d'ouvrir la vitrine en onglet ; si l'onglet ne s'ouvre pas en 15 s, elle s'ouvre dans une fenêtre.
 
-**État au 29/12/2026 :** la vitrine ChromaX est confirmée par Erwin sur le vrai clavier, avec B et N inversés. La vitrine Windows l'est aussi : B et N inversés depuis la page de Razer, dans un onglet de Synapse. Raccourcis, touches multimédia et touches désactivées ne sont vérifiés qu'avec un faux moteur. Les profils (ajouter, choisir, renommer, dupliquer, réinitialiser, supprimer) marchent avec un faux moteur, essai sur le Mac à faire. Restent à faire : macros, Hypershift, mode Gaming, Turbo, et la marche en même temps que le Helper RGB. Les réglages sans effet sur Mac sont masqués, sauf la case Turbo, qui est refusée avec un message.
+**État au 29/12/2026 :** les deux vitrines sont confirmées par Erwin sur le vrai clavier, avec B et N inversés, dans un onglet de Synapse. La marche en même temps que les couleurs et les profils le sont aussi. Le reste du tableau n'est vérifié qu'avec un faux moteur, essai sur le Mac à faire.
+
+| Option de la page Windows | Sur Mac |
+|---|---|
+| Touche, raccourci, multimédia, désactiver, profils | Oui |
+| Turbo (1 à 20 par seconde) | Oui, pour une touche, un raccourci ou un clic |
+| Fonction souris | Oui |
+| Hypershift | Oui, après avoir choisi une touche Hypershift. La touche Fn d'origine n'est pas prise en charge. |
+| Texte, site web | Oui. Une adresse avec `&` est refusée : le moteur pourrait la passer à un shell. |
+| Raccourcis Windows | Remplacés par leurs équivalents Mac ; ceux qui n'en ont pas sont masqués |
+| Mode Gaming | Oui, avec Cmd au lieu de Windows, Cmd + Tab et Cmd + Q. « En jeu uniquement » est masqué : aucune détection des jeux ici. |
+| Snap Tap | Oui |
+| Macros, lancer un programme, changer de profil par une touche | Pas encore |
+| Propriétés du clavier Windows | Sans équivalent |
+| Éclairage | Dans Chroma Studio |
+
+Le Turbo remplace la liste de séquences du moteur, commune à tous les périphériques Razer : un Turbo réglé sur un autre périphérique peut cesser de marcher jusqu'à la réouverture de sa page.
 
 Méthode expliquée pas à pas : [Ouvrir un onglet ChromaX dans Synapse](../../../Wiki/14-onglet-synapse.md).
 
@@ -41,7 +57,7 @@ python3 combined.py --check
 python3 combined.py
 ```
 
-Les couleurs démarrent toujours en premier. La vitrine attend leur « PRET », puis ouvre son onglet sans prendre le focus. À l'arrêt, les touches reviennent à la normale avant la libération du clavier. Si les couleurs ne démarrent pas, la vitrine ne s'ouvre pas : utiliser alors `showcase.py`. **Vérifié avec un faux clavier seulement, pas encore sur le Mac.** Rien n'est installé dans le service des couleurs.
+Les couleurs démarrent toujours en premier. La vitrine attend leur « PRET », puis ouvre son onglet sans prendre le focus. À l'arrêt, les touches reviennent à la normale avant la libération du clavier. Si les couleurs ne démarrent pas, la vitrine ne s'ouvre pas : utiliser alors `showcase.py`. Confirmé sur le vrai clavier le 29/12/2026. Rien n'est installé dans le service des couleurs.
 
 ## Comment la page Windows fonctionne sur Mac
 

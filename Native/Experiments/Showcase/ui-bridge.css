@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Hides what this version cannot do on a Mac. */
-.keymap-component .action-wrapper:not(.DEFAULT):not(.KEYBOARD_FUNCTION):not(.MULTIMEDIA):not(.DISABLE){display:none!important}
+.keymap-component .action-wrapper:is(.MACRO,.INTERDEVICE,.SWITCH_PROFILE,.SWITCH_LIGHTING,.DEVICE_BRIGHTNESS){display:none!important}
 #chromax-notice{position:fixed;z-index:100000;left:50%;bottom:28px;transform:translateX(-50%);max-width:80vw;padding:10px 18px;border-radius:4px;background:#111;color:#e6e6e6;font:14px/1.45 Roboto,-apple-system,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}
 #chromax-notice.good{opacity:1;border:1px solid #44d62c}#chromax-notice.bad{opacity:1;border:1px solid #ff6b5e}
-.toolbar>.right>*,#profileActionOptions>:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(8)),.navs-wrapper .nav:nth-child(n+2),.hyper-wrapper,.hyper-wrapper+div,.body-widgets .widget-col{display:none!important}
+.toolbar>.right>*,#profileActionOptions>:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(8)),.navs-wrapper .nav:nth-child(n+2),.body-widgets .col-right,.chromax-off{display:none!important}
 #chromax-other{position:fixed;z-index:9000;top:6px;right:16px;padding:5px 12px;border:1px solid #555;border-radius:4px;background:transparent;color:#ccc;font:13px Roboto,-apple-system,sans-serif;cursor:pointer}
 #chromax-other:hover,#chromax-other:focus-visible{border-color:#44d62c;color:#fff}
-.nav-tabs>.right>*{display:none!important}.config-row{justify-content:center}.toggle-drawer{position:static!important;margin:0!important}
+.nav-tabs>.right>*{display:none!important}.config-row{width:100%;justify-content:center;align-items:center}.body-widgets .col-left{margin:0 auto}.toggle-drawer{position:static!important;margin:0!important}

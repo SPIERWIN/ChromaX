@@ -113,3 +113,11 @@ test('permissions: only an explicit refusal counts', async () => {
   assert.equal((await fake({ permission: false }).engine.missingPermissions()).length, 2);
   assert.equal((await fake({ permission: undefined }).engine.missingPermissions()).length, 0);
 });
+test('turbo sequences go first, and gaming mode stays out of the hash', async () => {
+  const sent = [], api = { doMappingEngineAction: async a => { sent.push(a); return { result: 1 }; } };
+  const engine = new Engine(api, async () => true), m = mappingsFor(5, 17);
+  assert.equal((await engine.put({ deviceContainerId: 'x' }, m, { turbos: [{ guid: 'g' }], gamemode: true })).ok, true);
+  assert.deepEqual(sent.map(a => a.payload.key), [undefined, 'synapseTurbos', 'synapse_542_x']);
+  const { gamemode, hash } = JSON.parse(sent[2].payload.value).profiles[0].appEngine;
+  assert.equal(gamemode, true); assert.equal(hash, record(m, 1).profiles[0].appEngine.hash);
+});
