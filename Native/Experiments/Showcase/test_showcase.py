@@ -116,6 +116,12 @@ class Test(unittest.TestCase):
             self.assertEqual(self.code('/lights?on=A'), 400)
             self.assertEqual(self.code('/lights?on=1', **{'Sec-Fetch-Site': 'cross-site'}), 403)
             for on in ('1', '1', '1G', 'G'): self.assertEqual(self.code('/lights?on=' + on), 200)
+            with mock.patch.object(showcase, 'BLINK', .2):
+                self.code('/lights?on=1&blink=M'); self.assertTrue(showcase.until(lambda: len(asked) >= 7, 3))
+                self.code('/lights?on='); time.sleep(.5); self.assertEqual([a['M'] for a in asked if 'M' in a][:4], [True, False, True, False])
+                self.assertFalse(any(self.state.lit.values())); self.assertEqual(self.code('/lights?on=1&blink=X'), 400)
+            asked.clear()
+            for on in ('1', '1', '1G', 'G'): self.code('/lights?on=' + on)
             self.code('/status/mapping-off'); settled(4); self.assertEqual(asked, [{'1': True}, {'G': True}, {'1': False}, {'G': False}])
             answer[:] = led.NO_PERMISSION,
             for _ in range(2): self.code('/lights?on=M')

@@ -193,7 +193,7 @@ test('choice between the two showcases', async () => {
 });
 const lamps = async run => {
   const seen = [], usual = globalThis.fetch;
-  globalThis.fetch = async path => { if (path.startsWith('/lights')) seen.push(path.split('=')[1]); return { ok: true, json: async () => null }; };
+  globalThis.fetch = async path => { if (path.startsWith('/lights')) seen.push(path.slice(path.indexOf('=') + 1)); return { ok: true, json: async () => null }; };
   try { await run(seen); } finally { globalThis.fetch = usual; }
 };
 test('Num Lock switches the keypad and its light, and the keys of the user win', () => lamps(async seen => {
@@ -307,4 +307,55 @@ test('Hypershift + F11 and F12 change the brightness of the whole keyboard', asy
   assert.equal(locked, 0); assert.ok(!seen.some(a => /open|remove/.test(a)));
   const silent = new Brightness({ doRzDeviceAction: async () => undefined }, { deviceContainerId: 'c' }, async () => {});
   assert.equal(await silent.move(true), null);
+});
+
+const recording = (more = {}) => {
+  const engine = Object.assign(fakeEngine(), { calls: [], heard: {}, mode: null }, more);
+  engine.call = async (action, payload) => { engine.calls.push(action);
+    if (action === 'startMacroRecording') { if (engine.refuse) return { ok: false, reason: 'non' }; engine.mode = payload.mode; }
+    if (action === 'stopMacroRecording') { engine.mode = null; engine.heard.macrorecordingstopped?.({}); } return { ok: true, reason: '' }; };
+  engine.api = { response: (name, f) => { engine.heard[name] = f; }, doMappingEngineAction: async ({ action }) => action === 'hasMacroRecordingStarted' ? { result: !!engine.mode } : { result: !!engine.mode, mode: engine.mode } };
+  engine.type = (...items) => engine.heard.macroitem({ macroItem: JSON.stringify(items.map(([action, keycode, time]) => ({ action, keycode, time }))) });
+  return engine;
+};
+const FLY = { type: 'switchProfile', guid: 'c4a0a542-0000-4000-8000-000000000066' }, pick = id => ({ type: 'switchProfile', guid: 'c4a0a542-0000-4000-8000-0000000001' + id.toString(16).padStart(2, '0') });
+test('steps of a recorded macro', async () => {
+  const { steps, USB } = await import('./recorder.mjs');
+  assert.deepEqual([USB.get(0), USB.get(29), USB.get(42), USB.get(41), USB.get(126), USB.get(65), USB.get(54)], [4, 39, 49, 51, 82, 99, 231]);
+  assert.equal(USB.size, 105);
+  assert.deepEqual(steps([['keyup', 36, 0], ['keydown', 11, 900000], ['keydown', 11, 400000], ['mousemove', undefined, 50000], ['keyup', 11, 50400], ['keydown', 999, 2000], ['keydown', 45, 3000]].map(([action, keycode, time]) => ({ action, keycode, time }))),
+    [{ key: 'KEY_B', down: true }, { ms: 500 }, { key: 'KEY_B', down: false }, { ms: 5 }, { key: 'KEY_N', down: true }]);
+});
+test('Hypershift + F9 records a macro, then gives it to the next key', () => lamps(async seen => {
+  const engine = recording(), storage = memory(), mw = new Middleware(engine, {}, { storage, Channel, locks: true });
+  await mw.save({ mappings: [letter('KEY_B', 'KEY_N')] });
+  await engine.onAction(FLY); assert.equal(engine.mode, 'kOTFM'); assert.equal(seen.at(-1), '1M');
+  const last = () => engine.puts.at(-1), of = (id, h = false) => last().filter(m => m.input.id === id && m.input.hypershift === h);
+  assert.deepEqual([of(5).length, of(66, true).length], [0, 2]); // Its own letter, and the way to stop.
+  engine.type(['keydown', 11, 0], ['keyup', 11, 80000]);
+  await engine.onAction(FLY); assert.equal(engine.mode, null); assert.equal(seen.at(-1), '1&blink=M');
+  assert.deepEqual(of(4).map(m => m.output.type), ['disable', 'switchProfile']); assert.equal(of(225).length, 0);
+  await engine.onAction(pick(5)); assert.equal(seen.at(-1), '1');
+  assert.deepEqual(mw.macros[0].events.map(e => e.ms ?? [e.key, e.down, e.label]), [['KEY_B', true, 'B'], 80, ['KEY_B', false, 'B']]);
+  assert.deepEqual(of(5).map(m => m.output.type), ['macro', 'disabled']); assert.equal(of(4).length, 0); assert.equal(mw.list.length, 1);
+  assert.equal(new Middleware(engine, {}, { storage, Channel, locks: true }).macros.length, 1); mw.close();
+}));
+test('a macro on the fly given up leaves the keys as they were', () => lamps(async seen => {
+  const engine = recording(), mw = new Middleware(engine, {}, { storage: memory(), Channel, locks: true }), keys = () => engine.puts.at(-1);
+  await mw.restore(); const usual = keys();
+  const same = () => { assert.deepEqual(keys(), usual); assert.deepEqual([engine.mode, mw.fly, mw.macros.length, seen.at(-1)], [null, null, 0, '1']); };
+  await engine.onAction(FLY); await engine.onAction(FLY); same(); // Nothing typed.
+  for (const end of [pick(41), FLY]) { await engine.onAction(FLY); engine.type(['keydown', 11, 0]); await engine.onAction(FLY); await engine.onAction(end); same(); }
+  await engine.onAction(FLY); engine.mode = null; engine.heard.macrorecordingstopped({}); await mw.queue; same(); // By the MACRO tab.
+  await engine.onAction(FLY); await engine.onClear(); assert.equal(engine.mode, null); await mw.ground('x'); same(); // ChromaX stops.
+  await engine.onAction(FLY); await mw.record(true); assert.equal(engine.mode, null); await mw.record(false); same();
+  engine.refuse = true; await engine.onAction(FLY); same(); engine.refuse = false;
+  engine.calls = []; engine.mode = 'kSoftware'; await engine.onAction(FLY); assert.equal(engine.mode, 'kSoftware'); assert.deepEqual(engine.calls, []); engine.mode = null; same();
+  mw.close();
+}));
+test('a recording left by a lost page is stopped by the next one, never that of the MACRO tab', async () => {
+  for (const [mode, after] of [['kOTFM', null], ['kSoftware', 'kSoftware']]) {
+    const engine = recording({ mode }), mw = new Middleware(engine, {}, { storage: memory({ 'chromax-542-recording': '1' }), Channel });
+    await mw.restore(); assert.equal(engine.mode, after); mw.close();
+  }
 });

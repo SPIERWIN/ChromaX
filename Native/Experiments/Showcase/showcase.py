@@ -11,7 +11,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent/'SameRuntime'))
 import led, razer_macros, relay, runtime
 from runtime import log
-FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'brightness.mjs', 'numpad.mjs', 'lights.mjs', 'lights-card.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'macro-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
+FILES = {'/': 'landing.html', '/helper': 'landing.html', '/vitrine.mjs': 'landing.mjs', **{'/' + n: n for n in ('landing.mjs', 'helper.mjs', 'engine.mjs', 'hash.mjs', 'convert.mjs', 'middleware.mjs', 'brightness.mjs', 'recorder.mjs', 'numpad.mjs', 'lights.mjs', 'lights-card.mjs', 'ui-bridge.js', 'ui-bridge.css', 'panels.mjs', 'razer-tab.mjs', 'macro-tab.mjs', 'keyboard.mjs', 'showcase.html', 'showcase.css', 'showcase.mjs')}}
 KINDS = {'.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8'}
 STATUS = {
     'host-ready': 'page du Helper chargée dans le moteur Razer',
@@ -32,6 +32,7 @@ STATUS = {
     'mapping-unsupported': 'fonction absente de cette version, clavier inchangé',
     'mapping-off': 'changement de touche annulé',
     'numpad-refused': 'le moteur refuse les touches Ver. Num et Arrêt défil; le reste du clavier est inchangé',
+    'recording-refused': 'macro à la volée: enregistrement refusé par le moteur',
     'brightness-refused': "luminosité: le clavier n'a pas confirmé la commande",
     'undo-refused': 'ANNULATION REFUSEE: quitter Synapse',
 }
@@ -43,6 +44,7 @@ LIGHT_FAILURES = {
     led.MISSING: 'VOYANTS: programme ChromaX LED absent; relancer install.py',
 }
 RETRY = 15
+BLINK = .6
 # Seconds after the colours without the helper page, before the log says that the keys are not changed.
 SILENT = 60
 # Seconds between two looks at the permission: soon while it is missing, so that ChromaX shows the change by itself.
@@ -66,22 +68,22 @@ class State:
         self.recording = razer_macros.Recording() if mode == 'windows' else None
         self.seen = set(); self.lock = threading.Lock()
 
-    def shine(self, on):
-        """Lights these ones, and puts out those that ChromaX had lit."""
+    def shine(self, on, blink=''):
+        """Lights these ones, makes the others blink, and puts out those that ChromaX had lit."""
         # In order, on its own thread: macOS may show its permission request meanwhile.
         with self.lock:
             if not self.queue:
                 self.queue = queue.SimpleQueue()
                 threading.Thread(target=self.shine_all, args=(self.queue, ), daemon=True).start()
-        self.queue.put(frozenset(on))
+        self.queue.put((frozenset(on), frozenset(blink)))
 
     def shine_all(self, wishes):
-        on = frozenset()
+        on = blink = now = frozenset()
         while True:
             # Once allowed in the settings of macOS, the lights come on by themselves.
-            try: on = wishes.get(timeout=RETRY if self.dark == led.NO_PERMISSION else None)
-            except queue.Empty: pass
-            self.shine_one(on)
+            try: on, blink = wishes.get(timeout=RETRY if self.dark == led.NO_PERMISSION else BLINK if blink else None); now = on | blink
+            except queue.Empty: now = on if now & blink else on | blink
+            self.shine_one(now)
 
     def shine_one(self, on):
         # A light never used is never touched, and macOS asks for nothing.
@@ -154,9 +156,9 @@ def handler(state):
                 found = relay.fetch(path)
                 return self.reply(200, *found, policy=relay.POLICY) if found else self.reply(404)
             if path == '/lights':
-                on = query.get('on', [''])[0]
-                if not set(on) <= set(led.LIGHTS): return self.reply(400)
-                if not state.stopping: state.shine(on)
+                on, blink = (query.get(name, [''])[0] for name in ('on', 'blink'))
+                if not set(on + blink) <= set(led.LIGHTS): return self.reply(400)
+                if not state.stopping: state.shine(on, blink)
                 return self.reply(200, b'OK')
             if path == '/lights/settings': return self.reply(200 if led.open_settings() else 500)
             if path == '/apps': return self.reply(200, json.dumps(applications()).encode(), 'application/json')

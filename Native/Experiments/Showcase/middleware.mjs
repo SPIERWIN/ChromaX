@@ -3,7 +3,9 @@
 // Runs in the helper window, so the keys stay changed when the showcase tab is closed.
 import { compile, HID } from './convert.mjs';
 import { Brightness } from './brightness.mjs';
-import { withLocks, BRIGHTER, DARKER, GAMING, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
+import { keyOf } from './keyboard.mjs';
+import { NAMES, Recorder } from './recorder.mjs';
+import { withLocks, picked, picking, FLY, BRIGHTER, DARKER, GAMING, NUM_LOCK, SCROLL_LOCK } from './numpad.mjs';
 import { cleanLights, lit, WORDS } from './lights.mjs';
 import { report, razerMacros, shine } from './helper.mjs';
 const GUID = 'c4a0a542-0000-4000-8000-000000000542', STORE = 'chromax-542-profiles', OLD_STORE = 'chromax-542-mappings', MACROS = 'chromax-542-macros', RAZER = 'chromax-542-razer-macros', LIGHTS = 'chromax-542-lights';
@@ -32,6 +34,8 @@ const cleanMacro = m => {
   for (const one of [...down.values()].reverse()) events.push({ ms: 10 }, { ...one, down: false });
   return events.some(e => e.key) ? { guid: m.guid, name: cleanName(m.name), events } : null;
 };
+// A recording left alone, or a macro that waits for its key, ends by itself.
+const PATIENCE = 120000;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
 export class Middleware {
@@ -39,6 +43,11 @@ export class Middleware {
     this.locks = locks; this.arrows = false; this.scroll = false; this.caps = null; this.native = false; // The keypad always starts with digits.
     this.engine = engine; this.device = device; this.storage = storage; this.queue = Promise.resolve();
     this.brightness = new Brightness(engine.api, device);
+    // Macro on the fly: null, 'record', then 'pick' while its key is chosen.
+    this.fly = null; this.recorder = new Recorder(engine, storage);
+    this.recorder.onKey = () => this.patience();
+    this.recorder.onLost = () => this.ground("Enregistrement interrompu par Synapse. Aucune macro n'a été gardée.");
+    engine.onClear = () => this.recorder.stop();
     this.inbox = new Channel(CHANNEL('mw')); this.outbox = new Channel(CHANNEL('ui'));
     this.load();
     engine.onAction = action => this.act(action);
@@ -108,7 +117,7 @@ export class Middleware {
   // Which lights must be on, after what is really going on.
   get lit() {
     return !this.locks ? [] : lit(this.lights, { digits: !this.arrows, arrows: this.arrows, scroll: this.scroll, gaming: !!this.current.gaming.state,
-      recording: !!this.recording || this.native, profile: this.selected !== this.profiles[0].guid });
+      recording: !!this.recording || this.native || !!this.fly, profile: this.selected !== this.profiles[0].guid });
   }
   showLights() { this.outbox.postMessage({ chromaxLights: { ...this.lights, own: !!this.current.lights, profile: { guid: this.selected, name: this.current.name }, lit: this.lit, caps: this.caps, ready: this.locks } }); }
   async saveLights(wanted) {
@@ -129,7 +138,9 @@ export class Middleware {
   }
   async shine() {
     this.showLights();
-    if (this.locks) await shine(this.lit);
+    if (!this.locks) return;
+    const blink = this.fly === 'pick' ? this.lit.filter(l => this.lights.roles[l] === 'recording') : [];
+    await shine(this.lit.filter(l => !blink.includes(l)), blink);
   }
   // What the helper saw on this Mac: Caps Lock, null when unknown, and a macro being recorded in Razer's own tab.
   async saw({ caps = null, recording = false }) {
@@ -181,6 +192,8 @@ export class Middleware {
     if (action?.type === 'switchProfile' && action.guid === SCROLL_LOCK) return this.toggleScroll();
     if (action?.type === 'switchProfile' && action.guid === GAMING) return this.toggleGaming();
     if (action?.type === 'switchProfile' && [BRIGHTER, DARKER].includes(action.guid)) return this.moveBrightness(action.guid === BRIGHTER);
+    if (action?.type === 'switchProfile' && action.guid === FLY) return this.nextFly();
+    if (action?.type === 'switchProfile' && picked(action.guid) !== null) return this.choose(picked(action.guid));
     const at = this.profiles.findIndex(p => p.guid === this.selected), many = this.profiles.length;
     const to = action?.type === 'switchProfile' ? this.profiles.findIndex(p => p.guid === action.guid)
       : action?.type === 'navigateProfile' ? { NextProfile: at + 1, PreviousProfile: at - 1, CycleUp: (at + 1) % many, CycleDown: (at + many - 1) % many }[action.name] : -1;
@@ -208,6 +221,71 @@ export class Middleware {
     const run = this.queue.then(async () => {
       if (this.lights.key === 'light') { this.scroll = !this.scroll; return this.shine(); }
       if (this.lights.key === 'gaming') await this.turnGaming();
+    });
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  // Hypershift + F9 was pressed: records, then waits for the key that will play the macro, then gives up.
+  nextFly() {
+    const run = this.queue.then(async () => {
+      if (!this.locks || this.recording) return;
+      if (this.fly === 'pick') return this.land('Macro à la volée annulée.');
+      if (this.fly === 'record') {
+        this.made = await this.recorder.stop();
+        if (!this.made.some(e => e.key)) return this.land("Aucune touche enregistrée. Aucune macro n'a été gardée.");
+        if (await this.step('pick')) this.notice('Macro enregistrée. Appuie sur la touche qui la jouera, ou sur Échap pour annuler.');
+        return;
+      }
+      // The keys write their own letter meanwhile, and Hypershift + F9 stays there to stop.
+      if (!await this.step('record')) return;
+      const why = await this.recorder.start();
+      if (!why) return this.notice('Macro à la volée : tape-la, puis Hypershift + F9 pour finir.');
+      if (why !== 'busy') await report('recording-refused', why);
+      await this.land(why === 'busy' ? "L'onglet MACRO de Synapse enregistre déjà une macro. Arrête-le d'abord." : "Le moteur de Razer a refusé d'enregistrer.", false);
+    });
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  async step(step) {
+    this.fly = step;
+    const result = await this.put(this.current);
+    if (!result.ok) { await this.recorder.stop(); this.fly = null; this.made = null; clearTimeout(this.waiting); await this.shine(); this.failed(result); return false; }
+    this.patience(); await this.shine();
+    return true;
+  }
+  patience() {
+    clearTimeout(this.waiting);
+    this.waiting = setTimeout(() => this.ground("Macro à la volée abandonnée : rien depuis deux minutes."), PATIENCE);
+  }
+  ground(text) {
+    const run = this.queue.then(() => this.fly ? this.land(text) : undefined);
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  // The keys come back as they were.
+  async land(text, good = true) {
+    clearTimeout(this.waiting); await this.recorder.stop(); this.fly = null; this.made = null;
+    const result = await this.put(this.current);
+    await this.shine();
+    if (!result.ok) return this.failed(result);
+    this.notice(text, good);
+  }
+  // The key that will play the macro.
+  choose(id) {
+    const run = this.queue.then(async () => {
+      if (this.fly !== 'pick') return;
+      const inputID = NAMES.get(id), label = keyOf(id)?.label ?? inputID, guid = crypto.randomUUID();
+      if (id === HID.get('KEY_ESC') || !inputID) return this.land('Macro à la volée annulée.');
+      if (this.macros.length >= 100) return this.land("Il y a déjà 100 macros. Supprimes-en une dans l'éditeur ChromaX.", false);
+      const before = this.macros, at = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const made = cleanMacro({ guid, name: `À la volée ${at}, touche ${label}`, events: this.made.map(e => e.key ? { ...e, label: keyOf(HID.get(e.key))?.label } : e) });
+      clearTimeout(this.waiting); this.fly = null; this.made = null; this.macros = [...before, made];
+      await this.save({ mappings: [...this.list.filter(m => m.isHyperShift || HID.get(m.inputID) !== id),
+        { inputType: 'KeyInput', isHyperShift: false, inputID, outputType: 'macroGroup', macroGroup: { guid, name: made.name, macroPlaybackOption: 'Once' } }] });
+      if (!this.list.some(m => m.macroGroup?.guid === guid)) { this.macros = before; await this.put(this.current); return this.shine(); }
+      this.storage.setItem(MACROS, JSON.stringify(this.macros));
+      this.send(...this.profile()); this.own(); this.showMacros();
+      this.notice(`Macro prête : la touche ${label} la joue.`);
     });
     this.queue = run.catch(() => {});
     return run;
@@ -284,6 +362,7 @@ export class Middleware {
   compile(profile) {
     const macros = [...this.macros, ...this.razer.macros], known = new Set(macros.map(m => m.guid));
     const made = compile({ ...profile, mappings: profile.mappings?.filter(m => m?.outputType !== 'macroGroup' || !m.macroGroup?.guid || known.has(m.macroGroup.guid)) }, macros);
+    if (this.fly) return { ...withLocks(this.fly === 'pick' ? picking(HID.values()) : { mappings: [] }, { arrows: this.arrows }), refused: made.refused, own: made.mappings.length, numpad: true, locks: false };
     return { ...(this.locks ? withLocks(made, { arrows: this.arrows, scroll: (profile.lights ?? this.common).key !== 'none' }) : made), own: made.mappings.length };
   }
   async put(profile, { mappings, refused, own, numpad, locks, ...more } = this.compile(profile)) {
@@ -301,6 +380,7 @@ export class Middleware {
   }
   // The page is waiting for a key: the keys write their own letter until it has one.
   async record(on) {
+    if (on && this.fly) await this.ground('Macro à la volée annulée.');
     clearTimeout(this.timer); this.recording = on; await this.shine();
     if (!this.compile(this.current).mappings.length) return;
     if (!on) return void await this.put(this.current);
@@ -333,6 +413,7 @@ export class Middleware {
   }
   // Puts back the keys saved last time.
   async restore() {
+    await this.recorder.recover();
     this.take(await razerMacros());
     const made = this.compile(this.current);
     if (made.own) return void await this.save({});
@@ -341,5 +422,5 @@ export class Middleware {
     if (!result.ok) return this.failed(result);
     await this.shine();
   }
-  close() { this.engine.onAction = null; clearTimeout(this.timer); this.inbox.close(); this.outbox.close(); }
+  close() { this.engine.onAction = this.engine.onClear = null; clearTimeout(this.timer); clearTimeout(this.waiting); this.inbox.close(); this.outbox.close(); }
 }
