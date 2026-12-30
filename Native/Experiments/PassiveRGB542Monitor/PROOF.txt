@@ -1,0 +1,4 @@
+Original source-only monitor, revised causal freshness: 38/38 neutral tests PASS.
+20 new tests exercise duplicate freshness, causal order, cutoff, generations and clocks.
+No vendor process started; no logs, device, network, profile, credentials or hardware I/O accessed by the suite.
+No deployment.
