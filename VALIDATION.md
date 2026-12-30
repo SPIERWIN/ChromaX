@@ -1,3 +1,24 @@
+# ChromaX · Périmètre de validation du pilote Mac
+
+**Matériel de référence** — Ornata Chroma original AZERTY, RZ03-0204, USB `1532:021E`, modèle 542. Mac Apple silicon, macOS 27.3, Synapse et Chroma 0.8.11, App Engine 4.4.25.194.
+
+| Fonction | Ce qui est établi | Limite de la preuve |
+|---|---|---|
+| Studio et LED | Clavier AZERTY complet visible dans Chroma Studio officiel et changements de couleur synchronisés sur le clavier physique pendant la même session. | Observation en cours de session. La version active et l’ordre de démarrage ne sont pas établis pour cette observation. |
+| [Démarrage du pilote](https://github.com/SPIERWIN/ChromaX/pull/21) | 9 démarrages réussis sur 9 avec Synapse en premier, dont un redémarrage du Mac. 0 sur 2 avec Chroma en premier. | Plusieurs révisions sur un même Mac. La réaction physique n’a pas été vérifiée à chaque démarrage. |
+| [Vitrines](https://github.com/SPIERWIN/ChromaX/pull/22) | Réattribution et restauration de touches sur le matériel réel. Macros ChromaX et Synapse rapportées dans la vitrine. | Le fonctionnement du configurateur ne suffit pas à valider la fiche du constructeur, la sélection dans MACRO ou les associations de jeux. |
+| [Compagnon](https://github.com/SPIERWIN/ChromaX/pull/23) et [correctifs 0.6.2](https://github.com/SPIERWIN/ChromaX/pull/25) | Onglet et choix des vitrines observés. Retour de l’onglet et gestion des ouvertures successives intégrés au code. | Reprise après redémarrage complet avec la 0.6.2 identifiée à confirmer. |
+| [Pavé, voyants et commandes Fn](https://github.com/SPIERWIN/ChromaX/pull/24) | Ver. Num, voyants, son, lecture, Fn + F9, affectation Fn + F8, Gaming et luminosité rapportés sur le clavier. | Fn + Pause, variantes de disposition et autres modèles à vérifier. |
+| [Moniteur passif](Native/Experiments/PassiveRGB542Monitor/README.md) | Tests sur événements synthétiques. | Aucun verdict matériel ne peut être tiré de ces tests seuls. |
+
+**Distribution** — le paquet utilisateur, sa désinstallation et le fonctionnement sur d’autres Mac restent à qualifier. Pour une nouvelle version, remplissez une [matrice de fiabilité](Wiki/16-matrice-fiabilite.md) distincte. Un résultat sur une autre révision ne remplit pas automatiquement cette matrice.
+
+## Archives du portage local
+
+Les résultats ci-dessous conservent leur périmètre d’origine. Pour les instructions utilisateur, consultez le [guide du pilote](GUIDE-details.md).
+
+---
+
 # Validation de la bêta 1.2 (preuves de l’alpha et du cache expérimental) (23 décembre 2026)
 
 | Contrôle | Résultat |

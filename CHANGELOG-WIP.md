@@ -1,4 +1,6 @@
-# En chantier — prochaine release
+# Travaux préparatoires du portage local
+
+Ces notes techniques ont un périmètre distinct du compagnon. Pour le pilote Mac, voir les [versions du compagnon](Native/Experiments/Companion/VERSIONS.md), le [guide utilisateur](GUIDE-details.md) et les [limites de validation](VALIDATION.md).
 
 - Helper SameRuntime : lancement secondaire attendu 120 s au lieu de 15 s, demande précoce de la page reprise après validation, une seule nouvelle tentative avant toute autorisation matérielle. Moteur ouvert par Chroma : non pris en charge, signalé dans le journal ; service lié au Python d'Apple. Neuf démarrages réels réussis, dont un après redémarrage, sur une machine, moteur ouvert par Synapse (issue 18).
 

@@ -31,12 +31,12 @@ Bridge/source/librazermacos/razerchromacommon.c	Source ou licence de dépendance
 Bridge/source/librazermacos/razercommon.c	Source ou licence de dépendance librazermacos GPL-2.0	514c0314b88fc7da6a174eec4bab2dc25414c6e3fcc64c427829f784ead327c2
 Bridge/source/ornata-grid.c	Helper physique ou dessin de badges (C/Swift)	2c5c0036912a62ec94dad36f0adae3b5283d8cab5277f3b17825cd6061a634cf
 Bridge/source/ornata-matrix.c	Helper physique ou dessin de badges (C/Swift)	b88fc589f4692ae4b89e11b8db167677556c0fd933d30915061d6632ea92895a
-CHANGELOG-WIP.md	Source, test ou documentation du portage	adc45a3cad5ea0b8f381e8f5407171cc339dc671e004d4c7a08797f63b40f3c8
-CHANGELOG.md	Notes de version	612c1b14bbf8353ccf6594ffee5888f74bc3444b5856bdbc24efbc181bf0f6cd
+CHANGELOG-WIP.md	Source, test ou documentation du portage	2aa2323df66e7b8ee5bc4fb6605c868a015fa82de8f1893c4b73fcd52ed9414a
+CHANGELOG.md	Notes de version	c4ca4989d60b097bbb953812e3bada22c469511dad50980aa604e50278e35474
 CONTRIBUTING.md	Contribution, registre ou documentation	e99708899945c9756c236a3e6704b1c538089b17c6acc3cf5eca1e327edb7f0c
 Désactiver Ornata Chroma.command	Guide, lanceur, notice ou validation de distribution	52587748e712da58b533515c140ef50f587effdb44b9fc815d2a3ca5f8bc4e8e
-GUIDE-details.md	Guide, lanceur, notice ou validation de distribution	92614f7b39c27595f05ebbafb85c95324f0e38b9dfa953cc19ffe2bcb64ba8ad
-Guide.html	Guide, lanceur, notice ou validation de distribution	205d7d572b4dea04379f9bd52d7ba7e293b327017ac254cd51f739645b5b88cc
+GUIDE-details.md	Guide utilisateur pas à pas pour le pilote Mac	53abaee988187d864a3b9ed912c23869a74100ee675738c244d2ff799dba2969
+Guide.html	Guide utilisateur hors ligne et imprimable	c46082c4afb9a45035e5673f292a85905b011d0a6f319c96bed0723ce637f4b2
 Installer Ornata - choisir.command	Lanceur double-clic du menu multi-mode	6cf40b4ecc8e2000c41bf924e5990e7b4d03779256b0f5666b145f15d00cfdf0
 Installer Ornata Chroma.command	Guide, lanceur, notice ou validation de distribution	0ed7298f9b09386b77a646337a4e7e9526fb3e055557092e03606beea300bb0e
 NOTICE.md	Guide, lanceur, notice ou validation de distribution	205612a95aa97df1fc78901c1949496d054376c28b74951e819555d232b381aa
@@ -96,8 +96,8 @@ Native/runtime.py	Chargeur stable et cycle de profil	5a3bb1a604355684dd51b859c57
 Native/setup_launch.py	Préflight et création du lanceur	89004307437f5bcaaa4abdf02a12f8b4630bda1140b7875b70da356f0be436b7
 Native/test_install_picker.py	Tests synthétiques du menu et des gardes	0d3f8c69e7e570df341bdaeb24083430b6720a95ccfaea596f185fc4ef047496
 Native/test_recovery.py	Test de récupération synthétique	a970a855001695c7bc37146e15b2b534cb26fb74dfe1203ab1de5312c0e74125
-README.md	Guide, lanceur, notice ou validation de distribution	95679d918dac43ab09fb0bfb37cf0aa2dea0e16227450d1b5bb4f49204d70f00
-VALIDATION.md	Guide, lanceur, notice ou validation de distribution	56c6060f963c08173e0941302ba95f1b48693f6d3cefefdc5ba2a5460fb39d08
+README.md	Accueil, fonctions du pilote et espace contributeurs	db3bceee743d079770b942748c554af1aa88f210791be6f25e929b8b84102c18
+VALIDATION.md	Périmètre du pilote et archives de validation	6fe9c5f1ca7ef903687f7cc8e4aab7ca5674284035416a26efdec12172a27054
 Wiki/01-architecture.md	Documentation de reprise technique	e29d6be7d1f90642e8656dd4c407ffc478f92e7ec12289a1b9b5529214d7ecb2
 Wiki/02-fichiers.md	Documentation de reprise technique	81745680195b41b0653a0b7e474f46a28099179f814a516180a0ed4afbc9c46f
 Wiki/03-cache.md	Documentation de reprise technique	fae42ab46bcf6e0b9b5946a7dcdf2839ba8a396762e3ca0e0f3fa8257a8227cf
@@ -112,7 +112,7 @@ Wiki/11-precedents-communautaires.md	Documentation et preuves techniques expurg�
 Wiki/12-meme-processus.md	Documentation et preuves techniques expurgées	2f13f6924942f3f43f7d3dc9348d7b4a3f6857fb06d0781e7a16ff647aa71a61
 Wiki/13-portage-nouveau-produit.md	Parcours contributeur et modèle de rapport	1462cca9e41782a554b1f3220f2ad5a7866db4991df8b11a96aa1edd41be6abd
 Wiki/AGENTS.md	Instructions de reprise	0f2a30932d96d6f5a093676939f4089f057c1be3816f58bc1ba2b687ecac5b53
-Wiki/README.md	Documentation de reprise technique	9d57dafc1f791714ff919f7321cd7dbdff3761e49825f081af6a2520357909c2
+Wiki/README.md	Documentation de reprise technique	c6cb2ff0412f336b99feb15f4c5e9fb8ae7e1f2b35992dd6d7d584ca0b8821ac
 Wiki/architecture-ornata.png	Schéma PNG de la voie stable	1048d90f07f8127a7487cc7177b6097aa626e3a391bd49014c23bc1130bacbde
 Wiki/architecture-ornata.svg	Schéma vectoriel de la voie stable	f1033ad20642b5ed6e492a9f5db46031cdbfbcdb2f304e9ca759a4150c4fc381
 Wiki/cinematique-complete.png	Diagramme PNG de l’installation à la LED	f304f16a0ec2332db50655d920e6c914b395a2ee6762c4cbf0aa23fba45cf56f

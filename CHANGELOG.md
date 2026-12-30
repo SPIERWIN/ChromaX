@@ -1,3 +1,17 @@
+# Versions de ChromaX
+
+Le [journal du compagnon](Native/Experiments/Companion/VERSIONS.md) suit la version affichée dans ChromaX. Les versions 1.x ci-dessous concernent le portage local. Elles ne désignent pas une mise à jour du compagnon.
+
+## Compagnon 0.6.2 · Pilote Mac
+
+- **Fenêtre Synapse** — l’onglet ChromaX revient à la réouverture. Une deuxième ouverture de Synapse ou Chroma ne retarde plus le chargement. Quitter Synapse en cours de chargement interrompt le démarrage du compagnon.
+- **Macros à la volée** — depuis 0.6.0, Fn + F9 démarre et arrête l’enregistrement. Depuis 0.6.1, une combinaison avec Fn peut déclencher une macro en gardant la touche simple disponible. Le témoin M clignote plus vite pendant le choix et « Mes macros ChromaX » donne accès à l’éditeur.
+- **Commandes du clavier** — le pilote comprend aussi les voyants personnalisables, le pavé chiffres/flèches, Hypershift, la luminosité et le mode Gaming. [Consulter les raccourcis](GUIDE-details.md#voyants).
+
+Le [guide du pilote](GUIDE-details.md) décrit les fonctions disponibles. Le [tableau de validation](VALIDATION.md) précise les limites de la configuration de référence.
+
+---
+
 # v1.3.0-rc2 — parcours contributeur
 
 - Guide Git de contribution français et orientation anglaise.
