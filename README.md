@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>macOS · Puce Apple · Projet communautaire · Version 1.0.0</strong><br>
-  <a href="https://github.com/SPIERWIN/ChromaX/releases/latest"><strong>⬇️ TÉLÉCHARGER</strong></a> &nbsp;·&nbsp;
+  <strong>macOS · Puce Apple · Projet communautaire · Version 1.0.0 (préversion)</strong><br>
+  <a href="https://github.com/SPIERWIN/ChromaX/releases"><strong>⬇️ TÉLÉCHARGER</strong></a> &nbsp;·&nbsp;
   <a href="docs/ChromaX-Guide-utilisateur-FR.pdf"><strong>📖 Guide PDF</strong></a> &nbsp;·&nbsp;
   <a href="GUIDE-details.md">Guide pas à pas</a> &nbsp;·&nbsp;
   <a href="#depannage">Dépannage</a> &nbsp;·&nbsp;
@@ -33,7 +33,7 @@ Le **Razer Ornata Chroma d'origine (RZ03-0204)** n'a jamais été pris en charge
 
 ### Avec l'installateur
 
-1. Téléchargez **ChromaX-1.0.0.dmg** depuis la [dernière version](https://github.com/SPIERWIN/ChromaX/releases/latest) et ouvrez-le.
+1. Téléchargez **ChromaX-1.0.0.dmg** depuis la [page des versions](https://github.com/SPIERWIN/ChromaX/releases) et ouvrez-le.
 2. Double-cliquez sur **Installer ChromaX**. macOS refuse la première ouverture, car le projet n'a pas de compte développeur Apple payant. Fermez le message.
 3. Ouvrez **Réglages Système → Confidentialité et sécurité**, descendez jusqu'à « Installer ChromaX » et cliquez sur **Ouvrir quand même**.
 4. Cliquez sur **Installer**. Synapse et Chroma sont fermés pendant l'installation : enregistrez votre scène avant.
@@ -65,7 +65,7 @@ Pour mettre à jour, lancez l'installateur de la nouvelle version : vos réglage
 | Ornata V2, V3, V3 X et autres modèles Razer | ❌ À porter, voir [Contribuer](#contribuer) |
 
 > [!IMPORTANT]
-> ChromaX 1.0.0 est prévu pour le **moteur Razer 4.4.25.194** (Synapse et Chroma 0.8.11). Avec une autre version, il refuse de démarrer plutôt que de risquer un mauvais réglage : le clavier tape normalement, mais les couleurs et les touches réattribuées attendent une mise à jour de ChromaX. Il a été essayé sur un seul Mac, sous macOS 27.3.1. [Ce qui a été vérifié](VALIDATION.md).
+> ChromaX 1.0.0 est prévu pour le **moteur Razer 4.4.25.194** (Synapse et Chroma 0.8.11). Avec une autre version, il refuse de démarrer plutôt que de risquer un mauvais réglage : le clavier tape normalement, mais les couleurs et les touches réattribuées attendent une mise à jour de ChromaX. La 1.0.0 est une **préversion** : elle a été essayée sur un seul Mac, sous macOS 27.3.1, et pas encore installée sur un Mac neuf. [Ce qui a été vérifié](VALIDATION.md).
 
 ## Premiers pas
 

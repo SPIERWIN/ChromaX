@@ -4,7 +4,7 @@ Le numéro de la version installée est affiché en bas de l'onglet ChromaX. Le 
 
 ## 1.0.0 — 30 décembre 2026
 
-Première version publique.
+Première version publique, proposée en préversion jusqu'à un essai sur un autre Mac.
 
 - **Installateur** : une application à double-cliquer (`.dmg`) ou une commande pour le Terminal. Il fonctionne sur un Mac neuf, sans outil à ajouter, et sait mettre à jour ou retirer ChromaX.
 - **Chroma Studio** : l'Ornata Chroma d'origine y apparaît avec ses 105 touches et ses effets.

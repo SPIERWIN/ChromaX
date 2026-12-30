@@ -5,7 +5,7 @@
 | Fonction | Constaté sur le vrai clavier | Reste à vérifier |
 |---|---|---|
 | Chroma Studio | Clavier AZERTY complet, couleurs fixes et animées visibles sur les touches | Jeux compatibles Chroma |
-| Démarrage | ChromaX prêt après l'ouverture de Synapse, puis onglet rendu quand la fenêtre est rouverte | Voir [la version publiée](https://github.com/SPIERWIN/ChromaX/releases/latest) pour l'essai de redémarrage du Mac |
+| Démarrage | ChromaX prêt après l'ouverture de Synapse, puis onglet rendu quand la fenêtre est rouverte | Voir [la version publiée](https://github.com/SPIERWIN/ChromaX/releases) pour l'essai de redémarrage du Mac |
 | Vitrines | Portage et Fait maison, bascule de l'une à l'autre, touches réattribuées puis rétablies | |
 | Fonctions des touches | Raccourcis, multimédia, souris, texte, applications, sites web, profils, Hypershift, Turbo, Snap Tap, mode Gaming, touche Windows | |
 | Macros | Enregistrées avec Fn + F9, dans l'éditeur ChromaX et dans l'onglet MACRO de Synapse | |

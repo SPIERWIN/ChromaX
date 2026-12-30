@@ -18,7 +18,7 @@ Ce guide existe aussi [en PDF illustré](docs/ChromaX-Guide-utilisateur-FR.pdf).
 <a id="installer"></a>
 ## 2. Installer ChromaX
 
-1. Téléchargez **ChromaX-1.0.0.dmg** depuis la [page des versions](https://github.com/SPIERWIN/ChromaX/releases/latest) et ouvrez-le.
+1. Téléchargez **ChromaX-1.0.0.dmg** depuis la [page des versions](https://github.com/SPIERWIN/ChromaX/releases) et ouvrez-le.
 2. Double-cliquez sur **Installer ChromaX**. macOS affiche un refus : l'application n'est pas signée par un compte développeur Apple payant. Fermez le message.
 3. Ouvrez **Réglages Système → Confidentialité et sécurité**. Tout en bas, à côté de « Installer ChromaX », cliquez sur **Ouvrir quand même** et confirmez. Aucune autre protection du Mac n'est à désactiver.
 4. Cliquez sur **Installer**. L'installateur ferme Synapse et Chroma, vérifie leur version, puis télécharge la description du clavier (3 Mo) chez Razer.
