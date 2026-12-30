@@ -145,9 +145,10 @@ async function readBackup(backup, identity) {
     try { journal = JSON.parse(await handle.readFile('utf8')); }
     catch { fail('Sauvegarde illisible.'); }
   } finally { await handle.close(); }
+  // The volume number may change when the Mac restarts: path and inode identify the folder.
   if (!sameKeys(journal, ['build', 'device', 'inode', 'origin', 'previous', 'schema', 'target'])
       || journal.schema !== 1 || journal.build !== BUILD || journal.origin !== ORIGIN
-      || Object.keys(identity).some((key) => identity[key] !== journal[key]))
+      || ['target', 'inode'].some((key) => identity[key] !== journal[key]))
     fail('La sauvegarde appartient à une autre base ou à une autre version.');
   const previous = fromBackup(journal.previous);
   if (decode(previous).some(matchesEntry)) fail('La sauvegarde contient déjà le 542 et ne prouve pas sa propriété.');

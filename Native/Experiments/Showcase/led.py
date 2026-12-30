@@ -20,15 +20,24 @@ def details():
     return {'CFBundleIdentifier': IDENTIFIER, 'CFBundleName': 'ChromaX LED', 'CFBundleExecutable': 'chromax-led', 'CFBundlePackageType': 'APPL',
             'CFBundleShortVersionString': '1', 'CFBundleVersion': '1', 'LSUIElement': True, 'ChromaXSource': hashlib.sha256(SOURCE.read_bytes()).hexdigest()}
 
-def build(app=None, run=subprocess.run):
-    """Compiles and signs it on this Mac. An unchanged one stays: a new one would have to be allowed again."""
+def build(app=None, run=subprocess.run, ready=None):
+    """Compiles and signs it on this Mac, or copies the one of the installer (ready), made from the same source.
+    An unchanged one stays: a new one would have to be allowed again."""
     app = app or APP
     try:
         if plistlib.loads((app/'Contents/Info.plist').read_bytes()) == details() and program(app).is_file(): return False
     except (OSError, ValueError): pass
     work = Path(tempfile.mkdtemp(prefix='.chromax-led-', dir=app.parent))
     try:
-        made = work/app.name; program(made).parent.mkdir(parents=True)
+        made = work/app.name
+        if ready:
+            if plistlib.loads((ready/'Contents/Info.plist').read_bytes()) != details(): raise ValueError('ChromaX LED fourni pour une autre version')
+            shutil.copytree(ready, made)
+            run(['/usr/bin/codesign', '--verify', '--strict', str(made)], check=True, timeout=120)
+            if app.exists(): os.rename(app, work/'before')
+            os.rename(made, app)
+            return True
+        program(made).parent.mkdir(parents=True)
         (made/'Contents/Info.plist').write_bytes(plistlib.dumps(details()))
         for command in (['/usr/bin/clang', '-O2', '-Wall', '-Werror', '-framework', 'IOKit', '-framework', 'CoreFoundation', '-o', str(program(made)), str(SOURCE)],
                         ['/usr/bin/codesign', '--force', '--sign', '-', '--identifier', IDENTIFIER, str(made)]):
@@ -88,5 +97,5 @@ def open_settings(run=subprocess.run):
     except (OSError, subprocess.SubprocessError): return False
 
 if __name__ == '__main__':
-    if sys.argv[1:] != ['--build']: raise SystemExit('led.py --build')
-    print('ChromaX LED construit : à autoriser une fois dans macOS.' if build() else 'ChromaX LED déjà à jour.')
+    if sys.argv[1:2] != ['--build'] or len(sys.argv) > 3: raise SystemExit('led.py --build [ChromaX LED.app]')
+    print('ChromaX LED prêt : à autoriser une fois dans macOS.' if build(ready=Path(sys.argv[2]) if sys.argv[2:] else None) else 'ChromaX LED déjà à jour.')
