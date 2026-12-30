@@ -82,10 +82,16 @@ Dans ChromaX, choisissez une vitrine, puis **Ouvrir la vitrine**. Un clic sur l'
 
 C'est la page de l'Ornata pour Windows, adaptée au Mac. Vos réglages y sont conservés et restent actifs quand la page est fermée, tant que Synapse est ouvert.
 
+![La vitrine Portage dans Synapse](docs/media/portage.png)
+
 1. Choisissez un profil en haut à gauche, ou créez-en un pour vos essais.
 2. Cliquez sur une touche du clavier dessiné, puis sur la fonction voulue.
 3. Enregistrez et essayez la touche dans TextEdit.
 4. Pour revenir en arrière, cliquez à nouveau sur la touche et choisissez la fonction par défaut.
+
+![La touche B va écrire N](docs/media/portage-touche.png)
+
+*Page et photo du clavier : Razer, adaptées au Mac par ChromaX.*
 
 | Fonction | Ce qu'elle fait |
 |---|---|
@@ -99,8 +105,6 @@ C'est la page de l'Ornata pour Windows, adaptée au Mac. Vos réglages y sont co
 | **Snap Tap** | Quand deux touches sont tenues, garde la dernière |
 
 ### Fait maison, la vitrine simple
-
-![La vitrine Fait maison : la touche B va écrire N](docs/media/fait-maison.png)
 
 1. Cliquez sur la touche à changer.
 2. Choisissez la lettre dans **Elle écrira**, et cochez **Inverser les deux touches** si besoin.

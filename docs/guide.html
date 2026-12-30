@@ -33,6 +33,7 @@ td { padding:2.2mm 3mm; border-bottom:1px solid var(--rule); vertical-align:top 
 td:first-child { color:var(--ink); font-weight:600; width:34% }
 code { display:block; padding:3mm 4mm; background:#050705; border:1px solid var(--rule); border-radius:2mm; color:var(--ink); font:8.4pt/1.5 "SF Mono",Menlo,"DejaVu Sans Mono",monospace; overflow-wrap:anywhere }
 img { display:block; width:100%; border-radius:2.4mm; border:1px solid var(--rule); margin:0 0 5mm }
+.credit { font-size:8pt; margin-bottom:4mm }
 .cover { padding-top:46mm }
 .cover h1 { font-size:46pt; line-height:1.02; letter-spacing:-.04em; font-weight:800 }
 .cover h1 span { color:var(--green); display:block }
@@ -55,7 +56,7 @@ svg text { font-family:Inter,sans-serif }
   <svg id="clavier" viewBox="0 0 900 262" role="img" aria-label="Dessin d'un clavier AZERTY éclairé"></svg>
   <ul class="toc">
     <li><a href="#preparer">Préparer <b>2</b></a></li><li><a href="#installer">Installer <b>3</b></a></li><li><a href="#demarrer">Démarrer <b>4</b></a></li><li><a href="#voyants">Autoriser les voyants <b>5</b></a></li>
-    <li><a href="#couleurs">Couleurs <b>6</b></a></li><li><a href="#touches">Touches et profils <b>7</b></a></li><li><a href="#macros">Macros et Fn <b>8</b></a></li><li><a href="#depannage">Dépannage et retrait <b>9</b></a></li>
+    <li><a href="#couleurs">Couleurs <b>6</b></a></li><li><a href="#touches">Touches et profils <b>7</b></a></li><li><a href="#macros">Macros et Fn <b>9</b></a></li><li><a href="#depannage">Dépannage et retrait <b>10</b></a></li>
   </ul>
   <span class="num"></span>
 </section>
@@ -141,9 +142,23 @@ svg text { font-family:Inter,sans-serif }
 </section>
 
 <section class="page" id="touches">
-  <h2>Changer les touches</h2>
-  <h3 style="margin-top:0">Portage, la vitrine complète</h3>
-  <p>C'est la page de l'Ornata pour Windows, adaptée au Mac. Les réglages sont conservés, et actifs tant que Synapse est ouvert. Choisissez un profil, cliquez sur une touche dessinée, puis sur la fonction voulue, et enregistrez.</p>
+  <h2>Changer les touches avec Portage</h2>
+  <p class="lead">Portage est la page de l'Ornata pour Windows, adaptée au Mac. Pour l'ouvrir, cliquez sur <strong>Ouvrir la vitrine</strong> dans ChromaX, ou sur l'Ornata dans Synapse.</p>
+  <img src="media/portage.png" alt="La vitrine Portage dans Synapse" style="margin-bottom:2mm">
+  <p class="credit">Page et photo du clavier : Razer, adaptées au Mac par ChromaX.</p>
+  <ol class="steps">
+    <li>Choisissez un <strong>profil</strong> en haut à gauche, ou créez-en un pour vos essais.</li>
+    <li>Cliquez sur une <strong>touche</strong> du clavier dessiné, puis sur la fonction voulue.</li>
+    <li>Cliquez sur <strong>Enregistrer</strong> et essayez la touche dans TextEdit.</li>
+  </ol>
+  <p class="note"><b>Réglages conservés.</b> Ils restent actifs quand la page est fermée, tant que Synapse est ouvert. Pour revenir en arrière, cliquez à nouveau sur la touche et choisissez <strong>Par défaut</strong>.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="fonctions">
+  <h2>Les fonctions de Portage</h2>
+  <p class="lead">Ici, la touche B va écrire N.</p>
+  <img src="media/portage-touche.png" alt="Le menu d'une touche dans Portage">
   <table>
     <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
     <tr><td>Clavier, souris, multimédia</td><td>Remplace la touche par une autre, un raccourci, un clic ou une commande de lecture</td></tr>
@@ -154,9 +169,8 @@ svg text { font-family:Inter,sans-serif }
     <tr><td>Mode Gaming</td><td>Bloque Cmd et Menu, et au choix Cmd + Tab et Cmd + Q</td></tr>
     <tr><td>Snap Tap</td><td>Quand deux touches sont tenues, garde la dernière</td></tr>
   </table>
-  <h3>Fait maison, la vitrine simple</h3>
-  <img src="media/fait-maison.png" alt="La vitrine Fait maison" style="max-width:128mm;margin-bottom:3mm">
-  <p>Cliquez sur une touche, choisissez la lettre dans <strong>Elle écrira</strong>, puis <strong>Appliquer</strong>. Le changement disparaît quand vous fermez la page.</p>
+  <h3>Fait maison, la vitrine de secours</h3>
+  <p>Cette page plus simple change une seule touche ou en inverse deux. Le changement disparaît quand vous la fermez. Elle sert si la page de Razer est indisponible.</p>
   <span class="num"></span>
 </section>
 

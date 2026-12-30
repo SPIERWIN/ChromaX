@@ -74,6 +74,10 @@ Pour mettre à jour, lancez l'installateur de la nouvelle version : vos réglage
 3. **Les couleurs** se règlent dans **Chroma → Studio**.
 4. **Les touches** se règlent dans **ChromaX → Ouvrir la vitrine**, ou en cliquant sur l'Ornata dans Synapse.
 
+<img src="docs/media/portage.png" alt="La vitrine Portage dans Synapse : le clavier, le mode Gaming et les voyants d'état" width="100%">
+
+<sub>La vitrine Portage. Page et photo du clavier : Razer, adaptées au Mac par ChromaX.</sub>
+
 | Vitrine | Pour quoi faire |
 |---|---|
 | **Portage** | La page de l'Ornata pour Windows, adaptée au Mac : profils, Hypershift, macros, Turbo, Snap Tap, mode Gaming et voyants. Les réglages sont conservés. |

@@ -24,7 +24,7 @@ Votre contribution est distribuée sous la licence de ChromaX, [GPL-3.0 ou ulté
 
 ## Règles
 
-- N'ajoutez aucun fichier de Razer : ni page web, ni bibliothèque, ni image, ni manifeste. Donnez l'adresse publique et l'empreinte.
+- N'ajoutez aucun fichier de Razer : ni page web, ni bibliothèque, ni image, ni manifeste. Donnez l'adresse publique et l'empreinte. Une capture d'écran de la vitrine Portage est possible dans les guides, avec la mention de Razer.
 - N'écrivez jamais dans le micrologiciel d'un clavier, et ne désactivez aucune protection du Mac.
 - N'annoncez un modèle compatible qu'après un essai sur le vrai clavier.
 
