@@ -1,9 +1,0 @@
-{
-  "schema": "chromax-goal-receipt-v1",
-  "goal1": {
-    "host": "standalone-browser",
-    "visibility": "user-visible",
-    "render_state": "detecting-device"
-  },
-  "goal2": null
-}

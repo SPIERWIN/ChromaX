@@ -1,21 +1,20 @@
-# Atelier contributeur — d'un périphérique inconnu à un adaptateur testé
+# Porter un nouveau clavier
 
-Ce guide formalise le parcours réalisé sur l'Ornata 542, pour aider à développer un nouvel adaptateur. Il ne garantit pas la compatibilité des autres périphériques, et ne constitue pas un SDK officiel. Une preuve locale de pilotage n'est pas une preuve d'installation native persistante.
+Ce guide reprend le parcours suivi pour l'Ornata Chroma (produit 542). Il aide à écrire l'adaptateur d'un autre modèle, sans garantir sa compatibilité. Ce n'est pas un outil officiel de Razer.
 
 ## 1. Préparer l'atelier
 
 Prérequis de référence : Mac Apple Silicon, Python 3.11+, Node 20+, macOS et AppEngine dont les versions et empreintes sont enregistrées, périphérique USB de test identifié sans ambiguïté. Installer les outils provenant de leurs sources officielles. Éviter les sessions connectées, ne connecter qu'un seul périphérique cible et fermer les autres contrôleurs RGB. Ne pas désactiver SIP, Gatekeeper, protections TLS ou signature. Aucun firmware ne doit être écrit par ce projet.
 
-Dans une copie de travail du dépôt (le ZIP est partageable, pas un dépôt publié) :
+Clonez le dépôt, créez une branche, puis vérifiez le registre :
 
 ```sh
-git init                       # seulement pour une copie ZIP sans dépôt existant
-git switch -c feat/device-candidate
+git switch -c feat/mon-clavier
 python3 Native/Devices/registry.py list
 python3 Native/Devices/registry.py validate
 ```
 
-Conserver une sauvegarde indépendante du travail utilisateur avant tout test matériel, identifiants exclus. Les tests de registre et de mapping ne nécessitent ni Razer lancé, ni accès au clavier. Une fois le dépôt publié, préférer cloner et créer une branche depuis la version de référence, en suivant les licences.
+Ces commandes ne demandent ni Razer ouvert, ni accès au clavier.
 
 ## 2. Reconnaître correctement le produit
 
@@ -81,7 +80,7 @@ flowchart TD
 | Studio / moteur | configuration et effets du moteur natif | un dessin seul n'est pas un test RGB |
 | Bridge | voie indépendante de programmation RGB | prise en charge complète du produit dans Synapse |
 
-La [cinématique](08-cinematique-complete.md) décrit AIO, catalogue et Studio. Le [même processus](12-meme-processus.md) montre la voie expérimentale qui a permis le 542 connecté ; elle ne charge aucun nouveau modèle par simple inscription au registre. Le [précédent communautaire](11-precedents-communautaires.md) rappelle pourquoi l'ajout d'un PID à une bibliothèque externe ne prouve pas une compatibilité native Mac.
+L'[architecture](01-architecture.md) montre comment ces couches s'enchaînent dans ChromaX. L'ajout d'un PID à une liste ne suffit jamais : sans module, le clavier apparaît mais ne répond pas.
 
 ## 5. Construire l'adaptateur sans redistribuer de fichiers propriétaires
 
@@ -107,14 +106,12 @@ Une ondulation réactive native ne rend pas automatiquement nécessaire une capt
 
 ## 6. Exemple annoté : le 542
 
-Les chemins ci-dessous sont relatifs à la racine du bundle.
+Les chemins partent de la racine du dépôt.
 
 | Fichier | Ce que contient le portage |
 |---|---|
 | `Native/Devices/models/542.json` | Identité déclarative du modèle et lien de preuve ; pas d'activation |
 | `Native/hid542_live/sources.json` | Références HTTPS publiques Mac/Windows et empreintes, non les fichiers propriétaires |
-| `Native/bootstrap/resources.json` | Inventaire public épinglé, tailles/empreintes et adaptations locales documentées |
-| `Native/bootstrap/install.py` | Récupère les ressources autorisées, vérifie les empreintes, refuse un changement distant, prépare le module |
 | `Native/hid542_live/fr.json` | Carte française dérivée, à comparer au manifeste matériel public |
 | `Native/hid542_live/layout.mjs` | Vérifie identité, configuration, coordonnées, entrées et géométrie ; refuse des dimensions incompatibles |
 | `Native/hid542_live/hid.mjs` | Inventaire, sélection de l'interface, validations de trame et cycle d'ouverture/libération |
@@ -122,11 +119,11 @@ Les chemins ci-dessous sont relatifs à la racine du bundle.
 | `Native/hid542_live/index.html` | Point d'entrée du middleware original du projet |
 | `Native/hid542_live/verify.mjs` | 31 trames de requête, 105 touches, mapping et refus testés hors matériel |
 | `Native/Experiments/SameRuntime/compat.cjs` | Déclaration 542 seule, journal et annulation ciblée, build épinglé |
-| `Native/Experiments/SameRuntime/runtime.py` | Helper local versionné, attend le lanceur officiel, aucun compte ni deuxième session invitée |
-| `Native/Experiments/SameRuntime/install_helper.py` | Préparation et activation explicite de l'agent utilisateur, retour arrière |
+| `Native/Experiments/SameRuntime/runtime.py` | Service local, attend Synapse et vérifie la version du moteur |
+| `Installer/chromax_setup.py` | Installation, mise à jour et retrait |
 | `Bridge/` | Pont externe indépendant et code licencié, pas un module Synapse produit |
 
-Le fichier `model.json` utilisé par le 542 n'est pas dans l'archive : il est téléchargé et contrôlé par le bootstrap. Les bibliothèques authentiques de Chroma, son moteur, les effets natifs, le compte officiel et Studio **n'ont pas été réécrits**. Le helper n'est pas un mécanisme d'installation officiellement supporté ; il est limité à la version étudiée et ne doit pas être étendu à un autre produit sans architecture et revue distinctes.
+Le fichier `model.json` de l'Ornata n'est pas dans le dépôt : l'installateur le télécharge chez Razer et vérifie son empreinte. Le moteur, les effets et Studio restent ceux de Razer.
 
 Pour un nouveau modèle, créer par convention un dossier `Native/dev<product-id>_candidate/` distinct des répertoires exécutables livrés. Prévoir un README, les références/hash, votre propre module, mappings, fixtures et tests. Ne pas ajouter de montage automatique, de route active ou de nouvelle entrée d'installation tant que l'adaptateur est candidat.
 
@@ -149,37 +146,21 @@ Passer au palier suivant uniquement après réussite ou décision documentée. N
 
 Un modèle reste candidat même s'il est affiché dans un catalogue ; seule une preuve de l'effet physique atteste du pilotage. Une validation locale ne certifie ni la session officielle connectée ni la synchronisation.
 
-### Commandes de référence reproductibles
-
-Depuis la racine du bundle :
+### Tests de l'Ornata, à prendre pour modèle
 
 ```sh
-python3 Native/Devices/registry.py validate
-python3 Native/test_install_picker.py
-python3 Native/test_recovery.py
-python3 Native/install_picker.py --list
-python3 Native/install_picker.py --plan 21
+node Native/hid542_live/verify-profile.mjs
 ```
 
-Pour reconstruire la référence 542 dans un dossier **nouveau** (téléchargement public épinglé, pas une installation Synapse) :
+Le contrôle de la géométrie demande la description publique du clavier, à garder hors du dépôt :
 
 ```sh
-python3 Native/bootstrap/install.py /chemin/absolu/portage-test-neuf
-node /chemin/absolu/portage-test-neuf/hid542_live/verify.mjs
+cp -R Native/hid542_live /tmp/verif-542
+curl -o /tmp/verif-542/model.json https://apps-mac.razer.com/synapse/lighting-engine/manifest/DeviceManifest_542_0.json
+node /tmp/verif-542/verify.mjs
 ```
 
-Pour les tests de l'architecture du helper 542 (pas le nouveau modèle) :
-
-```sh
-cd Native/Experiments/SameRuntime
-npm ci
-npm run test:compat
-python3 test_install_helper.py
-python3 test_runtime.py
-python3 install_helper.py install --dry-run --apply-compat --enable
-```
-
-Ce dernier plan ne lance pas Razer, n'active pas launchd et ne modifie aucun fichier. Les tests ne valident pas le code d'un nouveau modèle. `test_runtime.py` utilise une socket loopback temporaire et échouera si l'environnement de test interdit cette opération ; ne pas désactiver les protections système pour le faire passer.
+Les autres tests sont listés dans [Ce qui a été vérifié](../VALIDATION.md#tests-sans-clavier).
 
 ## 8. Dépannage et retour arrière
 
@@ -193,7 +174,7 @@ Ce dernier plan ne lance pas Razer, n'active pas launchd et ne modifie aucun fic
 | Démarrage ou fermeture interrompue | consulter le journal de restauration et quitter Razer normalement ; ne pas supprimer un verrou ni remplacer une base par une vieille copie |
 | Conflit de synchronisation | ne choisir aucun écrasement par défaut ; laisser l'utilisateur décider ou reporter la validation |
 
-Le helper 542 n'a pas vocation à tester un module candidat. Pour son arrêt/retour arrière uniquement, voir [INSTALL.md](../Native/Experiments/SameRuntime/INSTALL.md). Le Bridge et le mode local ont leurs propres voies d'arrêt ; ne pas mélanger les contrôleurs. Vérifier l'intégrité de la configuration avant/après et conserver un journal ciblé hors du profil, jamais un dump de compte dans un rapport public.
+Le service de ChromaX ne sert pas à essayer un module candidat. Fermez-le, ainsi que le Bridge, avant d'ouvrir un autre clavier : deux programmes ne doivent jamais piloter le même.
 
 ## 9. Préparer la contribution
 

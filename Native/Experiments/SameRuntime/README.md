@@ -1,20 +1,28 @@
-# Helper expérimental dans le même AppEngine officiel
-Résultats prouvés en laboratoire (Wiki/12-meme-processus.md), pas encore un installeur du mode complet. Ce helper **ne lance pas Synapse**, ne change pas le profil et ne modifie aucun fichier signé. Il attend un lancement classique Synapse avec l'hôte officiel, puis utilise l'entrée native de fenêtre locale. Le processus secondaire lui transmet la commande et se termine ; le vrai module est exécuté dans le processus AppEngine officiel.
+# Couleurs : l'Ornata dans le moteur Razer
 
-Prérequis : build épinglé, signature vérifiable, ressources du portage local déjà préparées par bootstrap (dont le manifeste officiel dans hid542_live/model.json), compatibilité 542 admise dans un profil de test, profil Studio existant pour éviter le premier replug, aucun autre contrôleur RGB ni serveur port 3000. Ce n'est pas une API tierce publique garantie.
+Cette partie ouvre l'Ornata Chroma dans le moteur officiel de Razer (AppEngine), pour qu'elle apparaisse dans Chroma Studio. Elle est installée par ChromaX avec le reste : ce dossier ne s'installe pas seul.
 
-Vérification seule : `python3 runtime.py --check`. Tests synthétiques (port loopback éphémère, aucun accès matériel) : `python3 test_runtime.py` et `node --test landing.test.mjs`. Essai ponctuel : `python3 runtime.py` (mode ponctuel par défaut), puis lancer Synapse normalement. Attendre « PRET », ouvrir Chroma/Studio. Option explicite `--open-chroma-after-ready` : ouvre Chroma officiel après l'initialisation réelle. `--watch` surveille les lancements successifs, option explicite, aucun LaunchAgent créé par ce script. Ne pas démarrer en même temps que le portage invité ou Bridge.
+`runtime.py` attend que Synapse soit ouvert, vérifie la version et la signature du moteur, puis lui demande d'ouvrir une page locale par un second lancement. Ce second processus transmet la demande et se termine. La page charge le module du clavier (`Native/hid542_live`) dans le moteur déjà ouvert. Aucun fichier de Razer n'est modifié.
 
-## Démarrage lent et nouvelle tentative
+## Démarrage et nouvelle tentative
 
-- Le lancement secondaire a 120 s pour se terminer (environ 61 s constatées deux fois le 26 décembre), puis l'initialisation matérielle a 80 s. Ces deux attentes sont distinctes et un transfert réussi ne vaut pas « PRET ».
-- La page locale peut demander l'autorisation avant la fin du lancement : elle est servie tout de suite, mais l'autorisation est refusée jusqu'à la validation et la page la redemande. Rien n'accède au clavier avant. Refuser la page elle-même rendrait l'activation aléatoire : AppEngine ne la redemande pas.
-- Si le cycle échoue avant toute autorisation, **une seule** nouvelle tentative a lieu après 5 s, avec un nouvel identifiant de cycle ; une page restée d'un cycle précédent est refusée.
-- Aucune nouvelle tentative si le lancement secondaire ne se termine pas (il n'est pas arrêté de force), si le module a déjà été autorisé, si l'API manque, si plusieurs 542 sont présents, si le moteur officiel change ou si l'arrêt est demandé.
-- Le journal donne le numéro de cycle, la durée du lancement, l'écart entre la demande de la page et la validation, et l'étape manquante en cas d'échec.
-- Une liste des processus trop lente est traitée comme inconnue : nouvel essai, sans second lancement pour le même processus.
-- **Ouvrir Synapse en premier.** Si Chroma a ouvert le moteur, le Helper n'agit pas et le note dans son journal : quitter complètement Razer, puis ouvrir Synapse. Deux essais réels avec Chroma en premier ont atteint « PRET » sans que le clavier apparaisse dans Studio.
+- Le second lancement a 120 s pour se terminer, puis l'ouverture du clavier a 80 s. Seul `PRET` dans le journal signifie que les couleurs fonctionnent.
+- La page est servie tout de suite, mais elle n'a le droit d'ouvrir le clavier qu'après la fin des contrôles. Refuser la page elle-même rendrait le démarrage aléatoire : le moteur ne la redemande pas.
+- Si le démarrage échoue avant que le clavier soit ouvert, **une seule** nouvelle tentative a lieu après 5 s.
+- Il n'y en a aucune si le second lancement reste bloqué, si le module a déjà été autorisé, si plusieurs Ornata sont branchées, si le moteur change ou si l'arrêt est demandé.
+- **Ouvrir Synapse en premier.** Si Chroma a ouvert le moteur, ChromaX n'agit pas et l'écrit dans son journal : le clavier n'apparaîtrait pas dans Studio.
 
-Neuf démarrages réels sur neuf ont réussi les 28 et 29 décembre sur une machine, moteur ouvert par Synapse, dont un après redémarrage du Mac.
+Le serveur écoute seulement sur `127.0.0.1:3000`, refuse les autres sites et vérifie l'empreinte de chaque module. Il n'ouvre le clavier qu'une fois par moteur. Si on arrête ChromaX pendant que Synapse tourne, il faut quitter Razer pour libérer le clavier.
 
-Le serveur écoute uniquement 127.0.0.1:3000 avec Host localhost, routes allowlist, sans proxy, sans CORS ni lecture du compte ; les modules sont vérifiés par empreintes. Une seule ouverture HID réelle par processus. En cas d'arrêt du helper alors que Synapse tourne, arrêter Razer normalement pour libérer aussi ses handles natifs ; ni le helper ni le script d'installation ne doivent simuler un périphérique prêt. Désactiver tout helper temporaire avant restauration de profil. Refus de version/signature inconnue : ne pas désactiver les protections.
+## La liste des claviers de Synapse
+
+`compat.cjs` ajoute « Ornata Chroma, 542 » à la liste locale `aioDevices` de Synapse, Razer fermé. Un journal garde l'état précédent et permet de revenir en arrière. Si la liste a changé entre-temps, l'outil s'arrête sans rien écrire.
+
+## Tests sans clavier
+
+```sh
+python3 -B test_runtime.py
+python3 -B test_install_helper.py
+node --test landing.test.mjs
+npm ci && npm run test:compat
+```

@@ -10,6 +10,7 @@ APP = Path.home()/'Library/Application Support/OrnataChroma/ChromaX LED.app'
 IDENTIFIER = 'local.chromax.led'
 LIGHTS = ('1', 'S', 'M', 'G')
 OK, NO_PERMISSION, NO_LIGHT, FAILED, MISSING = 'ok', 'no-permission', 'no-light', 'failed', 'missing'
+BUSY = 'busy'  # Allowed, but refused for now by macOS: seen while the screen was locked.
 GRANTED, DENIED, UNKNOWN = 'granted', 'denied', 'unknown'
 SETTINGS = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent'
 ANSWERS = {0: OK, 10: NO_PERMISSION, 11: NO_LIGHT}
@@ -47,17 +48,19 @@ def build(app=None, run=subprocess.run, ready=None):
         return True
     finally: shutil.rmtree(work)
 
-def call(arguments, app=None, patience=10, output=None):
-    """Exit code of the program, None when it could not run. output: file that receives what it prints. It answers to macOS for itself, not for this Python."""
+def call(arguments, app=None, patience=10, output=None, errors=None):
+    """Exit code of the program, None when it could not run. output and errors: files that receive what it prints. It answers to macOS for itself, not for this Python."""
     path = str(program(app)); system = ctypes.CDLL(None); attributes, pid = ctypes.create_string_buffer(512), ctypes.c_int()  # Larger than on any system.
     words = [path, *arguments]; argv = (ctypes.c_char_p*(len(words) + 1))(*[w.encode() for w in words], None); environment = (ctypes.c_char_p*1)(None)
-    actions = ctypes.create_string_buffer(256) if output else None  # Larger than on any system.
+    actions = ctypes.create_string_buffer(256) if output or errors else None  # Larger than on any system.
     if system.posix_spawnattr_init(ctypes.byref(attributes)): return None
     try:
-        if output and (system.posix_spawn_file_actions_init(ctypes.byref(actions)) or system.posix_spawn_file_actions_adddup2(ctypes.byref(actions), output.fileno(), 1)): return None
+        if actions and system.posix_spawn_file_actions_init(ctypes.byref(actions)): return None
+        for file, number in ((output, 1), (errors, 2)):
+            if file and system.posix_spawn_file_actions_adddup2(ctypes.byref(actions), file.fileno(), number): return None
         # Used by LLDB and Qt Creator too, but not documented by Apple: without it, the lights stay off.
         if system.responsibility_spawnattrs_setdisclaim(ctypes.byref(attributes), 1): return None
-        if system.posix_spawn(ctypes.byref(pid), path.encode(), ctypes.byref(actions) if output else None, ctypes.byref(attributes), argv, environment): return None
+        if system.posix_spawn(ctypes.byref(pid), path.encode(), ctypes.byref(actions) if actions else None, ctypes.byref(attributes), argv, environment): return None
     finally:
         system.posix_spawnattr_destroy(ctypes.byref(attributes))
         if actions: system.posix_spawn_file_actions_destroy(ctypes.byref(actions))
@@ -68,10 +71,13 @@ def call(arguments, app=None, patience=10, output=None):
         if time.monotonic() > end: os.kill(pid.value, signal.SIGKILL); os.waitpid(pid.value, 0); return None
         time.sleep(.01)
 
-def set_lights(wanted, app=None, call=call):
-    """Sets { light: on }. Returns one of the words above, never raises."""
+def set_lights(wanted, app=None, call=call, quiet=False):
+    """Sets { light: on }. Returns one of the words above, never raises. quiet: keeps a repeated refusal out of the log."""
     if not program(app).is_file(): return MISSING
-    try: return ANSWERS.get(call([f'{name}={int(on)}' for name, on in wanted.items()], app), FAILED)
+    lights = [f'{name}={int(on)}' for name, on in wanted.items()]
+    try:
+        if not quiet: return ANSWERS.get(call(lights, app), FAILED)
+        with open(os.devnull, 'wb') as nothing: return ANSWERS.get(call(lights, app, errors=nothing), FAILED)
     except (OSError, AttributeError): return FAILED
 
 def access(app=None, call=call):

@@ -20,4 +20,4 @@ Le seuil de fraîcheur est strict : une preuve est périmée dès que l’écart
 
 Dans le dossier de cette recette : `python3 -B -m unittest -v test_watch_state`.
 
-38 contrôles entièrement synthétiques, sans attente réelle, sans collecte ni écriture système. Le fichier `PROOF.sha256` atteste les octets du lot testé ; `PROOF.txt` résume le résultat. Ce lot n’est pas déployé. L’intégration réelle et une éventuelle stratégie de rafraîchissement peu fréquente nécessiteraient une revue distincte et une voie d’observation autorisée. Aucune surveillance en boucle n’est incluse.
+38 contrôles entièrement synthétiques, sans attente réelle, sans collecte ni écriture système. Ce lot n’est pas déployé. L’intégration réelle et une éventuelle stratégie de rafraîchissement peu fréquente nécessiteraient une revue distincte et une voie d’observation autorisée. Aucune surveillance en boucle n’est incluse.

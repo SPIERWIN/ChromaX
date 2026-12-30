@@ -1,6 +1,6 @@
-# Matrice de qualification de fiabilité RGB
+# Grille de qualification
 
-Cette grille est un modèle de recette, pas un résultat de test. Elle complète le [compte rendu de réactivation](15-reactivation-rgb.md) et le [registre historique](../VALIDATION.md) sans modifier les conclusions de ces documents. Elle s'applique à une version candidate identifiée et à un périmètre annoncé, non à tous les périphériques Razer.
+Cette grille est un modèle à remplir, pas un résultat de test. Les résultats de la version publiée sont dans [Ce qui a été vérifié](../VALIDATION.md). Elle s'applique à une version candidate identifiée et à un périmètre annoncé, non à tous les périphériques Razer.
 
 ## Comment renseigner la grille
 
@@ -10,7 +10,7 @@ Cette grille est un modèle de recette, pas un résultat de test. Elle complète
 - **NON TESTÉ** : aucune preuve suffisante. Ce statut ne vaut jamais PASS.
 - **Hors périmètre** : fonctionnalité volontairement exclue de la version annoncée ; justifier l'exclusion, sans lui attribuer de preuve.
 
-Pour chaque ligne, consigner le statut, le nombre d'essais et d'échecs, la catégorie de preuve (isolée, native ou physique), ainsi qu'un résumé anonyme. Ne pas publier de journal brut ou d'informations identifiant une machine ou un utilisateur. Une observation historique ne devient pas automatiquement un PASS pour une nouvelle version.
+Pour chaque ligne, consigner le statut, le nombre d'essais et d'échecs, la catégorie de preuve (test sans clavier, moteur Razer ou vrai clavier), ainsi qu'un résumé anonyme. Ne pas publier de journal brut ou d'informations identifiant une machine ou un utilisateur. Une observation historique ne devient pas automatiquement un PASS pour une nouvelle version.
 
 ## Critères d'acceptation
 

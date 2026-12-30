@@ -27,6 +27,6 @@ ChromaX is free software under the GNU General Public License, version 3 or (at 
 
 ## Razer
 
-ChromaX est un projet communautaire, sans lien avec Razer. Razer, Ornata, Synapse et Chroma sont des marques de leurs titulaires. Le dépôt et l'installateur ne contiennent aucun logiciel de Razer. Certaines données de correspondance (positions des touches et des LED) sont dérivées de descriptions publiques, dont les adresses et les empreintes sont dans `Native/hid542_live/sources.json` et `Native/bootstrap/resources.json`.
+ChromaX est un projet communautaire, sans lien avec Razer. Razer, Ornata, Synapse et Chroma sont des marques de leurs titulaires. Le dépôt et l'installateur ne contiennent aucun logiciel de Razer. Certaines données de correspondance (positions des touches et des LED) sont dérivées de descriptions publiques, dont les adresses et les empreintes sont dans `Native/hid542_live/sources.json`.
 
 Sur le Mac de l'utilisateur, ChromaX télécharge depuis les serveurs publics de Razer la description du clavier et, pour la vitrine Portage, la page de l'Ornata. Ces fichiers restent soumis aux conditions de Razer et ne doivent pas être redistribués.

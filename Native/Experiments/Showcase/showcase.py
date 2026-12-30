@@ -39,6 +39,7 @@ STATUS = {
 # What the log and the page say when a light stays off.
 LIGHT_FAILURES = {
     led.NO_PERMISSION: "VOYANTS: macOS n'autorise pas encore ChromaX LED; Réglages Système, Confidentialité et sécurité, Surveillance des entrées",
+    led.BUSY: "VOYANTS: autorisés, mais macOS les refuse pour l'instant (écran verrouillé ?); nouvel essai automatique",
     led.NO_LIGHT: "VOYANTS: introuvables sur l'Ornata",
     led.FAILED: 'VOYANTS: commande refusée par macOS',
     led.MISSING: 'VOYANTS: programme ChromaX LED absent; relancer install.py',
@@ -81,7 +82,7 @@ class State:
         on = blink = now = frozenset()
         while True:
             # Once allowed in the settings of macOS, the lights come on by themselves.
-            try: on, blink = wishes.get(timeout=RETRY if self.dark == led.NO_PERMISSION else BLINK if blink else None); now = on | blink
+            try: on, blink = wishes.get(timeout=RETRY if self.dark in (led.NO_PERMISSION, led.BUSY) else BLINK if blink else None); now = on | blink
             except queue.Empty: now = on if now & blink else on | blink
             self.shine_one(now)
 
@@ -89,7 +90,9 @@ class State:
         # A light never used is never touched, and macOS asks for nothing.
         wanted = {name: name in on for name in led.LIGHTS if (name in on) != self.lit.get(name, False)}
         if not wanted: return
-        result = led.set_lights(wanted)
+        result = led.set_lights(wanted, quiet=True) if self.dark == led.BUSY else led.set_lights(wanted)
+        # macOS gives the same refusal without the permission and, with it, while the screen is locked.
+        if result == led.NO_PERMISSION and led.access() == led.GRANTED: result = led.BUSY
         if result == led.OK: self.lit.update(wanted)
         elif result != self.dark: log(LIGHT_FAILURES[result])
         self.dark = None if result == led.OK else result

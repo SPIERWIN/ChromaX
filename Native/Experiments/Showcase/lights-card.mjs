@@ -3,7 +3,7 @@
 import { CAPS, FIXED, LIGHTS, ORDER, ROLES, SCROLL_KEY, USUAL, WORDS } from './lights.mjs';
 const make = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
 const ASK = 'macOS attend ton accord. Ouvre le réglage, puis active « ChromaX LED » dans la liste.';
-const DARK = { 'no-light': "Les voyants de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des voyants.', missing: 'Le programme « ChromaX LED » manque. Relance l’installation de ChromaX.' };
+const DARK = { busy: 'macOS refuse les voyants pour le moment. Nouvel essai automatique dans quelques secondes.', 'no-light': "Les voyants de l'Ornata sont introuvables.", failed: 'macOS a refusé la commande des voyants.', missing: 'Le programme « ChromaX LED » manque. Relance l’installation de ChromaX.' };
 // Why the frame is not usable, or null. state: what the helper answers; lights: what the middleware last said.
 export function trouble(state, lights) {
   if (!state) return { text: 'Le Helper ChromaX ne répond pas.' };
