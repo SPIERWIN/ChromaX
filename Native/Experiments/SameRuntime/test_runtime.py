@@ -29,6 +29,24 @@ class Test(unittest.TestCase):
         # Form seen when Razer opens by itself at login.
         login=base.replace('apps=synapse','apps=synapse,chroma-app --launch-force-hidden=synapse,chroma-app')
         self.assertEqual(parse_processes(login,e),([111],[]))
+        # Reopened by macOS, without any argument: only Razer's own log tells what it opened.
+        self.assertEqual(parse_processes('111 '+e,e),([],[111]))
+        self.assertEqual(parse_processes('111 '+e,e,lambda pid:pid==111),([111],[]))
+        self.assertEqual(parse_processes('111 '+e+' --exit-application',e,lambda _:True),([],[111]))
+    def test_reopened_by_macos(self):
+        line='[2026/12/30 11:17:4%d.805] info: %s\n'
+        said=lambda pid,apps:line%(8,'process.pid:%d'%pid)+line%(8,'cmdArgs {}')+(line%(9,'razerAppsCmdline: [ %s ]'%', '.join(map(repr,apps))) if apps is not None else '')
+        self.assertEqual(runtime.opened_by(said(554,['synapse','chroma-app']),554),['synapse','chroma-app'])
+        self.assertIsNone(runtime.opened_by(said(554,None),554));self.assertIsNone(runtime.opened_by(said(5540,['synapse']),554))
+        self.assertIsNone(runtime.opened_by(said(554,None)+said(99,['synapse']),554))  # Said by another Razer.
+        self.assertEqual(runtime.opened_by(said(554,['synapse'])+said(554,['chroma-app']),554),['chroma-app'])  # Same number, later.
+        with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,LOGS=Path(d),KNOWN={}),patch.object(runtime,'main_instance',return_value=554) as main:
+            self.assertFalse(runtime.restored(554))
+            log=Path(d)/'main.log';log.write_text(said(554,None));self.assertFalse(runtime.restored(554))
+            log.write_text(said(554,['synapse','chroma-app']));main.return_value=None;self.assertFalse(runtime.restored(554))
+            main.return_value=554;self.assertTrue(runtime.restored(554))
+            log.unlink();self.assertTrue(runtime.restored(554))  # Kept once known.
+            log.write_text(said(700,['chroma-app']));main.return_value=700;self.assertFalse(runtime.restored(700))
     def test_slow_ps_is_unknown_not_empty(self):
         slow=subprocess.TimeoutExpired('/bin/ps',5,output=b'111 partial')
         with patch.object(runtime.subprocess,'run',side_effect=slow),patch.object(runtime,'log'):
@@ -76,13 +94,14 @@ class Test(unittest.TestCase):
             for target,pid in (('mon-mac.local-1574',1574),('sans numéro',None)):
                 runtime.INSTANCE.symlink_to(target);self.assertEqual(runtime.main_instance(),pid);runtime.INSTANCE.unlink()
     def test_engine_started_by_chroma_is_reported_once(self):
-        seen=[([],[5]),([],[5]),([],[]),([],[6])];logs=[]
+        seen=[([],[4]),([],[]),([],[5]),([],[5]),([],[5]),([],[]),([],[6]),([],[6])];logs=[];clock=itertools.count(0,31)
         def observe():
             if len(seen)==1:runtime.STOP=True
             return seen.pop(0)
         with tempfile.TemporaryDirectory() as d,patch.multiple(runtime,STOP=False,ROOT=Path(d),check_engine=lambda:None,
             assets=lambda _:{},processes=observe,log=logs.append,initialise=lambda *_:self.fail('must not start')),\
-            patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'):
+            patch.object(sys,'argv',['runtime.py','--watch']),patch.object(runtime.time,'sleep'),\
+            patch.object(runtime.time,'monotonic',side_effect=lambda:next(clock)):
             runtime.main()
         self.assertEqual(sum('ouvrir Synapse en premier' in line for line in logs),2)
     def test_routes(self):

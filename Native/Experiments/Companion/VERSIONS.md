@@ -7,6 +7,7 @@
 - Installateur autonome (`.dmg` ou Terminal) : Python, module du clavier et ChromaX LED sont fournis. Un Mac neuf n'a plus besoin d'outils de développement ni d'une ancienne version.
 - Le profil d'éclairage de l'Ornata est créé s'il n'existe pas, et un profil existant est contrôlé avant usage.
 - La marque laissée dans la liste de Synapse est reconnue même si macOS change le numéro du disque au redémarrage.
+- ChromaX revient aussi quand macOS rouvre lui-même Razer après un redémarrage (« Rouvrir les fenêtres à la réouverture de session »). Razer est alors lancé sans indiquer qu'il ouvre Synapse ; ChromaX le lit dans son journal.
 - Quand macOS refuse les voyants pendant le verrouillage de l'écran, ChromaX dit qu'il attend, au lieu de réclamer une autorisation déjà donnée.
 
 ## 0.6.2 — 30/12/2026

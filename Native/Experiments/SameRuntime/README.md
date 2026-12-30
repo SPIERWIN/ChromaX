@@ -10,6 +10,7 @@ Cette partie ouvre l'Ornata Chroma dans le moteur officiel de Razer (AppEngine),
 - La page est servie tout de suite, mais elle n'a le droit d'ouvrir le clavier qu'après la fin des contrôles. Refuser la page elle-même rendrait le démarrage aléatoire : le moteur ne la redemande pas.
 - Si le démarrage échoue avant que le clavier soit ouvert, **une seule** nouvelle tentative a lieu après 5 s.
 - Il n'y en a aucune si le second lancement reste bloqué, si le module a déjà été autorisé, si plusieurs Ornata sont branchées, si le moteur change ou si l'arrêt est demandé.
+- Synapse est reconnu aux arguments du processus. Quand macOS rouvre Razer après un redémarrage, il n'y en a aucun : ChromaX lit alors dans `main.log` les applications que ce processus a ouvertes.
 - **Ouvrir Synapse en premier.** Si Chroma a ouvert le moteur, ChromaX n'agit pas et l'écrit dans son journal : le clavier n'apparaîtrait pas dans Studio.
 
 Le serveur écoute seulement sur `127.0.0.1:3000`, refuse les autres sites et vérifie l'empreinte de chaque module. Il n'ouvre le clavier qu'une fois par moteur. Si on arrête ChromaX pendant que Synapse tourne, il faut quitter Razer pour libérer le clavier.

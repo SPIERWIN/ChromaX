@@ -15,6 +15,7 @@ ASAR_HASH='9b07b3318a5756a6ebf45dcab0c419b2c2bab312f17a953801e2dcbbaf7a9751'
 ROOT=Path.home()/'Library/Application Support/OrnataChroma'
 # Chromium's lock: a link whose target ends with the pid of the main instance.
 INSTANCE=Path.home()/'Library/Application Support/Razer/RazerAppEngine/User Data/Default/SingletonLock'
+LOGS=Path.home()/'Library/Application Support/Razer/RazerAppEngine/User Data/Logs'
 ORIGIN='apps-mac.razer.com'
 PREFIX='/synapse/products/542/mw/'
 PORT=3000
@@ -38,6 +39,9 @@ READY_TIMEOUT=80
 MAX_CYCLES=2
 RETRY_DELAY=5
 POLL=1
+LOG_TAIL=8*1024*1024
+# Razer needs some time after its launch to take its lock and to write down what it opens.
+SETTLE=60
 CYCLE_MARK=b'__CHROMAX_CYCLE__'
 STOP=False
 class Retryable(RuntimeError):
@@ -75,7 +79,7 @@ def check_engine(signature=True):
     if signature:
         p=subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(RAZER)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=30)
         if p.returncode:raise RuntimeError('signature Razer non vérifiée; aucune action')
-def parse_processes(lines, executable=str(EXEC)):
+def parse_processes(lines, executable=str(EXEC), restored=lambda pid:False):
     good=[];others=[];chroma=[]
     for line in lines.splitlines():
         bits=line.strip().split(None,1)
@@ -88,7 +92,7 @@ def parse_processes(lines, executable=str(EXEC)):
         hosts=[x.split('=',1)[1] for x in args if x.startswith('--application-host=')]
         apps=[x.removeprefix('--url-params=apps=').split(',') for x in args if x.startswith('--url-params=apps=')]
         official=len(hosts)==1 and hosts[0]==ORIGIN and len(apps)==1 and not any(x.startswith(('--exit-application','--uninstall-app','--devport','--remote-debugging','--inspect')) for x in args)
-        if official and 'synapse' in apps[0]:good.append(pid)
+        if official and 'synapse' in apps[0] or not args and restored(pid):good.append(pid)
         elif official and apps[0]==['chroma-app']:chroma.append(pid)
         else:others.append(pid)
     # Beside Synapse, Chroma only hands over to the main instance, which is checked apart.
@@ -99,7 +103,7 @@ def processes():
     except subprocess.TimeoutExpired:
         log('liste des processus momentanément indisponible')
         return None
-    return parse_processes(p.stdout)
+    return parse_processes(p.stdout,restored=restored)
 def engine_is(pid,alone=True):
     for _ in range(3):
         if STOP:return False
@@ -114,6 +118,29 @@ def main_instance():
     """Pid of the Razer that receives the launches of the others, None when there is none yet."""
     try:return int(os.readlink(INSTANCE).rsplit('-',1)[1])
     except (OSError,IndexError,ValueError):return None
+def opened_by(text,pid):
+    """Applications that this Razer said it opens, None while it has not said so. text: its main.log."""
+    marks=[m.end() for m in re.finditer(r'process\.pid: ?%d\b'%pid,text)]
+    if not marks:return None
+    own=text[marks[-1]:].split('process.pid:',1)[0]
+    found=re.search(r'razerAppsCmdline: ?\[([^\]]*)\]',own)
+    return re.findall(r"'([\w-]+)'",found[1]) if found else None
+KNOWN={}
+def restored(pid):
+    """macOS reopens Razer without any argument, with its windows, after a restart. Razer then opens Synapse and Chroma by itself:
+    its command line does not say so, its log does. Only for the main instance."""
+    if pid in KNOWN:return KNOWN[pid]
+    if main_instance()!=pid:return False
+    try:
+        logs=sorted(LOGS.glob('main*.log'),key=lambda p:p.stat().st_mtime,reverse=True)
+        for path in logs:
+            with path.open('rb') as f:
+                f.seek(max(0,path.stat().st_size-LOG_TAIL));apps=opened_by(f.read().decode('utf-8','replace'),pid)
+            if apps is not None:
+                KNOWN.clear();KNOWN[pid]='synapse' in apps
+                return KNOWN[pid]
+    except OSError:pass
+    return False
 def alive(pid):
     try:os.kill(pid,0);return True
     except ProcessLookupError:return False
@@ -305,7 +332,7 @@ def main():
     with guard.open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if any((ROOT/n).exists() for n in ('original','runtime-state.json')):raise RuntimeError('récupération du portage local en attente')
-        seen=None;first=time.monotonic();attempted=set();warned=waiting=None
+        seen=None;first=time.monotonic();attempted=set();warned=waiting=stranger=None
         log('attente du vrai Synapse officiel; ne lance aucun Razer')
         while not STOP:
             snapshot=processes()
@@ -337,8 +364,10 @@ def main():
                 seen=None
                 # Engine started by Chroma: ready was reached twice on 2026-12-28
                 # but Studio never showed the keyboard, so do not pretend.
-                if not good and len(other)==1 and warned!=other[0]:
-                    warned=other[0]
+                if good or len(other)!=1:stranger=None
+                elif not stranger or stranger[0]!=other[0]:stranger=(other[0],time.monotonic())
+                if stranger and warned!=stranger[0] and time.monotonic()-stranger[1]>=SETTLE:
+                    warned=stranger[0]
                     log('moteur Razer ouvert sans Synapse (par Chroma ?): quitter complètement Razer, puis ouvrir Synapse en premier')
                 if not args.watch and time.monotonic()-first>args.wait:raise RuntimeError('Synapse classique absent ou processus concurrent')
             # Bound memory when old processes are gone.
