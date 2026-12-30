@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ChromaX · Guide utilisateur</title>
+<!-- Source du PDF : node docs/guide.cjs -->
+<style>
+@page { size:A4; margin:0 }
+:root { --ink:#f5f7f5; --mute:#b9c4bd; --bg:#0c100d; --card:#171d19; --rule:#343d37; --green:#44d62c; --warn:#ffc46b }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--mute); font:10.6pt/1.5 Inter,system-ui,-apple-system,sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; counter-reset:page }
+.page { position:relative; width:210mm; height:297mm; padding:24mm 16mm 22mm; overflow:hidden; break-after:page; border-top:2.2mm solid var(--green); background:var(--bg); counter-increment:page }
+.page::before { content:"CHROMA X"; position:absolute; top:8mm; left:16mm; color:var(--ink); font-weight:700; font-size:11pt; letter-spacing:.03em }
+.page::after { content:"ChromaX 1.0.0 · Projet communautaire, indépendant de Razer" ; position:absolute; bottom:9mm; left:16mm; right:16mm; padding-top:3mm; border-top:1px solid var(--rule); font-size:8pt }
+.num { position:absolute; bottom:9mm; right:16mm; color:var(--green); font-weight:700; font-size:9pt }
+.num::after { content:counter(page) }
+h1,h2,h3 { color:var(--ink); margin:0; text-wrap:balance }
+h2 { font-size:25pt; line-height:1.12; letter-spacing:-.025em; font-weight:800; margin-bottom:3mm }
+h3 { font-size:13pt; margin:6mm 0 2mm }
+p { margin:0 0 3mm }
+.lead { font-size:12pt; margin-bottom:6mm }
+strong { color:var(--ink) }
+a { color:var(--green); text-decoration:none }
+ol.steps { list-style:none; margin:0; padding:0; counter-reset:s; display:grid; gap:2.6mm }
+ol.steps li { counter-increment:s; position:relative; padding:3.4mm 5mm 3.4mm 17mm; background:var(--card); border-radius:2.4mm; min-height:14mm }
+ol.steps li::before { content:counter(s); position:absolute; left:4mm; top:3.2mm; width:8.4mm; height:8.4mm; border-radius:1.8mm; background:var(--green); color:#081006; font-weight:800; display:grid; place-items:center; font-size:12pt }
+.note { margin:5mm 0 0; padding:3.4mm 5mm; border-radius:2.4mm; border:1px solid var(--rule); background:var(--card) }
+.note b { color:var(--green) }
+.note.warn { border-color:#6d5530 } .note.warn b { color:var(--warn) }
+table { width:100%; border-collapse:collapse; font-size:10pt; line-height:1.42 }
+th { text-align:left; color:var(--green); font-weight:700; padding:2mm 3mm; border-bottom:1.5px solid var(--green) }
+td { padding:2.2mm 3mm; border-bottom:1px solid var(--rule); vertical-align:top }
+td:first-child { color:var(--ink); font-weight:600; width:34% }
+code { display:block; padding:3mm 4mm; background:#050705; border:1px solid var(--rule); border-radius:2mm; color:var(--ink); font:8.4pt/1.5 "SF Mono",Menlo,"DejaVu Sans Mono",monospace; overflow-wrap:anywhere }
+img { display:block; width:100%; border-radius:2.4mm; border:1px solid var(--rule); margin:0 0 5mm }
+.credit { font-size:8pt; margin-bottom:4mm }
+.cover { padding-top:46mm }
+.cover h1 { font-size:46pt; line-height:1.02; letter-spacing:-.04em; font-weight:800 }
+.cover h1 span { color:var(--green); display:block }
+.cover .lead { font-size:14pt; margin:6mm 0 14mm }
+.toc { columns:2; column-gap:10mm; margin-top:14mm; padding:0; list-style:none }
+.toc a { display:flex; justify-content:space-between; color:var(--ink); padding:2mm 0; border-bottom:1px solid var(--rule); break-inside:avoid }
+.toc b { color:var(--green) }
+svg text { font-family:Inter,sans-serif }
+.window { margin:0 0 5mm; border:1px solid var(--rule); border-radius:2.4mm; overflow:hidden; background:#1f2422 }
+.window header { padding:2mm 4mm; font-size:9pt; color:var(--ink); background:#2a302d; font-weight:600 }
+.window div { display:flex; align-items:center; justify-content:space-between; gap:6mm; padding:3.4mm 4mm; font-size:9.6pt }
+.window i { font-style:normal; color:var(--ink); background:#4b534f; border-radius:1.4mm; padding:1.2mm 4mm; white-space:nowrap; outline:.7mm solid var(--green); outline-offset:.6mm }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <h1>Redécouvrez <span>votre clavier.</span></h1>
+  <p class="lead">Installer et utiliser ChromaX avec l'Ornata Chroma d'origine AZERTY, sur un Mac à puce Apple.</p>
+  <svg id="clavier" viewBox="0 0 900 262" role="img" aria-label="Dessin d'un clavier AZERTY éclairé"></svg>
+  <ul class="toc">
+    <li><a href="#preparer">Préparer <b>2</b></a></li><li><a href="#installer">Installer <b>3</b></a></li><li><a href="#demarrer">Démarrer <b>4</b></a></li><li><a href="#voyants">Autoriser les voyants <b>5</b></a></li>
+    <li><a href="#couleurs">Couleurs <b>6</b></a></li><li><a href="#touches">Touches et profils <b>7</b></a></li><li><a href="#macros">Macros et Fn <b>9</b></a></li><li><a href="#depannage">Dépannage et retrait <b>10</b></a></li>
+  </ul>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="preparer">
+  <h2>Préparer le Mac et le clavier</h2>
+  <p class="lead">Les applications de Razer doivent fonctionner avant d'ajouter ChromaX.</p>
+  <ol class="steps">
+    <li><strong>Vérifiez le modèle.</strong> Cherchez <strong>RZ03-0204</strong> sous le clavier. Les Ornata V2, V3 et V3 X sont d'autres modèles. Seule la disposition AZERTY est prise en charge.</li>
+    <li><strong>Vérifiez le Mac.</strong> Menu Apple, <strong>À propos de ce Mac</strong> : la puce doit être une puce Apple, M1 ou plus récente.</li>
+    <li><strong>Branchez le clavier en USB</strong> et tapez quelques mots dans TextEdit. Il doit déjà écrire normalement.</li>
+    <li><strong>Installez Synapse et Chroma</strong> avec le <a href="https://mysupport.razer.com/app/answers/detail/a_id/15229">guide officiel de Razer</a>, puis ouvrez Synapse jusqu'à son tableau de bord. L'Ornata n'y apparaît pas encore, c'est normal.</li>
+    <li><strong>Enregistrez votre scène</strong> dans Chroma Studio si vous en avez une.</li>
+  </ol>
+  <p class="note"><b>Version de Razer.</b> ChromaX 1.0.0 est prévu pour le moteur Razer 4.4.25.194 (Synapse et Chroma 0.8.11). Avec une autre version, il refuse de démarrer : le clavier tape normalement, mais les couleurs et les touches réattribuées attendent une mise à jour de ChromaX.</p>
+  <p class="note"><b>Préversion.</b> ChromaX 1.0.0 a été essayé sur un seul Mac. Un retour, même négatif, aide le projet.</p>
+  <p class="note"><b>Vie privée.</b> ChromaX n'a ni compte, ni statistiques. Il télécharge la description du clavier et la page de la vitrine Portage sur les serveurs publics de Razer, et rien d'autre une fois installé.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="installer">
+  <h2>Installer ChromaX</h2>
+  <p class="lead">Comptez quelques minutes. Synapse et Chroma sont fermés pendant l'installation.</p>
+  <ol class="steps">
+    <li>Téléchargez <strong>ChromaX-1.0.0.dmg</strong> depuis la <a href="https://github.com/SPIERWIN/ChromaX/releases">page des versions</a>, puis ouvrez-le.</li>
+    <li>Double-cliquez sur <strong>Installer ChromaX</strong>. macOS refuse, car le projet n'a pas de compte développeur Apple payant. Fermez le message.</li>
+    <li>Ouvrez <strong>Réglages Système, Confidentialité et sécurité</strong>. Tout en bas, cliquez sur <strong>Ouvrir quand même</strong> et confirmez.</li>
+  </ol>
+  <div class="window" style="margin-top:4mm"><header>Confidentialité et sécurité (schéma)</header><div><span>« Installer ChromaX » a été bloqué pour protéger votre Mac.</span><i>Ouvrir quand même</i></div></div>
+  <ol class="steps" style="counter-reset:s 3">
+    <li>Cliquez sur <strong>Installer</strong> et attendez le message de fin.</li>
+    <li>Cliquez sur <strong>Ouvrir Synapse</strong>. macOS peut signaler que ChromaX s'exécute en arrière-plan : laissez-le activé, il attend Synapse.</li>
+  </ol>
+  <h3>Avec le Terminal</h3>
+  <p>Une seule commande fait la même chose, sans passer par les Réglages Système. Elle vérifie l'empreinte du paquet avant de l'ouvrir. Copiez-la depuis la <a href="https://github.com/SPIERWIN/ChromaX#installation">page du projet</a>.</p>
+  <code>/bin/bash -c "$(curl -fsSL https://github.com/SPIERWIN/ChromaX/releases/download/v1.0.0/install.sh)"</code>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="demarrer">
+  <h2>Démarrer avec ChromaX</h2>
+  <p class="lead"><strong>Ouvrez toujours Synapse en premier.</strong> Attendez l'onglet ChromaX, avec son X dans un cercle vert, puis ouvrez Chroma.</p>
+  <img src="media/compagnon.png" alt="L'onglet ChromaX dans Synapse">
+  <table>
+    <tr><th>Zone</th><th>Ce qu'elle montre</th></tr>
+    <tr><td>État de la connexion</td><td>Cinq étapes. Une coche verte veut dire que l'étape fonctionne.</td></tr>
+    <tr><td>Claviers branchés</td><td>Les claviers Razer reconnus. <strong>Vérifier à nouveau</strong> relance la recherche.</td></tr>
+    <tr><td>Vitrine de l'Ornata</td><td>Le choix entre <strong>Portage</strong> et <strong>Fait maison</strong>, puis <strong>Ouvrir la vitrine</strong>.</td></tr>
+    <tr><td>Compatibilité des claviers</td><td>Les claviers compatibles Mac, portés par ChromaX ou encore à porter.</td></tr>
+  </table>
+  <p class="note"><b>Chroma ouvert en premier ?</b> L'Ornata n'apparaît pas dans Studio. Quittez complètement Synapse et Chroma, puis rouvrez Synapse.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="voyants">
+  <h2>Autoriser et régler les voyants</h2>
+  <p class="lead">Les voyants 1, S, M et G passent par un programme à part, <strong>ChromaX LED</strong>. macOS lui demande une autorisation, même s'il ne lit aucune touche.</p>
+  <img src="media/autorisation.png" alt="L’étape Voyants d’état attend une autorisation">
+  <ol class="steps">
+    <li>Dans l'onglet ChromaX, cliquez sur <strong>Ouvrir le réglage</strong>.</li>
+    <li>Dans <strong>Surveillance des entrées</strong>, activez <strong>ChromaX LED</strong>.</li>
+    <li>Revenez dans Synapse : la coche apparaît seule en quelques secondes.</li>
+  </ol>
+  <h3>Choisir leur rôle</h3>
+  <img src="media/voyants.png" alt="Le cadre Voyants d'état de la vitrine Portage" style="max-width:74mm;margin-bottom:3mm">
+  <p>Le cadre <strong>Voyants d'état</strong> de la vitrine Portage donne le rôle de <strong>S</strong>, <strong>M</strong> et <strong>G</strong>, pour tous les profils ou seulement pour le profil actif. Le voyant <strong>1</strong> suit toujours le pavé numérique.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="couleurs">
+  <h2>Composer un éclairage</h2>
+  <p class="lead">Les couleurs se règlent dans Razer Chroma, comme pour un clavier pris en charge par Razer.</p>
+  <img src="media/effets-chroma.svg" alt="Exemples dessinés de quatre effets">
+  <ol class="steps">
+    <li>Ouvrez <strong>Razer Chroma, Studio</strong>. L'Ornata AZERTY y est dessinée en entier.</li>
+    <li>Créez une nouvelle scène, pour garder votre scène habituelle intacte.</li>
+    <li>Dans <strong>Ajouter un effet</strong>, choisissez <strong>Statique</strong>. Une couche apparaît dans <strong>Couches d'effet</strong>.</li>
+    <li>Sélectionnez des touches, choisissez une couleur et cliquez sur <strong>Enregistrer</strong>.</li>
+    <li>Ajoutez une couche <strong>Réactif</strong> ou <strong>Onde</strong> au-dessus pour combiner les effets.</li>
+  </ol>
+  <p class="note"><b>Clavier noir ?</b> Augmentez la luminosité avec <strong>Fn + F12</strong>, puis vérifiez la scène active. N'utilisez pas une autre application d'éclairage en même temps.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="touches">
+  <h2>Changer les touches avec Portage</h2>
+  <p class="lead">Portage est la page de l'Ornata pour Windows, adaptée au Mac. Pour l'ouvrir, cliquez sur <strong>Ouvrir la vitrine</strong> dans ChromaX, ou sur l'Ornata dans Synapse.</p>
+  <img src="media/portage.png" alt="La vitrine Portage dans Synapse" style="margin-bottom:2mm">
+  <p class="credit">Page et photo du clavier : Razer, adaptées au Mac par ChromaX.</p>
+  <ol class="steps">
+    <li>Choisissez un <strong>profil</strong> en haut à gauche, ou créez-en un pour vos essais.</li>
+    <li>Cliquez sur une <strong>touche</strong> du clavier dessiné, puis sur la fonction voulue.</li>
+    <li>Cliquez sur <strong>Enregistrer</strong> et essayez la touche dans TextEdit.</li>
+  </ol>
+  <p class="note"><b>Réglages conservés.</b> Ils restent actifs quand la page est fermée, tant que Synapse est ouvert. Pour revenir en arrière, cliquez à nouveau sur la touche et choisissez <strong>Par défaut</strong>.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="fonctions">
+  <h2>Les fonctions de Portage</h2>
+  <p class="lead">Ici, la touche B va écrire N.</p>
+  <img src="media/portage-touche.png" alt="Le menu d'une touche dans Portage">
+  <table>
+    <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+    <tr><td>Clavier, souris, multimédia</td><td>Remplace la touche par une autre, un raccourci, un clic ou une commande de lecture</td></tr>
+    <tr><td>Hypershift</td><td>Donne une seconde fonction à chaque touche, tenue avec Fn</td></tr>
+    <tr><td>Turbo</td><td>Répète une touche ou un clic, de 1 à 20 fois par seconde</td></tr>
+    <tr><td>Texte, site web, application</td><td>Écrit un texte, ouvre une adresse ou une application</td></tr>
+    <tr><td>Changer de profil</td><td>Passe à un autre profil. Prévoyez-y une touche de retour.</td></tr>
+    <tr><td>Mode Gaming</td><td>Bloque Cmd et Menu, et au choix Cmd + Tab et Cmd + Q</td></tr>
+    <tr><td>Snap Tap</td><td>Quand deux touches sont tenues, garde la dernière</td></tr>
+  </table>
+  <h3>Fait maison, la vitrine de secours</h3>
+  <p>Cette page plus simple change une seule touche ou en inverse deux. Le changement disparaît quand vous la fermez. Elle sert si la page de Razer est indisponible.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="macros">
+  <h2>Macros et raccourcis Fn</h2>
+  <h3 style="margin-top:0">Enregistrer une macro au clavier</h3>
+  <table>
+    <tr><th>Geste</th><th>Voyant M</th></tr>
+    <tr><td>1. Fn + F9</td><td>Rouge fixe : l'enregistrement commence</td></tr>
+    <tr><td>2. Tapez la séquence</td><td>Reste allumé</td></tr>
+    <tr><td>3. Fn + F9</td><td>Clignote : ChromaX attend une touche</td></tr>
+    <tr><td>4. La touche qui jouera la macro</td><td>S'éteint. La touche peut être tenue avec Fn, comme Fn + F8.</td></tr>
+  </table>
+  <p style="margin-top:3mm"><strong>Échap</strong> annule. Vos macros sont dans <strong>Portage, Voyants d'état, Mes macros ChromaX</strong>. <strong>Configurer les macros</strong> ouvre l'onglet MACRO de Synapse, dont les macros sont aussi proposées dans la vitrine.</p>
+  <p class="note warn"><b>Pas de mot de passe dans une macro.</b> Synapse garde les touches en clair dans ses journaux. Les touches tapées agissent aussi dans l'application ouverte : essayez dans un document vide.</p>
+  <h3>Les raccourcis Fn</h3>
+  <table>
+    <tr><th>Touches</th><th>Action</th></tr>
+    <tr><td>Fn + F1, F2, F3</td><td>Couper le son, baisser, augmenter</td></tr>
+    <tr><td>Fn + F5, F6, F7</td><td>Piste précédente, lecture ou pause, piste suivante</td></tr>
+    <tr><td>Fn + F9</td><td>Enregistrer une macro</td></tr>
+    <tr><td>Fn + F10</td><td>Activer ou couper le mode Gaming</td></tr>
+    <tr><td>Fn + F11, F12</td><td>Baisser ou augmenter la luminosité</td></tr>
+    <tr><td>Ver. Num</td><td>Pavé numérique en chiffres ou en flèches</td></tr>
+  </table>
+  <p style="margin-top:3mm">Fn + Pause (veille) ne fonctionne pas encore.</p>
+  <span class="num"></span>
+</section>
+
+<section class="page" id="depannage">
+  <h2>Dépannage et retrait</h2>
+  <table>
+    <tr><th>Symptôme</th><th>À faire</th></tr>
+    <tr><td>macOS refuse l'installateur</td><td>Suivez l'étape 3 de l'installation, ou utilisez la commande du Terminal.</td></tr>
+    <tr><td>« Version du moteur Razer pas encore prise en charge »</td><td>Cherchez une version plus récente de ChromaX.</td></tr>
+    <tr><td>L'onglet ChromaX manque, ou Studio ne voit pas le clavier</td><td>Quittez complètement Synapse et Chroma, puis rouvrez Synapse en premier.</td></tr>
+    <tr><td>Plus d'une minute d'attente à chaque fois</td><td>Dans <strong>Configuration audio et MIDI</strong>, cherchez un périphérique agrégé qui contient une sortie débranchée : il peut bloquer Razer 30 à 60 secondes.</td></tr>
+    <tr><td>Une touche réattribuée ne répond plus</td><td>Vérifiez que l'étape <strong>Helper ChromaX</strong> est verte, puis le profil actif.</td></tr>
+    <tr><td>Cmd ne répond plus</td><td>Coupez le mode Gaming avec Fn + F10.</td></tr>
+    <tr><td>Les voyants restent éteints</td><td>Lisez l'étape <strong>Voyants d'état</strong> de l'onglet ChromaX.</td></tr>
+  </table>
+  <h3>Mettre à jour</h3>
+  <p>Lancez l'installateur de la nouvelle version. Vos réglages sont conservés, et si l'installation échoue, la version précédente est remise en place.</p>
+  <h3>Retirer ChromaX</h3>
+  <p>Ouvrez <strong>Installer ChromaX</strong>, puis choisissez <strong>Retirer ChromaX</strong>. Synapse, Chroma, votre compte et vos profils restent en place.</p>
+  <h3>Demander de l'aide</h3>
+  <p>Ouvrez un ticket sur <a href="https://github.com/SPIERWIN/ChromaX/issues">github.com/SPIERWIN/ChromaX/issues</a> avec vos versions de macOS, Synapse et ChromaX, sans numéro de série ni journal brut.</p>
+  <p class="note">ChromaX est distribué sous licence GPL-3.0 ou ultérieure, avec une clause de citation. Razer, Ornata, Synapse et Chroma sont des marques de leurs titulaires. ChromaX n'est ni affilié à Razer, ni approuvé par Razer.</p>
+  <span class="num"></span>
+</section>
+
+<script>
+// Clavier dessiné pour ce guide : aucune image de Razer.
+const rows = [
+  [['Échap',1],['',1,0],['F1',1],['F2',1],['F3',1],['F4',1],['',.5,0],['F5',1],['F6',1],['F7',1],['F8',1],['',.5,0],['F9',1],['F10',1],['F11',1],['F12',1]],
+  [['²',1],...'&é"\'(-è_çà)='.split('').map(k=>[k,1]),['⌫',2]],
+  [['⇥',1.5],...'AZERTYUIOP^$'.split('').map(k=>[k,1]),['↵',1.5]],
+  [['⇪',1.75],...'QSDFGHJKLMù*'.split('').map(k=>[k,1]),['',1.25]],
+  [['⇧',1.25],...'<WXCVBN,;:!'.split('').map(k=>[k,1]),['⇧',2.75]],
+  [['Ctrl',1.25],['⊞',1.25],['Alt',1.25],['',6.25],['Alt',1.25],['Fn',1.25],['☰',1.25],['Ctrl',1.25]]];
+const nav = [['Imp','Arr','Pau'],['Ins','⇱','⇞'],['Sup','⇲','⇟'],[],['','↑',''],['←','↓','→']];
+const pad = [[],['Num','/','*','−'],['7','8','9','+'],['4','5','6',''],['1','2','3','⏎'],['0','','.','']];
+const u = 38, out = [`<rect x="1" y="1" width="898" height="260" rx="14" fill="#141a16" stroke="#343d37" stroke-width="2"/>`];
+const key = (x,y,w,t) => { const c = `hsl(${95 + (x/900)*75} 80% ${58 - y/18}%)`;
+  out.push(`<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${u-4}" rx="5" fill="#0b0e0c" stroke="${c}" stroke-width="1.6"/><text x="${x+w/2}" y="${y+u/2+4}" text-anchor="middle" font-size="${t.length>1?9:12}" font-weight="600" fill="${c}">${t.replace('&','&amp;').replace('<','&lt;')}</text>`); };
+rows.forEach((r,i) => { let x = 14; const y = 14 + i*u + (i?6:0); r.forEach(([t,w,on]) => { if (on!==0) key(x,y,w*u,t); x += w*u; });
+  nav[i].forEach((t,j) => t && key(596+j*u,y,u,t)); });
+pad.forEach((r,i) => { const y = 14 + i*u + 6; r.forEach((t,j) => { if (t==='0') key(722,y,2*u,t); else if (t) key(722+j*u,y,u,t); }); });
+document.querySelector('#clavier').innerHTML = out.join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+ChromaX pour l'Ornata Chroma d'origine (RZ03-0204, AZERTY)
+Projet communautaire, sans lien avec Razer. Licence GPL-3.0 ou ultérieure.
+
+AVANT D'INSTALLER
+- Mac avec une puce Apple (M1 ou plus récente).
+- Razer Synapse et Razer Chroma installés, et Synapse ouvert au moins une fois.
+- Votre scène Chroma enregistrée : Synapse et Chroma seront fermés.
+
+INSTALLER
+1. Double-cliquez sur « Installer ChromaX ».
+2. ChromaX n'est pas signé par un compte développeur Apple payant : macOS
+   refuse donc la première ouverture. Fermez le message, ouvrez Réglages
+   Système > Confidentialité et sécurité, descendez jusqu'à « Installer
+   ChromaX », puis cliquez sur « Ouvrir quand même ». Ne désactivez aucune
+   autre protection du Mac.
+3. Cliquez sur « Installer ».
+
+UTILISER
+- Ouvrez toujours Synapse en premier. Attendez l'onglet ChromaX, puis
+  ouvrez Chroma.
+- « ChromaX LED » demande l'autorisation « Surveillance des entrées » pour
+  les voyants d'état. Sans elle, tout le reste fonctionne.
+
+RETIRER
+Ouvrez de nouveau « Installer ChromaX », puis « Retirer ChromaX ».
+
+Tout est expliqué dans « Guide ChromaX.pdf ».
+Aide : https://github.com/SPIERWIN/ChromaX

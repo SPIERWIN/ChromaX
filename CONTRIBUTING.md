@@ -1,23 +1,33 @@
-# Guide de contribution — porter un nouveau périphérique Razer sur Mac
+# Contribuer à ChromaX
 
-**Ce document est le point d'entrée de tout nouveau contributeur.** Il décrit une démarche de développement et de validation, pas une liste de périphériques automatiquement compatibles. Le seul adaptateur matériel éprouvé est l'Ornata Chroma original, produit 542 (USB 1532:021E), dans le build AppEngine étudié. Une contribution peut simplement documenter un échec utile.
+Merci de votre aide. Un rapport d'essai, une correction de texte ou un nouveau clavier comptent autant.
 
-1. Lire [README](README.md), [les conditions de provenance](NOTICE.md) et [le guide pas à pas](Wiki/13-portage-nouveau-produit.md).
-2. Déclarer le modèle comme candidat dans le [registre](Native/Devices/README.md).
-3. Relever les sources publiques, identifier le périphérique et définir le périmètre de l'adaptateur sans réutiliser les fichiers propriétaires.
-4. Construire un module indépendant, avec fixtures synthétiques et règles de refus ; aucune activation automatique.
-5. Suivre la [progression des validations](Wiki/13-portage-nouveau-produit.md#7-validation-par-paliers), renseigner le [rapport modèle](Native/Devices/templates/REPORT.md), documenter les limites et soumettre une proposition de changement.
+## Signaler un problème ou un essai
 
-## Gestion des contributions
+[Ouvrez un ticket](https://github.com/SPIERWIN/ChromaX/issues) avec votre modèle de clavier, vos versions de macOS, Synapse et ChromaX, ce que vous avez fait et ce que vous avez vu. Retirez les numéros de série, noms de compte, contenus de macros et journaux bruts.
 
-- Travailler dans une branche dédiée, par exemple `feat/device-1234-candidate` ; des commits séparés pour la fiche, l'adaptateur, les tests et la documentation sont préférables.
-- Ne pas modifier le 542 pour faire fonctionner un autre produit ; aucun changement de PID d'un périphérique réel ou d'une fiche existante.
-- Un résultat candidat ne doit pas être inscrit dans le menu matériel, le helper, la liste des modules actifs, ni annoncé compatible.
-- Ne fournir que code original ou dûment licencié, métadonnées publiques, preuves synthétiques, descriptions factuelles, références et empreintes. Pas de fichiers web/dylib Razer ni profil, secret, numéro de série, données de session, événement de frappe brut.
-- Aucun script de contributeur n'est exécuté automatiquement. Relecture humaine et tests isolés avant tout accès HID ou environnement connecté.
-- Les mises à jour de la version cible et la synchronisation cloud nécessitent leurs propres tests. Ne jamais présenter l'absence de preuve comme une réussite.
-- Le projet n'est pas officiel. Aucune licence générale du code original ni publication n'est décidée à cette date : voir [NOTICE](NOTICE.md). L'autorisation de publier une contribution n'est pas donnée par ce ZIP.
+## Proposer un changement
 
-## English contributor orientation
+1. Créez une branche, puis une pull request courte sur un seul sujet.
+2. Lancez les [tests sans clavier](VALIDATION.md#tests-sans-clavier).
+3. Dites ce que vous avez essayé sur un vrai clavier, et ce qui ne l'a pas été.
+4. Si l'application change, augmentez `Native/Experiments/Companion/version.json` et complétez [VERSIONS.md](Native/Experiments/Companion/VERSIONS.md).
 
-See [porting walkthrough (FR)](Wiki/13-portage-nouveau-produit.md) and [evidence template](Native/Devices/templates/REPORT.md). Start with a candidate registry entry; use public references, independently identify USB HID and LED geometry, build a model-specific adapter rather than renaming 542. Do not copy vendor middleware or override identity/security protections. Test synthetic protocol frames first, then a single real device on an isolated environment; preserve the user's profiles and use explicit permissions for input events. Record the observed results separately for local lighting, official Studio, reconnect/relaunch, offline, connected account, reboot and synchronization. Only Ornata 542 has hardware evidence in this release; the registry does not enable devices. Review and licensing remain mandatory before public distribution.
+Votre contribution est distribuée sous la licence de ChromaX, [GPL-3.0 ou ultérieure avec clause de citation](NOTICE.md).
+
+## Porter un autre clavier
+
+1. Lisez [Porter un nouveau clavier](Wiki/13-portage-nouveau-produit.md) et l'[architecture](Wiki/01-architecture.md).
+2. Déclarez le modèle comme candidat dans le [registre](Native/Devices/README.md).
+3. Écrivez un module à part, sans modifier celui de l'Ornata, avec des tests sans matériel.
+4. Remplissez le [modèle de rapport](Native/Devices/templates/REPORT.md) après chaque essai réel.
+
+## Règles
+
+- N'ajoutez aucun fichier de Razer : ni page web, ni bibliothèque, ni image, ni manifeste. Donnez l'adresse publique et l'empreinte. Une capture d'écran de la vitrine Portage est possible dans les guides, avec la mention de Razer.
+- N'écrivez jamais dans le micrologiciel d'un clavier, et ne désactivez aucune protection du Mac.
+- N'annoncez un modèle compatible qu'après un essai sur le vrai clavier.
+
+## English
+
+Bug reports, test results and new keyboards are welcome, in French or English. Read the [porting walkthrough](Wiki/13-portage-nouveau-produit.md) (French), register the model as a candidate, write a separate module with synthetic tests, then report what you observed on real hardware. Never commit Razer files, serial numbers or raw logs. Contributions are released under GPL-3.0-or-later with the [attribution terms](NOTICE.md).

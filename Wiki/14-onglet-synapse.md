@@ -1,6 +1,6 @@
 # Ouvrir un onglet ChromaX dans Synapse
 
-**Constaté sur le vrai Mac le 29 décembre 2026**, avec AppEngine Mac 4.4.25.194. Une page écrite par ChromaX s'est ouverte comme un onglet de la fenêtre Synapse officielle, à côté de Macro et Paramètres. Aucun fichier de Razer n'a été modifié.
+Méthode vérifiée avec le moteur Razer 4.4.25.194 pour Mac : une page écrite par ChromaX s'ouvre comme un onglet de la fenêtre Synapse officielle, à côté de Macro et Paramètres. Aucun fichier de Razer n'est modifié.
 
 ## L'idée
 
@@ -9,7 +9,7 @@ La fiche Ornata (produit 542) n'existe pas sur le serveur Mac de Razer. Au lieu 
 ```mermaid
 flowchart TD
     A["Synapse ouvert normalement"] --> B["Moteur AppEngine officiel"]
-    C["showcase.py : serveur local sur localhost:3000"] --> D["Second lancement de Razer, qui transmet la demande"]
+    C["ChromaX : serveur local sur localhost:3000"] --> D["Second lancement de Razer, qui transmet la demande"]
     D --> B
     B --> E["Page d'accueil ChromaX, chargée par le moteur"]
     E -->|"window.open avec attachToWindow=synapse"| F["Onglet Ornata Chroma dans Synapse"]
@@ -17,14 +17,14 @@ flowchart TD
 
 ## Les étapes
 
-1. **Servir la page.** `showcase.py` écoute sur `127.0.0.1:3000` uniquement. Il vérifie d'abord la version et la signature du moteur.
+1. **Servir la page.** Le service écoute sur `127.0.0.1:3000` uniquement. Il vérifie d'abord la version et la signature du moteur.
 2. **Faire entrer la page dans le moteur.** Synapse étant déjà ouvert, un second lancement de l'exécutable officiel transmet la demande au moteur en marche, puis se termine :
 
    ```sh
    Razer --url-params=apps=jstestrzdevice-tab --application-host=apps-mac.razer.com
    ```
 
-   Le moteur charge alors `http://localhost:3000/`. Le 29/12, il a fallu 61 secondes. Cette entrée était déjà connue ([même processus](12-meme-processus.md)).
+   Le moteur charge alors `http://localhost:3000/`. Le plus souvent, quelques secondes suffisent. Ce lancement peut prendre une minute quand un périphérique audio du Mac ne répond pas : Razer interroge l'audio avant de transmettre la demande.
 3. **Demander l'onglet.** Chargée par le moteur, la page peut appeler :
 
    ```js
@@ -40,30 +40,27 @@ flowchart TD
 - `attachToWindow=synapse` désigne la fenêtre à laquelle rattacher la page. C'est l'élément qui transforme une fenêtre de diagnostic en onglet.
 - La page reçoit `window.apiElectron`, l'interface du moteur. Elle peut donc trouver le clavier et parler au moteur de réattribution.
 
-## Fausse piste à ne pas reprendre
+## Le code 403 de la fiche 542
 
-Le code 403 reçu pour la fiche 542 ressemblait à une interdiction. `apps-mac.razer.com` répond en fait 403 pour **tout** fichier absent, même un nom inventé, alors que `apps.razer.com` répond 404. La fiche Mac n'a donc très probablement jamais été publiée.
+Ce n'est pas une interdiction : `apps-mac.razer.com` répond 403 pour **tout** fichier absent, même un nom inventé, alors que `apps.razer.com` répond 404. La fiche Mac n'a donc très probablement jamais été publiée. L'onglet ChromaX n'essaie pas de la remplacer.
 
 ## Enregistrer un changement de touche
 
-Le premier essai a été rejeté avec `invalid hash`. Deux points sont à respecter :
+Deux points sont à respecter, sinon le moteur rejette les données (`invalid hash`) :
 
 - `hash` est le MD5 du contenu en JSON, **clés triées**, sans les champs `hash` et `gamemode`. Pour une liste vide : `de2ccb2014607a84df08306567cd96f0`.
 - `localStorageSetItem` répond `1` dès que la demande arrive, même si les données sont ensuite rejetées. Dans le journal `mapping_engine.log` du moteur, `json data applied` confirme le chargement et `json data error` signale un rejet. Seule une vraie frappe prouve l'effet.
 
-**Confirmé par Erwin sur la vraie Ornata le 29/12/2026 :** B et N inversés depuis la vitrine.
-
 ## Limites
 
-- Ces options sont internes à Razer et non documentées. Elles sont vérifiées pour la version 4.4.25.194 seulement ; `showcase.py` refuse les autres.
-- La vitrine et le Helper des couleurs utilisent tous deux le port 3000. Ils ne fonctionnent pas encore ensemble.
-- L'onglet doit être rouvert à chaque démarrage du moteur.
-- Le message `ONGLET` du Terminal dit que la page s'est chargée. Son emplacement se vérifie à l'œil.
+- Ces options sont internes à Razer et non documentées. Elles sont vérifiées pour la version 4.4.25.194 seulement ; ChromaX refuse les autres.
+- Les couleurs, la vitrine et l'onglet partagent le port 3000 : un seul service les réunit, `companion.py`.
+- L'onglet doit être redemandé à chaque démarrage du moteur, et quand la fenêtre de Synapse est rouverte. ChromaX le fait seul.
 
 Code et mode d'emploi : [Native/Experiments/Showcase](../Native/Experiments/Showcase/README.md).
 
 ## Piège : la mise en veille après 2 minutes
 
-Razer détruit toute fenêtre cachée au bout de 2 minutes, dont la page ouverte par le Helper (constaté le 29/12/2026 dans `main.log`, `tab jstestrzdevice-tab is hibernated`). Un onglet est concerné aussi dès qu'on passe à un autre. Pour l'éviter, ajouter `canHibernate=0` aux options de `window.open`, et loger ce qui doit durer dans une fenêtre dont le nom finit par `_mw`. Vérifié sur le Mac : la fenêtre de service et l'onglet ont tenu plus de 9 minutes.
+Razer détruit toute fenêtre cachée au bout de 2 minutes, dont la page ouverte par le Helper (`tab … is hibernated` dans son journal `main.log`). Un onglet est concerné aussi dès qu'on passe à un autre. Pour l'éviter, ajouter `canHibernate=0` aux options de `window.open`, et loger ce qui doit durer dans une fenêtre dont le nom finit par `_mw`. Un onglet laissé en arrière-plan peut quand même être mis en veille ; il se recharge au clic.
 
 Autre piège : un seul cadre (iframe) qui ne se charge pas fait remplacer tout l'onglet par « No internet connection ».

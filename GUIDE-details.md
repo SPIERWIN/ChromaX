@@ -1,140 +1,188 @@
 # ChromaX sur Mac · Guide pas à pas
 
-**Pour l’Ornata Chroma original AZERTY · Compagnon 0.6.2**
+**Pour l'Ornata Chroma d'origine AZERTY (RZ03-0204) · ChromaX 1.0.0**
 
-[Préparer le Mac](#preparer) · [Ouvrir ChromaX](#compagnon) · [Éclairage](#studio) · [Touches et profils](#touches) · [Macros](#macros) · [Fn et voyants](#voyants) · [Dépannage](#depannage) · [Retour aux réglages initiaux](#retour)
+[1. Préparer](#preparer) · [2. Installer](#installer) · [3. Démarrer](#compagnon) · [4. Couleurs](#studio) · [5. Touches et profils](#touches) · [6. Macros](#macros) · [7. Fn et voyants](#voyants) · [8. Dépannage](#depannage) · [9. Mettre à jour ou retirer](#retour)
 
-> [!IMPORTANT]
-> Le paquet d’installation grand public est en préparation. Si vous n’avez pas ChromaX, faites les vérifications de la première section puis attendez une édition annoncée pour votre modèle. Le reste de ce guide s’adresse aux utilisateurs disposant déjà du pilote.
-
-[Voir les écrans de référence dans le PDF illustré](docs/ChromaX-Guide-utilisateur-FR.pdf) · [Version HTML à ouvrir depuis le dossier du projet](Guide.html)
+Ce guide existe aussi [en PDF illustré](docs/ChromaX-Guide-utilisateur-FR.pdf).
 
 <a id="preparer"></a>
 ## 1. Préparer le Mac et le clavier
 
-1. **Identifiez le clavier.** Cherchez **RZ03-0204** sous le clavier. Les Ornata V2, V3 et V3 X sont des modèles différents. La configuration de référence utilise un Mac Apple silicon, macOS 27.3 et les applications Synapse et Chroma 0.8.11.
-2. **Vérifiez la frappe.** Branchez le clavier en USB. Ouvrez un document vide dans TextEdit, tapez `azerty` puis quelques chiffres au pavé. Si la disposition est incorrecte, vérifiez la source de saisie de macOS avant de réattribuer des touches.
-3. **Préparez les applications Razer.** Si nécessaire, suivez le [guide officiel pour Mac](https://mysupport.razer.com/app/answers/detail/a_id/15229). Dans Synapse, repérez les appareils affichés. Dans Razer Chroma, ouvrez **Studio** et regardez si le clavier est dessiné.
-4. **Notez vos réglages.** Gardez le nom du profil et de la scène en cours, les touches personnalisées et le comportement initial des LED. Si votre application propose un export, conservez-en une copie privée.
+1. **Vérifiez le modèle.** Cherchez **RZ03-0204** sous le clavier. Les Ornata V2, V3 et V3 X sont d'autres modèles, et seule la disposition AZERTY est prise en charge.
+2. **Vérifiez le Mac.** Menu Apple → **À propos de ce Mac** : la puce doit être une puce Apple (M1 ou plus récente).
+3. **Branchez le clavier en USB** et tapez quelques mots dans TextEdit. Il doit déjà écrire normalement.
+4. **Installez Synapse et Chroma** avec le [guide officiel de Razer](https://mysupport.razer.com/app/answers/detail/a_id/15229), puis ouvrez Synapse une première fois jusqu'à son tableau de bord. L'Ornata n'y apparaît pas encore, c'est normal.
+5. **Enregistrez votre scène** dans Chroma Studio si vous en avez une.
 
-Pour une première installation, vérifiez que le paquet publié par le projet mentionne votre modèle et votre version de macOS avant de suivre sa notice. Télécharger le code source ne suffit pas pour installer ChromaX. Conservez les logiciels Razer et les protections du Mac.
+<a id="installer"></a>
+## 2. Installer ChromaX
+
+1. Téléchargez **ChromaX-1.0.0.dmg** depuis la [page des versions](https://github.com/SPIERWIN/ChromaX/releases) et ouvrez-le.
+2. Double-cliquez sur **Installer ChromaX**. macOS affiche un refus : l'application n'est pas signée par un compte développeur Apple payant. Fermez le message.
+3. Ouvrez **Réglages Système → Confidentialité et sécurité**. Tout en bas, à côté de « Installer ChromaX », cliquez sur **Ouvrir quand même** et confirmez. Aucune autre protection du Mac n'est à désactiver.
+4. Cliquez sur **Installer**. L'installateur ferme Synapse et Chroma, vérifie leur version, puis télécharge la description du clavier (3 Mo) chez Razer.
+5. Cliquez sur **Ouvrir Synapse**.
+
+macOS peut signaler que **ChromaX** peut s'exécuter en arrière-plan. C'est le service qui attend Synapse : laissez-le activé.
+
+**Avec le Terminal**, une seule commande remplace les étapes 1 à 4 :
+
+```sh
+/bin/bash -c "$(curl -fsSL https://github.com/SPIERWIN/ChromaX/releases/download/v1.0.0/install.sh)"
+```
 
 <a id="compagnon"></a>
-## 2. Retrouver le compagnon
+## 3. Démarrer avec ChromaX
 
-Si votre éclairage et vos touches fonctionnent déjà, passez directement au réglage qui vous intéresse. Au prochain lancement, ouvrez **Razer Synapse en premier**. Attendez l’onglet au **X vert** ou la fenêtre ChromaX, puis ouvrez Razer Chroma. Le temps de chargement varie.
+**Ouvrez toujours Synapse en premier.** Attendez l'onglet ChromaX, avec son X dans un cercle vert, puis ouvrez Chroma. Si Chroma est ouvert avant Synapse, l'Ornata n'apparaît pas dans Studio : quittez les deux, puis rouvrez Synapse.
 
-| Repère dans ChromaX | Action |
+![L'onglet ChromaX dans Synapse](docs/media/compagnon.png)
+
+| Zone | Ce qu'elle montre |
 |---|---|
-| **Claviers branchés** | Recherchez l’Ornata. Si vous venez de le brancher, choisissez **Vérifier à nouveau**. |
-| **Vitrine de l’Ornata** | Sélectionnez **Portage** pour les réglages détaillés ou **Fait maison** pour le configurateur simplifié. Cliquez sur **Ouvrir la vitrine**. |
-| **Compatibilité des claviers** | Vérifiez le statut de votre modèle. Un candidat est encore à étudier. |
-| **Version** | Lisez le numéro en bas de l’onglet pour connaître les fonctions de votre édition. |
+| **État de la connexion** | Cinq étapes : moteur Razer, Helper ChromaX, Ornata, LED Chroma et voyants d'état. Une coche verte veut dire que l'étape fonctionne. |
+| **Claviers branchés** | Les claviers Razer reconnus. **Vérifier à nouveau** relance la recherche. |
+| **Vitrine de l'Ornata** | Le choix entre **Portage** et **Fait maison**, puis **Ouvrir la vitrine**. |
+| **Compatibilité des claviers** | Les claviers Razer compatibles Mac, portés par ChromaX ou encore à porter. |
 
-En 0.6.2, l’onglet revient avec la fenêtre de Synapse. Si vous quittez complètement Synapse durant le chargement, le compagnon abandonne son démarrage. À la prochaine ouverture, laissez Synapse démarrer en premier.
+Le numéro de version est en bas de l'onglet. Si vous fermez la fenêtre de Synapse puis la rouvrez, l'onglet revient seul.
+
+### Autoriser les voyants d'état
+
+![L'étape Voyants d'état attend une autorisation](docs/media/autorisation.png)
+
+Les petits voyants du haut (1, S, M et G) passent par un programme à part, **ChromaX LED**. macOS exige pour lui l'autorisation **Surveillance des entrées**, même s'il ne lit aucune touche.
+
+1. Cliquez sur **Ouvrir le réglage**.
+2. Activez **ChromaX LED** dans la liste.
+3. Revenez dans Synapse : la coche apparaît seule en quelques secondes.
+
+Sans cette autorisation, seuls ces voyants restent éteints.
 
 <a id="studio"></a>
-## 3. Composer un éclairage dans Chroma Studio
+## 4. Composer un éclairage dans Chroma Studio
 
-**Contrôle sans rien changer.** Dans **Razer Chroma → Studio**, cherchez la rangée AZERTY et le pavé numérique. Si votre scène est animée, comparez deux changements de couleur successifs sur les mêmes touches à l’écran et sur le clavier. La carte du tableau de bord identifie l’appareil. Le canevas permet de sélectionner les touches. Seule la réaction du clavier permet de vérifier la synchronisation physique.
+![Exemples dessinés de quatre effets](docs/media/effets-chroma.svg)
 
-![Quatre exemples dessinés d’effets lumineux sur des touches](docs/media/effets-chroma.svg)
+1. Ouvrez **Razer Chroma → Studio**. L'Ornata AZERTY y est dessinée en entier.
+2. Créez une nouvelle scène pour garder votre scène habituelle intacte.
+3. Dans **Ajouter un effet**, choisissez **Statique**. Une couche apparaît dans **Couches d'effet**.
+4. Sélectionnez des touches, choisissez une couleur, puis cliquez sur **Enregistrer**. Les touches du clavier changent de couleur.
+5. Ajoutez une couche **Réactif** ou **Onde** au-dessus pour combiner les effets.
 
-**Pour créer un premier effet**, travaillez sur une nouvelle scène de test afin de préserver votre scène habituelle.
-
-1. Dans **Ajouter un effet**, choisissez **Statique**. Repérez la couche ajoutée dans **Couches d’effet**.
-2. Sélectionnez quelques touches faciles à retrouver sur le clavier. Utilisez **Sélections rapides** si vous souhaitez viser une zone entière.
-3. Choisissez une couleur différente du fond, puis **Enregistrer**. Comparez les touches sélectionnées aux touches voisines.
-4. Ajoutez une couche **Réactif** pour obtenir une réponse à la frappe ou **Respiration** pour une variation progressive. Réglez les propriétés proposées par l’effet.
-5. Revenez à votre scène habituelle pour terminer. Si le clavier reste noir, contrôlez d’abord la luminosité et la zone sélectionnée.
-
-Évitez de piloter le même clavier depuis deux applications d’éclairage en parallèle. Les voyants du haut ont des réglages séparés.
+Si le clavier reste noir, augmentez la luminosité avec **Fn + F12**, puis vérifiez la scène active. N'utilisez pas une autre application d'éclairage en même temps.
 
 <a id="touches"></a>
-## 4. Personnaliser les touches et les profils
+## 5. Changer les touches et les profils
 
-Dans **ChromaX → Vitrine de l’Ornata**, ouvrez le configurateur de votre choix. Les fonctions proposées varient selon la vitrine. Si vous cherchez les voyants et leur éditeur de macros, choisissez **Portage**.
+Dans ChromaX, choisissez une vitrine, puis **Ouvrir la vitrine**. Un clic sur l'Ornata dans Synapse ouvre la même page.
 
-1. Prenez un profil de test. Vérifiez le nom du profil avant chaque modification.
-2. Choisissez une touche peu utilisée et notez son affectation. Conservez les touches dont vous avez besoin pour vous connecter et revenir au profil d’origine.
-3. Sélectionnez une nouvelle fonction, enregistrez puis essayez-la dans TextEdit. Pour un premier essai, affectez une simple lettre.
-4. Restaurez la fonction initiale, enregistrez et vérifiez la frappe avant de passer à une autre touche.
+### Portage, la vitrine complète
 
-| Besoin | Fonction à rechercher |
+C'est la page de l'Ornata pour Windows, adaptée au Mac. Vos réglages y sont conservés et restent actifs quand la page est fermée, tant que Synapse est ouvert.
+
+![La vitrine Portage dans Synapse](docs/media/portage.png)
+
+1. Choisissez un profil en haut à gauche, ou créez-en un pour vos essais.
+2. Cliquez sur une touche du clavier dessiné, puis sur la fonction voulue.
+3. Enregistrez et essayez la touche dans TextEdit.
+4. Pour revenir en arrière, cliquez à nouveau sur la touche et choisissez la fonction par défaut.
+
+![La touche B va écrire N](docs/media/portage-touche.png)
+
+*Page et photo du clavier : Razer, adaptées au Mac par ChromaX.*
+
+| Fonction | Ce qu'elle fait |
 |---|---|
-| Garder deux fonctions sur une touche | **Hypershift** utilise Fn pour accéder à la seconde affectation. |
-| Changer de disposition en cours d’utilisation | **Changer de profil** peut être affecté à une touche. Prévoyez la commande de retour dans le second profil. |
-| Répéter une action | **Turbo** répète une touche, un raccourci ou un clic. Commencez à faible cadence. |
-| Insérer du texte ou lancer une application | Choisissez le texte, le raccourci Mac ou l’application correspondante dans la vitrine si l’option existe. |
-| Éviter les raccourcis involontaires | Le **mode Gaming** peut bloquer la touche Windows (Cmd), y compris si elle est réattribuée. Contrôlez les options Cmd + Tab et Cmd + Q. |
+| Clavier, souris, multimédia | Remplace la touche par une autre, un raccourci, un clic ou une commande de lecture |
+| **Hypershift** | Donne une seconde fonction à chaque touche, tenue avec **Fn** |
+| **Turbo** | Répète une touche ou un clic, de 1 à 20 fois par seconde |
+| Texte, site web, application | Écrit un texte, ouvre une adresse ou une application |
+| Raccourcis Mac | Capture d'écran et autres raccourcis de macOS |
+| Changer de profil | Passe à un autre profil. Prévoyez une touche de retour dans celui-ci. |
+| **Mode Gaming** | Bloque Cmd et Menu, et au choix Cmd + Tab et Cmd + Q |
+| **Snap Tap** | Quand deux touches sont tenues, garde la dernière |
 
-**Jeux associés** est un module distinct de Synapse. Si le clavier figure dans la liste des appareils du module, choisissez le jeu et le profil proposés. Si la liste est vide, utilisez la sélection manuelle du profil. L’activation de Gaming ne déclenche pas à elle seule une détection de jeu.
+### Fait maison, la vitrine simple
+
+1. Cliquez sur la touche à changer.
+2. Choisissez la lettre dans **Elle écrira**, et cochez **Inverser les deux touches** si besoin.
+3. Cliquez sur **Appliquer** et essayez dans la zone de texte.
+
+Le changement disparaît quand vous fermez la page. Pour un réglage durable, utilisez Portage.
 
 <a id="macros"></a>
-## 5. Créer et gérer des macros
-
-Une macro rejoue une séquence de touches. Faites vos essais dans un document vide, sans mot de passe, message privé ni commande qui pourrait déclencher une action.
+## 6. Enregistrer des macros
 
 > [!CAUTION]
-> Les affectations **Turbo** et **Macro** peuvent affecter d’autres périphériques Razer. Si vous les utilisez déjà sur plusieurs appareils, relevez les affectations avant tout changement. Vérifiez chaque appareil après l’essai. Rouvrez sa page de configuration si une action ne répond plus.
+> N'enregistrez jamais de mot de passe dans une macro : Synapse garde les touches en clair dans ses journaux. Les touches tapées agissent aussi dans l'application ouverte : faites vos essais dans un document vide.
 
-### Enregistrer directement sur le clavier
+### Directement au clavier
 
-| Étape | Geste | Voyant M avec son rôle par défaut |
+| Étape | Geste | Voyant M |
 |---|---|---|
-| 1 | Appuyez sur **Fn + F9**, puis relâchez. | Rouge fixe pendant l’enregistrement |
-| 2 | Tapez par exemple `abc`. | Reste allumé |
-| 3 | Appuyez de nouveau sur **Fn + F9**. | Clignote en attendant une touche |
-| 4 | Choisissez une touche libre ou maintenez **Fn** et appuyez sur **F8**. | Fin de l’attente |
+| 1 | **Fn + F9** | Rouge fixe : l'enregistrement commence |
+| 2 | Tapez la séquence | Reste allumé |
+| 3 | **Fn + F9** | Clignote : ChromaX attend une touche |
+| 4 | Appuyez sur la touche qui jouera la macro, seule ou tenue avec **Fn** | S'éteint |
 
-**Échap** annule l’opération en cours. Si vous choisissez **Fn + F8**, la touche F8 seule conserve son action. Placez le curseur sur une nouvelle ligne, rejouez la combinaison et vérifiez le résultat. Si vous ne pouvez pas distinguer l’état de l’enregistrement, annulez avant toute autre saisie et utilisez l’éditeur.
+**Échap** annule. Avec **Fn + F8**, par exemple, la touche F8 seule garde son rôle.
 
-### Modifier une séquence ChromaX
+### Dans la vitrine ou dans Synapse
 
-1. Dans la vitrine **Portage**, ouvrez **Voyants d’état → Mes macros ChromaX**.
-2. Sélectionnez une séquence pour la renommer ou choisissez **Nouvelle**. Pour refaire la saisie, cliquez sur **Enregistrer des touches**, jouez la suite puis **Arrêter l’enregistrement**.
-3. Vérifiez les touches et les intervalles affichés. **Accélérer (20 ms)** règle les pauses sur 20 ms. Conservez le rythme initial si l’application a besoin de temps entre les actions.
-4. Cliquez sur **Sauvegarder**. Pour retirer une séquence, vérifiez les touches qui l’utilisent avant de choisir **Supprimer** et de sauvegarder.
+- **Portage → Voyants d'état → Mes macros ChromaX** : voir, renommer, réenregistrer ou supprimer les macros faites au clavier.
+- **Portage → Configurer les macros** : ouvre l'onglet **MACRO** de Synapse. Les macros créées là sont proposées dans la vitrine avec « (Razer) » après leur nom.
 
-### Utiliser une macro de Synapse
-
-**Configurer les macros** ouvre l’onglet **MACRO** de Synapse lorsqu’il est disponible. L’éditeur ChromaX peut aussi s’ouvrir selon la configuration. Dans Synapse, créez et nommez la macro, démarrez puis arrêtez l’enregistrement et sauvegardez. Revenez à la vitrine, choisissez la touche puis la macro proposée. Vérifiez l’action dans un document de test.
+**Si vous avez plusieurs périphériques Razer :** les listes de Turbo et de macros du moteur sont communes. Si le Turbo d'un autre appareil ne répond plus, rouvrez sa page dans Synapse.
 
 <a id="voyants"></a>
-## 6. Utiliser Fn, le pavé numérique et les voyants
+## 7. Utiliser Fn, le pavé numérique et les voyants
 
-| Avec les affectations par défaut | Résultat |
+| Touches | Action |
 |---|---|
-| **Fn + F1 à F3** | Commandes de son |
-| **Fn + F5 à F7** | Commandes de lecture |
-| **Fn + F9** | Enregistrement à la volée |
-| **Fn + F10** | Mode Gaming activé ou désactivé |
-| **Fn + F11 / Fn + F12** | Luminosité générale plus faible / plus forte |
-| **Ver. Num** | Pavé en mode chiffres ou flèches |
+| **Fn + F1, F2, F3** | Couper le son, baisser, augmenter |
+| **Fn + F5, F6, F7** | Piste précédente, lecture ou pause, piste suivante |
+| **Fn + F9** | Enregistrer une macro |
+| **Fn + F10** | Activer ou couper le mode Gaming |
+| **Fn + F11, F12** | Baisser ou augmenter la luminosité |
+| **Ver. Num** | Pavé numérique en chiffres ou en flèches |
 
-Dans **Portage → Voyants d’état**, le témoin **1** indique le mode chiffres. Par défaut, **S** suit Arrêt défil., **M** l’enregistrement et **G** le mode Gaming. Vous pouvez changer les rôles de S, M et G. Cochez **Seulement pour ce profil** pour les limiter au profil actif. Décochez cette option pour reprendre les rôles communs. macOS garde la gestion de **Verr. Maj**.
+**Fn + Pause** (veille) ne fonctionne pas encore. Tous ces raccourcis demandent que Synapse et ChromaX soient ouverts.
 
-Le composant **ChromaX LED** utilise **Surveillance des entrées** pour les voyants supplémentaires. **Ouvrir le réglage** affiche le réglage macOS correspondant. Vérifiez le composant et la nécessité de cet accès avant de décider. Vous pouvez conserver la frappe normale sans cette option.
+![Le cadre Voyants d'état de la vitrine Portage](docs/media/voyants.png)
+
+Le cadre **Voyants d'état** de Portage montre ce que chaque voyant signale. Vous pouvez choisir le rôle de **S**, **M** et **G**, pour tous les profils ou **seulement pour ce profil**. Le voyant **1** suit toujours le pavé numérique, et **Verr. Maj** reste géré par macOS.
 
 <a id="depannage"></a>
-## 7. Identifier ce qui bloque
+## 8. Dépannage
 
-| Symptôme | Vérification à faire en premier |
+| Symptôme | À faire |
 |---|---|
-| La frappe ne fonctionne pas | Contrôlez le câble USB et la frappe dans TextEdit avant d’examiner l’éclairage. |
-| L’onglet ChromaX manque | Cherchez une fenêtre séparée. Si seule la fenêtre Synapse a été fermée, rouvrez-la. Vérifiez la version du compagnon. |
-| Studio indique « Aucun appareil compatible détecté » | Vérifiez le modèle, la frappe et **Claviers branchés**. Au prochain lancement normal, ouvrez Synapse avant Chroma. Évitez les relances en boucle. |
-| Le canevas apparaît, mais les LED semblent figées | Vérifiez la luminosité, la scène et la couche sélectionnées. Un effet Statique garde la même couleur. |
-| La fiche du constructeur répond 403 | La page est indisponible. Gardez vos profils et vos réglages de compte. Ce message ne renseigne pas sur la réaction physique des LED. |
-| Un voyant manque ou affiche « Indisponible » | Lisez la raison indiquée, le rôle choisi et l’état de ChromaX LED. |
-| Une touche ou une macro ne répond plus | Vérifiez le profil et la couche Hypershift, puis Gaming et les affectations de la touche. |
-| Fn + Pause ne fonctionne pas | Cette fonction reste à confirmer sur le pilote. |
+| macOS refuse d'ouvrir l'installateur | Suivez l'étape 3 de [l'installation](#installer), ou utilisez la commande du Terminal. |
+| « Cette version du moteur Razer n'est pas encore prise en charge » | ChromaX 1.0.0 attend le moteur 4.4.25.194. Cherchez une version plus récente de ChromaX. |
+| L'onglet ChromaX manque | Attendez une minute. Puis quittez complètement Synapse et Chroma, et rouvrez Synapse en premier. |
+| Studio affiche « Aucun appareil compatible détecté » | Chroma a sans doute été ouvert avant Synapse : quittez les deux, puis rouvrez Synapse. |
+| ChromaX met plus d'une minute à chaque fois | Ouvrez **Configuration audio et MIDI**. Un périphérique agrégé qui contient une sortie débranchée ou muette peut bloquer Razer 30 à 60 secondes. |
+| Le clavier apparaît, mais les couleurs ne changent pas | Vérifiez la luminosité (**Fn + F12**), la scène active et les touches sélectionnées. |
+| Le navigateur ou Synapse affiche une page « 403 » pour l'Ornata | Razer n'a pas publié de page Mac pour ce clavier. Ouvrez la vitrine depuis l'onglet ChromaX. |
+| Une touche réattribuée ne répond plus | Vérifiez que l'étape **Helper ChromaX** est verte, puis le profil actif. |
+| Cmd ne répond plus | Coupez le mode Gaming avec **Fn + F10**. |
+| Les voyants du haut restent éteints | Lisez l'étape **Voyants d'état** de l'onglet ChromaX. |
 
-Si le problème persiste, notez le modèle, la version de macOS, les versions de Synapse, Chroma et ChromaX, le nom de l’écran et le symptôme. Pour un signalement public, retirez les identifiants, les noms de profils et le contenu des macros. Ne joignez aucun journal brut.
+Le journal est dans `~/Library/Application Support/OrnataChroma/ChromaX/helper.log`. Pour un [ticket](https://github.com/SPIERWIN/ChromaX/issues), indiquez vos versions de macOS, Synapse et ChromaX, et retirez toute information personnelle de ce que vous copiez.
 
 <a id="retour"></a>
-## 8. Revenir aux réglages initiaux
+## 9. Mettre à jour ou retirer ChromaX
 
-Rétablissez les affectations relevées au départ. Quittez le mode Gaming si vous l’aviez activé, puis sélectionnez le profil et la scène d’origine. Testez à nouveau la frappe et le pavé. Pour retirer le pilote, suivez uniquement la notice de l’édition installée. Sans procédure correspondante, conservez les fichiers et les profils en place.
+**Mettre à jour :** lancez l'installateur de la nouvelle version. Les réglages sont conservés, et si l'installation échoue, la version précédente est remise en place.
 
-[Retour à l’accueil](README.md) · [Guide illustré PDF](docs/ChromaX-Guide-utilisateur-FR.pdf)
+**Retirer :** ouvrez **Installer ChromaX**, puis choisissez **Retirer ChromaX**. Ou, dans le Terminal :
+
+```sh
+/bin/bash -c "$(curl -fsSL https://github.com/SPIERWIN/ChromaX/releases/download/v1.0.0/install.sh)" chromax uninstall
+```
+
+ChromaX enlève son service, ses fichiers, son autorisation et la ligne ajoutée à la liste de Synapse. Synapse, Chroma, votre compte et vos profils restent en place.
+
+[Retour à l'accueil](README.md)

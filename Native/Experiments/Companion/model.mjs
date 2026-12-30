@@ -24,6 +24,7 @@ export const NAMES = { colors: 'LED Chroma', lights: "Voyants d'état" };
 function lights({ lightsAccess: access, lights: problem }) {
   if (access === 'missing' || problem === 'missing') return ['bad', 'Programme absent'];
   if (access === 'denied' || access === 'unknown' || problem === 'no-permission') return ['todo', 'À autoriser dans macOS'];
+  if (problem === 'busy') return ['wait', 'En attente de macOS'];
   if (problem) return ['bad', problem === 'no-light' ? 'Introuvables' : 'Commande refusée'];
   return access === 'granted' ? ['ok', 'Autorisés'] : ['unknown', 'Non vérifiés'];
 }

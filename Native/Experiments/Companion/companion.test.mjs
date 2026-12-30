@@ -29,6 +29,7 @@ test('health never claims what was not checked', () => {
   assert.deepEqual(lights({}), [false, false]); // A helper that does not drive them.
   assert.deepEqual(lights({ lightsAccess: 'granted' }), ['ok', false, true]);
   for (const more of [{ lightsAccess: 'denied' }, { lightsAccess: 'unknown' }, { lightsAccess: 'granted', lights: 'no-permission' }]) assert.deepEqual(lights(more), ['todo', true, false]);
+  assert.deepEqual(lights({ lightsAccess: 'granted', lights: 'busy' }), ['wait', false, false]);
   for (const more of [{ lightsAccess: 'missing' }, { lightsAccess: 'granted', lights: 'no-light' }, { lightsAccess: 'granted', lights: 'failed' }]) assert.deepEqual(lights(more), ['bad', false, false]);
   assert.equal(health({ helper: true, colors: 'ready', lightsAccess: 'denied' }, [], catalog).allow, false); // The keyboard first.
   assert.deepEqual(lights({ lightsAccess: null }), ['unknown', false, false]);

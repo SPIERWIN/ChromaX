@@ -246,6 +246,7 @@ test('the frame says why it is not usable', () => {
   const good = { helper: true, colors: 'ready', lightsAccess: 'granted' }, lights = { ready: true };
   assert.equal(trouble(good, lights), null); assert.equal(trouble({ ...good, colors: undefined }, lights), null);
   assert.equal(trouble({ ...good, lightsAccess: 'denied' }, lights).ask, true); assert.equal(trouble({ ...good, lights: 'no-permission' }, lights).ask, true);
+  assert.match(trouble({ ...good, lights: 'busy' }, lights).text, /automatique/); assert.ok(!trouble({ ...good, lights: 'busy' }, lights).ask);
   for (const [state, said] of [[null, lights], [{ ...good, helper: false }, lights], [{ ...good, colors: 'starting' }, lights], [{ ...good, lights: 'no-light' }, lights], [{ ...good, lightsAccess: 'missing' }, lights], [good, null], [good, { ready: false }]]) {
     const wrong = trouble(state, said); assert.ok(wrong.text); assert.equal(!!wrong.ask, false);
   }

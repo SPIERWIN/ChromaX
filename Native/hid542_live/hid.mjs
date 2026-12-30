@@ -64,30 +64,57 @@ export async function inspectHid(api,usb,signal){
       // Publish genuine physical identity, with the native initial WAITING state only.
       // The reference Mac middleware uses this same window-scoped key for runtime data.
       const runtime={productId:542,primaryPid:542,vendorId:5426,deviceContainerId:usb.deviceContainerId,
-       productName:'Razer Ornata Chroma',baseProductName:'Razer Ornata Chroma',category:'KEYBOARD',subCategory:'',
+       ...(edition[1]===0&&edition[0]===4?{name:{en:'Razer Ornata Chroma',fr:'Razer Ornata Chroma'},productName:{en:'Razer Ornata Chroma',fr:'Razer Ornata Chroma'},editionName:{en:'',fr:''}}:{productName:'Razer Ornata Chroma'}),baseProductName:'Razer Ornata Chroma',category:'KEYBOARD',subCategory:'',
        serialNumber:'',editionId:edition[1],layoutId:edition[0],
        isChromaDevice:true,setupStatus:'waiting',activeProfile:'',profiles:[],firmwareVersion:fw.join('.'),
        MWWindowName:window.name,UIWindowName:window.name.replace(/_mw$/,'_ui')}
-      let registered=false
+      // An existing profile is only read and checked, never repaired or replaced.
+      // Without one (first start on this Mac), create the default structure of the official 542 module, Mac schema 12.
+      // Refuse before the runtime publication/cleanup block.
+      let storage
       try{
-       // Default data structure from the official 542 module; use Mac reference schema 12.
-       // Only create in the isolated guest profile, never replace pre-existing data.
        const key='synapse_542'
-       const storage=await navigator.locks.request('STORAGE_LOCK_'+key,{mode:'exclusive'},()=>{
-        const existing=localStorage.getItem(key)
-        if(existing){const v=JSON.parse(existing);if(v.productId!==542||!Array.isArray(v.profiles))throw Error('unexpected profile');return v}
-        const guid=crypto.randomUUID()
-        const profile={guid,name:'Ornata-Default',switchOffLighting:{isDisplayOn:false,isIdleEnabled:false,idleMinutes:1},brightness:{isEnabled:true,value:100},quickEffects:{selectedEffectId:3},gamingMode:{state:0,isWindowsKeyDisabled:false,isAltTabDisabled:false,isAltF4Disabled:false},macro:{},mappings:[]}
-        const data={version:1,schemaVersion:12,isDefault:true,vendorId:5426,productId:542,category:'KEYBOARD',reportIDs:{4:'razerKeyReportID',5:'hardwareEventReportID'},profiles:[profile],selectedProfile:{},activeProfile:guid}
-        localStorage.setItem(key,JSON.stringify(data))
-        const verify=JSON.parse(localStorage.getItem(key));if(verify.activeProfile!==guid)throw Error('profile not stored')
-        return verify
+       storage=await navigator.locks.request('STORAGE_LOCK_'+key,{mode:'exclusive'},()=>{
+        if(localStorage.getItem(key)===null){
+         const guid=crypto.randomUUID()
+         const profile={guid,name:'Ornata-Default',switchOffLighting:{isDisplayOn:false,isIdleEnabled:false,idleMinutes:1},brightness:{isEnabled:true,value:100},quickEffects:{selectedEffectId:3},gamingMode:{state:0,isWindowsKeyDisabled:false,isAltTabDisabled:false,isAltF4Disabled:false},macro:{},mappings:[]}
+         localStorage.setItem(key,JSON.stringify({version:1,schemaVersion:12,isDefault:true,vendorId:5426,productId:542,category:'KEYBOARD',reportIDs:{4:'razerKeyReportID',5:'hardwareEventReportID'},profiles:[profile],selectedProfile:{},activeProfile:guid}))
+        }
+        const v=JSON.parse(localStorage.getItem(key))
+        if(v?.vendorId!==5426||v?.productId!==542||v?.category!=='KEYBOARD'||v?.schemaVersion!==12||!Array.isArray(v.profiles)||!v.profiles.length)throw Error('unexpected profile')
+        if(!v.profiles.every(p=>typeof p?.guid==='string'&&p.guid.length>0&&typeof p.name==='string')||new Set(v.profiles.map(p=>p.guid)).size!==v.profiles.length||v.profiles.filter(p=>p.guid===v.activeProfile).length!==1)throw Error('ambiguous profile')
+        return v
        })
-       if(!storage.profiles.some(p=>p.guid===storage.activeProfile))throw Error('profile invalid')
+      }catch{await fetch('./result-profile-refused.txt',{credentials:'omit',redirect:'error',signal}).catch(()=>{});return 'profile-refused'}
+      // Serial number read from the keyboard itself, for the local Razer engine only. Never logged.
+      let actualSerial=''
+      const serialReport=new Uint8Array(90);serialReport[1]=3;serialReport.set([22,0,130],5);serialReport[88]=serialReport.subarray(2,88).reduce((a,b)=>a^b,0)
+      mutex=true
+      try{
+       const written=await api.doRzDeviceAction({action:'hid.sendFeatureReportMutex',payload:{...reportArgs,dataSend:Array.from(serialReport)}})
+       if(written===91){
+        await new Promise(r=>setTimeout(r,20))
+        const raw=decode(await api.doRzDeviceAction({action:'hid.getFeatureReport',payload:reportArgs}),3,130,22)
+        if(raw){
+         const end=raw.indexOf(0),part=end<0?raw:raw.slice(0,end)
+         if(part.length>=4&&(end<0||raw.slice(end).every(c=>c===0))&&part.every(c=>c>=33&&c<=126)){
+          const v=String.fromCharCode(...part)
+          if(/^[A-Za-z0-9._-]+$/.test(v)&&!/^(?:0+|F+|unknown|none|null|default)$/i.test(v))actualSerial=v
+         }
+        }
+       }
+      }catch{actualSerial=''}finally{if(mutex){try{await api.doRzDeviceAction({action:'hid.releaseMutex',payload:identity});mutex=false}catch{}}}
+      if(mutex||signal.aborted)return 'identity-unconfirmed'
+      // Some keyboards have no usable serial number: it stays empty, as in the first tests of this module.
+      await fetch(actualSerial?'./result-identity-confirmed.txt':'./result-identity-without-serial.txt',{credentials:'omit',redirect:'error',signal})
+      runtime.serialNumber=actualSerial
+      let registered=false,published=false
+      try{
        runtime.activeProfile=storage.activeProfile
        runtime.profiles=storage.profiles.map(p=>({name:p.name,guid:p.guid}))
        await fetch('./result-profile-confirmed.txt',{credentials:'omit',redirect:'error',signal})
        await api.doElectronAction({action:'setWindowStorageItem',payload:{key:'connectedDevices',value:JSON.stringify(runtime)}})
+       published=true
        const observed=await api.doElectronAction({action:'getWindowStorageItem',payload:{key:'connectedDevices'}})
        const rows=typeof observed==='string'?JSON.parse(observed):observed
        registered=Array.isArray(rows)&&rows.some(row=>{try{const v=typeof row.value==='string'?JSON.parse(row.value):row.value;return v?.productId===542&&v?.deviceContainerId===usb.deviceContainerId&&v?.setupStatus==='waiting'}catch{return false}})
@@ -123,7 +150,7 @@ export async function inspectHid(api,usb,signal){
        }else state='runtime-waiting-unconfirmed'
       }catch{state='runtime-error'}finally{
        // Remove this module's own window-scoped data; original profile is isolated.
-       try{await api.doElectronAction({action:'removeWindowStorageItem',payload:{key:'connectedDevices'}})}catch{}
+       if(published)try{await api.doElectronAction({action:'removeWindowStorageItem',payload:{key:'connectedDevices'}})}catch{}
       }
      }
     }

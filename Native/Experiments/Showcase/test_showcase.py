@@ -109,7 +109,7 @@ class Test(unittest.TestCase):
         self.assertEqual(self.code('/status/mapping-on'), 409); self.assertFalse(self.state.mapping)
     def test_lights(self):
         asked, answer = [], [led.OK]
-        def lights(wanted): asked.append(wanted); return answer[0]
+        def lights(wanted, quiet=False): asked.append(wanted); return answer[0]
         def settled(count): self.assertTrue(showcase.until(lambda: len(asked) == count, 2)); time.sleep(.05); self.assertEqual(len(asked), count)
         with mock.patch.object(led, 'set_lights', lights), mock.patch.object(showcase, 'RETRY', .6):
             self.code('/status/mapping-off'); self.code('/lights?on='); settled(0)  # Never used: nothing is asked of macOS.
@@ -127,7 +127,10 @@ class Test(unittest.TestCase):
             for _ in range(2): self.code('/lights?on=M')
             settled(6); self.assertEqual(sum('Surveillance des entrées' in line for line in self.lines), 1)
             self.assertEqual(json.loads(self.get('/state')[1])['lights'], led.NO_PERMISSION)
-            answer[:] = led.OK, ; settled(7); self.assertNotIn('lights', json.loads(self.get('/state')[1]))
+            with mock.patch.object(led, 'access', return_value=led.GRANTED):  # Allowed: the screen is locked, no need to ask again.
+                self.assertTrue(showcase.until(lambda: json.loads(self.get('/state')[1])['lights'] == led.BUSY, 2))
+                count = len(asked); self.assertTrue(showcase.until(lambda: len(asked) >= count + 2, 3)); self.assertEqual(sum('écran verrouillé' in line for line in self.lines), 1)
+            asked[7:] = []; answer[:] = led.OK, ; self.assertTrue(showcase.until(lambda: self.state.dark is None, 2)); asked[7:] = []; self.assertNotIn('lights', json.loads(self.get('/state')[1]))
             with mock.patch.object(showcase.runtime, 'alive', return_value=False): showcase.finish(self.state, 1)
             settled(8); self.assertEqual(asked[-1], {'M': False}); self.code('/lights?on=M'); settled(8)
     def test_permission_of_the_lights(self):
