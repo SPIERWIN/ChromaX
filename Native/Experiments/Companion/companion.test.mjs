@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { start, TAB, WINDOW } from './open.mjs';
+import { comeBack, start, TAB, WINDOW } from './open.mjs';
 import { GROUPS, chosen, health, plugged, search, showcases } from './model.mjs';
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url))).keyboards;
 const ornata = { vendorId: 5426, productId: 542, deviceContainerId: 'a' };
@@ -51,4 +51,14 @@ test('ChromaX opens once the colours are ready, as a tab first', async () => {
   assert.deepEqual(await run({ answers: 'chromax_window' }), { said: ['companion-tab-refused', 'companion-opened'], opened: [tab, own] });
   assert.deepEqual((await run({ answers: null })).said, ['companion-tab-refused', 'companion-refused']);
   for (const states of [[null], [{ colors: 'starting' }, { stopping: true }]]) assert.deepEqual(await run({ states }), { said: [], opened: [] });
+});
+test('ChromaX comes back with the window of Synapse, never after being closed by itself', async () => {
+  let windows = ['synapse', 'chromax', 'ornata']; const opened = [], said = [];
+  const back = comeBack({ api: { getWindowServiceClients: async () => JSON.stringify(windows.map(windowName => ({ windowName }))) }, open: (...a) => opened.push(a), report: async n => said.push(n), pause: async () => {} });
+  windows = ['synapse', 'ornata']; await back({ action: 'destroy', windowName: 'chromax' }); await back({ action: 'update', windowName: 'synapse' }); await back({ action: 'create', windowName: 'ornata' }); assert.equal(opened.length, 0);
+  windows = ['chromax_542_mw']; await back({ action: 'destroy', windowName: 'ornata' }); assert.equal(opened.length, 0);
+  windows = ['synapse', 'chromax_542_mw']; await back({ action: 'create', windowName: 'ornata' });
+  assert.deepEqual(opened, [['/companion.html', 'chromax', TAB]]); assert.deepEqual(said, ['companion-back']);
+  windows.push('chromax'); await back({ action: 'create', windowName: 'chromax' }); await back({ action: 'create', windowName: 'synapse' }); assert.equal(opened.length, 1);
+  windows = ['synapse', 'chromax_window']; await back({ action: 'create', windowName: 'synapse' }); assert.equal(opened.length, 1);
 });

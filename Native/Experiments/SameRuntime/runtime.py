@@ -76,7 +76,7 @@ def check_engine(signature=True):
         p=subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(RAZER)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=30)
         if p.returncode:raise RuntimeError('signature Razer non vérifiée; aucune action')
 def parse_processes(lines, executable=str(EXEC)):
-    good=[];others=[]
+    good=[];others=[];chroma=[]
     for line in lines.splitlines():
         bits=line.strip().split(None,1)
         if len(bits)!=2 or not bits[0].isdigit():continue
@@ -87,10 +87,12 @@ def parse_processes(lines, executable=str(EXEC)):
         except ValueError:others.append(pid);continue
         hosts=[x.split('=',1)[1] for x in args if x.startswith('--application-host=')]
         apps=[x.removeprefix('--url-params=apps=').split(',') for x in args if x.startswith('--url-params=apps=')]
-        if len(hosts)==1 and hosts[0]==ORIGIN and len(apps)==1 and 'synapse' in apps[0] and not any(x.startswith(('--exit-application','--uninstall-app','--devport','--remote-debugging','--inspect')) for x in args):
-            good.append(pid)
+        official=len(hosts)==1 and hosts[0]==ORIGIN and len(apps)==1 and not any(x.startswith(('--exit-application','--uninstall-app','--devport','--remote-debugging','--inspect')) for x in args)
+        if official and 'synapse' in apps[0]:good.append(pid)
+        elif official and apps[0]==['chroma-app']:chroma.append(pid)
         else:others.append(pid)
-    return good,others
+    # Beside Synapse, Chroma only hands over to the main instance, which is checked apart.
+    return good,others if good else others+chroma
 def processes():
     """(official, others), or None when ps is too slow: unknown, never empty."""
     try:p=subprocess.run(['/bin/ps','-axo','pid=,command='],capture_output=True,text=True,timeout=5,check=True)
@@ -104,7 +106,8 @@ def engine_is(pid,alone=True):
         snapshot=processes()
         if snapshot is not None:
             good,others=snapshot
-            return good==[pid] and not (alone and others)
+            # Synapse opened twice: the second one only hands over to the first, after up to a minute.
+            return pid in good and not (alone and others)
         pause(2)
     return False
 def main_instance():
@@ -202,7 +205,11 @@ def wait_launch(child,pid,session):
             if rc!=0:raise Retryable('lancement secondaire refusé: '+str(rc))
             log('lancement secondaire terminé en %.0f s; garde du verrou d\'instance unique'%elapsed)
             return True
-        if STOP or not alive(pid):return False
+        if not alive(pid):
+            # Synapse was quit meanwhile: our launch would take its place, without Synapse.
+            log('Synapse a été quitté; notre lancement est annulé');child.terminate()
+            return False
+        if STOP:return False
         if refused(session):return False
         # The child may still be talking to the engine: neither kill nor relaunch.
         if elapsed>=LAUNCH_TIMEOUT:raise RuntimeError('le lancement secondaire ne quitte pas après %d s; aucun autre lancement'%LAUNCH_TIMEOUT)
@@ -309,9 +316,10 @@ def main():
                 time.sleep(2)
                 continue
             good,other=snapshot
-            if len(good)==1 and not other and good[0] not in attempted:
-                pid=good[0]
-                if main_instance()!=pid:
+            owner=main_instance() if good and not other else None
+            pid=owner if owner in good else good[0] if good else None
+            if pid is not None and not other and pid not in attempted:
+                if owner!=pid:
                     # Synapse opens slowly after a Mac restart: its 7 s only start once it is the main instance.
                     seen=None
                     if waiting is None or waiting[0]!=pid:waiting=(pid,time.monotonic(),False);log('Synapse démarre; attente qu’il devienne l’instance principale')

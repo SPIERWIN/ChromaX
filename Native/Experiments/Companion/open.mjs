@@ -17,6 +17,35 @@ export async function start({ channel, open, report, state, pause, seconds = 15 
   open('/companion.html', 'chromax_window', WINDOW);
   return report(await answered() ? 'companion-opened' : 'companion-refused');
 }
+// Closing the window of Synapse closes all its tabs. Opened again, Synapse brings back its own ones, but does not know ChromaX.
+// Returns what to call at each change of the list of windows. A ChromaX closed by itself stays closed.
+export function comeBack({ api, open, report, pause, wait = 3000 }) {
+  let away = false, busy = false;
+  const names = async () => {
+    try { const list = await api.getWindowServiceClients(); return new Set((typeof list === 'string' ? JSON.parse(list) : list).map(w => w?.windowName)); } catch { return null; }
+  };
+  return async change => {
+    if (change?.action === 'create' && change.windowName === 'synapse') away = true;
+    if (busy) return;
+    busy = true;
+    try {
+      let now = await names();
+      if (now && !now.has('synapse')) away = true;
+      if (!away || !now?.has('synapse')) return;
+      await pause(wait); // Its own tabs first.
+      now = await names();
+      if (!now?.has('synapse')) return;
+      away = false;
+      if (now.has('chromax') || now.has('chromax_window')) return;
+      open('/companion.html', 'chromax', TAB);
+      await report('companion-back');
+    } finally { busy = false; }
+  };
+}
 // The showcase reopens this window without #open: ChromaX is then already there.
-if (typeof window !== 'undefined' && location.hash === '#open')
-  await start({ ...await import('/helper.mjs'), channel: new BroadcastChannel('chromax-542'), open: window.open.bind(window) });
+if (typeof window !== 'undefined') {
+  const tools = { ...await import('/helper.mjs'), api: window.apiElectron, open: window.open.bind(window) };
+  const back = comeBack(tools);
+  addEventListener('chromax-window', e => back(e.detail)); // Said by landing.mjs, in this same page.
+  if (location.hash === '#open') await start({ ...tools, channel: new BroadcastChannel('chromax-542') });
+}

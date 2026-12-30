@@ -5,10 +5,11 @@
 export const PLAIN = 'chromax_ornata_542';
 export const TAB = 'attachToWindow=synapse,policy=3,tab_visible=1,canHibernate=0';
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const LIMIT = 5;
+// At most five replacements a minute, in case Synapse insists.
+const LIMIT = 5, MINUTE = 60000;
 export class RazerTab {
-  constructor(api, device, { origin = location.origin, wait = pause } = {}) {
-    this.api = api; this.origin = origin; this.wait = wait; this.left = LIMIT; this.busy = false;
+  constructor(api, device, { origin = location.origin, wait = pause, now = Date.now, onWindow = () => {} } = {}) {
+    this.api = api; this.origin = origin; this.wait = wait; this.now = now; this.onWindow = onWindow; this.done = []; this.busy = false;
     this.name = `usb_5426_542_${device.deviceContainerId}_ui`;
   }
   async find() {
@@ -30,18 +31,19 @@ export class RazerTab {
   // Calls replace(name) each time Synapse opens its missing page again.
   watch(replace) {
     const check = async () => {
-      if (this.busy || !this.left) return;
+      this.done = this.done.filter(t => this.now() - t < MINUTE);
+      if (this.busy || this.done.length >= LIMIT) return;
       this.busy = true;
       try {
         if (!this.foreign(await this.find())) return;
-        this.left--;
+        this.done.push(this.now());
         const name = await this.free();
         if (name === this.name) await replace(name);
       } finally { this.busy = false; }
     };
     try {
       this.api.doElectronAction({ action: 'registerWindowListChange' });
-      this.api.response('window-list-change', e => { if (e?.action === 'create' && e.windowName === this.name) this.wait(1000).then(check); });
+      this.api.response('window-list-change', e => { this.onWindow(e); if (e?.action === 'create' && e.windowName === this.name) this.wait(1000).then(check); });
     } catch { return; }
     return check();
   }
